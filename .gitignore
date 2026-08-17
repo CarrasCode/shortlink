@@ -1,2 +1,5 @@
 # Local AI runtime state
 .atl/
+
+# Maven build output
+/target/
