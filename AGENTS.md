@@ -9,7 +9,7 @@ Use this order when sources differ:
 1. Repository code, configuration, migrations, and executable verification evidence.
 2. The active OpenSpec change for task-specific requirements, design, and acceptance criteria.
 3. The [product brief](docs/product/shortlink-product-brief.md) for stable product direction and architecture constraints.
-4. The [context guide](docs/context/README.md) and current task handoff for workflow and bounded progress.
+4. The [context guide](docs/context/README.md), [current pointer](docs/context/CURRENT.md), and active instantiated handoff for workflow and bounded progress.
 5. Engram memory for cross-session discovery only; verify it against repository truth.
 
 Unknown business rules are decision gaps. Record them in the relevant OpenSpec change or handoff instead of inventing behavior.
@@ -20,10 +20,11 @@ A fresh agent works on one bounded task or PR slice and reads only the relevant 
 
 1. This file.
 2. [Context system](docs/context/README.md).
-3. The task handoff created from the [handoff template](docs/context/TASK_HANDOFF_TEMPLATE.md).
-4. The product brief sections referenced by that handoff.
-5. The relevant active OpenSpec proposal, specification, design, and tasks.
-6. Only the source and test files needed for the bounded task.
+3. [Current work pointer](docs/context/CURRENT.md).
+4. The active instantiated handoff named there, currently [PR 1 build and wrapper](docs/context/handoffs/bootstrap-backend-foundation/pr1-build-wrapper.md).
+5. The product brief sections referenced by that handoff.
+6. The relevant active OpenSpec proposal, specification, design, and tasks.
+7. Only the source and test files needed for the bounded task.
 
 Do not copy the complete project brief or a conversation transcript into task prompts.
 

@@ -9,19 +9,34 @@ This system lets each task start in a fresh agent context without depending on c
 | Repository | Implemented code, configuration, migrations, tests, and executable evidence | Unimplemented intent |
 | OpenSpec change | Approved scope, requirements, design decisions, tasks, and acceptance criteria for one change | General project history or unrelated features |
 | [Product brief](../product/shortlink-product-brief.md) | Stable product direction, planned stack, architecture constraints, and decision gaps | Task progress or executable proof |
-| Task handoff | Bounded scope, current progress, evidence, risks, and next action | Canonical requirements or narrative transcripts |
+| [`CURRENT.md`](CURRENT.md) | Active change, active handoff, current phase, and one next action | Evidence, requirements, or progress history |
+| Task handoff | Active work-unit scope, progress, evidence, decisions, risks, rollback, and next action | Canonical requirements or narrative transcripts |
 | Engram | Cross-session discoveries, decisions, and retrieval cues | Authority over current repository or OpenSpec evidence |
 | Optional Obsidian notes | Personal learning material and conceptual links | Required build, implementation, or verification context |
 
-When sources disagree, follow repository evidence first, then the relevant OpenSpec change. Treat Engram as a retrieval aid and verify its contents. Obsidian is optional and is never required to build or verify ShortLink.
+When sources disagree, follow repository evidence first, then the relevant OpenSpec change. Repair `CURRENT.md` or a handoff that conflicts with higher authority. Treat Engram as a retrieval aid and verify its contents. Obsidian is optional and is never required to build or verify ShortLink.
+
+## Canonical Paths And Ownership
+
+Store each instantiated handoff at `docs/context/handoffs/<change-name>/<work-unit>.md`, using the OpenSpec change name and a concise kebab-case work-unit name. [`CURRENT.md`](CURRENT.md) points to exactly one active handoff.
+
+| Artifact | Owns |
+|---|---|
+| OpenSpec `tasks.md` | Global checklist for the change. |
+| OpenSpec `apply-progress.md` | Cumulative SDD implementation evidence and routing, when created through the approved workflow. |
+| Instantiated handoff | Active work-unit detail and its bounded evidence, decisions, risks, rollback, and next action. |
+| [`CURRENT.md`](CURRENT.md) | Only the active pointer, current phase, and one next action. |
+
+Do not copy requirements or verification evidence into `CURRENT.md`; follow its links.
 
 ## Start A Fresh Task Context
 
-1. Select one bounded task or reviewable PR slice from the active OpenSpec task list.
-2. Create one handoff from [TASK_HANDOFF_TEMPLATE.md](TASK_HANDOFF_TEMPLATE.md).
-3. Give the fresh agent only the repository/worktree location, task handoff, and its canonical references.
-4. Read `AGENTS.md`, this guide, the handoff, referenced OpenSpec sections, and only the relevant source/test files.
-5. Confirm repository state and unresolved decisions before editing. Never infer implementation from planned commands.
+1. Open [`CURRENT.md`](CURRENT.md) and follow its active handoff.
+2. Confirm the selected bounded task or reviewable PR slice against the active OpenSpec task list.
+3. Create or refresh the canonical handoff from [TASK_HANDOFF_TEMPLATE.md](TASK_HANDOFF_TEMPLATE.md).
+4. Give the fresh agent only the repository/worktree location, `CURRENT.md`, the active handoff, and its canonical references.
+5. Read `AGENTS.md`, this guide, `CURRENT.md`, the handoff, referenced OpenSpec sections, and only the relevant source/test files.
+6. Confirm repository state and unresolved decisions before editing. Never infer implementation from planned commands.
 
 The minimal input package is:
 
@@ -42,6 +57,16 @@ Do not include the full product brief, raw conversation, unrelated specification
 - Save non-obvious discoveries and durable decisions to Engram, then verify them against the repository when retrieved later.
 - Record unknown business behavior as a decision gap. Do not turn an assumption into code.
 
+## Synchronization Transaction
+
+At task start and task closure, update context as one synchronization transaction:
+
+1. Select or update the active pointer in [`CURRENT.md`](CURRENT.md).
+2. Update the instantiated handoff with the active work-unit state.
+3. Update OpenSpec `tasks.md` and `apply-progress.md` only through the approved workflow.
+4. Verify that `CURRENT.md`, the handoff, and OpenSpec answer "what comes next?" coherently.
+5. Verify that `CURRENT.md` contains no duplicated requirements, lineage, or evidence.
+
 ## Close And Hand Off
 
 Before ending a task context:
@@ -59,9 +84,9 @@ Before ending a task context:
 | Sequence | Status | Canonical reference |
 |---|---|---|
 | Project/product direction | Documented | [Product brief](../product/shortlink-product-brief.md) |
-| Backend foundation | Active planning; implementation not present | [OpenSpec change](../../openspec/changes/bootstrap-backend-foundation/) |
-| Foundation PR 1: build and wrapper | Planned | [Task plan](../../openspec/changes/bootstrap-backend-foundation/tasks.md) |
-| Foundation PR 2: runtime, PostgreSQL, Flyway, health | Planned | [Task plan](../../openspec/changes/bootstrap-backend-foundation/tasks.md) |
-| Foundation PR 3: failure hardening | Planned | [Task plan](../../openspec/changes/bootstrap-backend-foundation/tasks.md) |
+| Backend foundation | Active delivery | [Current pointer](CURRENT.md) |
+| Foundation PR 1: build and wrapper | Correction awaiting validation/review closure; not complete or merged | [PR 1 handoff](handoffs/bootstrap-backend-foundation/pr1-build-wrapper.md) |
+| Foundation PR 2: runtime, PostgreSQL, Flyway, health | Blocked on PR 1 integration | [PR 2 handoff](handoffs/bootstrap-backend-foundation/pr2-runtime-foundation.md) |
+| Foundation PR 3: failure hardening | Blocked on PR 2 integration | [PR 3 handoff](handoffs/bootstrap-backend-foundation/pr3-failure-hardening.md) |
 | First business capability | Decision gap; requires its own OpenSpec change | [Product brief decisions](../product/shortlink-product-brief.md#unresolved-product-decisions) |
 | Security, Redis, Kafka, Angular, OpenAPI, CI | Planned later; not implemented | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |
