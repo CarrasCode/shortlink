@@ -21,7 +21,7 @@ A fresh agent works on one bounded task or PR slice and reads only the relevant 
 1. This file.
 2. [Context system](docs/context/README.md).
 3. [Current work pointer](docs/context/CURRENT.md).
-4. The active instantiated handoff named there, currently [Runtime & PostgreSQL Foundation](docs/context/handoffs/bootstrap-backend-foundation/runtime-postgresql-foundation.md).
+4. The active instantiated handoff named there, currently [Failure Hardening & Final Verification](docs/context/handoffs/bootstrap-backend-foundation/failure-hardening-final-verification.md).
 5. The product brief sections referenced by that handoff.
 6. The relevant active OpenSpec proposal, specification, design, and tasks.
 7. Only the source and test files needed for the bounded task.

@@ -2,7 +2,7 @@
 
 **Sequence:** Delivery 3
 
-**Status:** Blocked until Runtime & PostgreSQL Foundation commit `4d0f568` is integrated into `main`.
+**Status:** Active; dependency fulfilled and ready for fresh-context preparation.
 
 ## Objective
 
@@ -17,7 +17,7 @@ Deliver OpenSpec tasks 4.1-4.2 by proving the foundation fails non-zero and neve
 ## Dependencies
 
 - Start state: Runtime & PostgreSQL Foundation commit `4d0f568` integrated into `main` with the runnable application and positive database-backed proof.
-- Blockers: `4d0f568` is committed and approved but not integrated into `main`; no remote is configured for publication.
+- Dependency state: fulfilled by Runtime & PostgreSQL Foundation commit `4d0f568` in integrated `main` history.
 
 ## Canonical References
 
@@ -48,16 +48,16 @@ Deliver OpenSpec tasks 4.1-4.2 by proving the foundation fails non-zero and neve
 
 | Command or inspection | Expected result | Actual result/status |
 |---|---|---|
-| `scripts/red-compose-healthcheck.sh` | Safe rendered healthcheck is accepted; unavailable/invalid database stays non-ready and non-zero. | Blocked; not run. |
-| `scripts/red-testcontainers-no-skip.sh` | Forced Docker/Testcontainers startup failure makes Maven non-zero with no skip. | Blocked; not run. |
-| `./mvnw verify` | Full positive and negative foundation verification passes under intended conditions. | Blocked; not run. |
-| Secret, scope, diff-size, and rollback inspections | No secrets/out-of-scope modules; budget and rollback evidence are explicit. | Blocked; not run. |
+| `scripts/red-compose-healthcheck.sh` | Safe rendered healthcheck is accepted; unavailable/invalid database stays non-ready and non-zero. | Pending; not run. |
+| `scripts/red-testcontainers-no-skip.sh` | Forced Docker/Testcontainers startup failure makes Maven non-zero with no skip. | Pending; not run. |
+| `./mvnw verify` | Full positive and negative foundation verification passes under intended conditions. | Pending; not run. |
+| Secret, scope, diff-size, and rollback inspections | No secrets/out-of-scope modules; budget and rollback evidence are explicit. | Pending; not run. |
 
 ## Decisions
 
 - Confirmed: Failure Hardening & Final Verification owns negative hardening and final verification; it does not add product behavior.
 - Confirmed: failure evidence must distinguish expected non-zero probes from the final successful verification path.
-- Gaps: exact harness edits must be refreshed after Runtime & PostgreSQL Foundation is integrated.
+- Gaps: exact harness edits must be refreshed from integrated `main` and the active OpenSpec change before implementation.
 
 ## Risks
 
@@ -67,9 +67,9 @@ Deliver OpenSpec tasks 4.1-4.2 by proving the foundation fails non-zero and neve
 
 ## Progress
 
-- Completed: scope and handoff boundary are defined; Runtime & PostgreSQL Foundation implementation, verification, native review, and commit are complete at `4d0f568`.
-- Remaining: integrate `4d0f568`, then complete global OpenSpec tasks 1.2, 4.1, and 4.2. The complete change is not archive-ready.
+- Completed: scope and handoff boundary are defined; Runtime & PostgreSQL Foundation is integrated into `main` at durable commit `4d0f568`.
+- Remaining: complete global OpenSpec tasks 1.2, 4.1, and 4.2. The complete change is not archive-ready.
 
 ## Next Action
 
-Wait for `4d0f568` integration into `main`, then activate Failure Hardening & Final Verification in a fresh context and refresh it from canonical OpenSpec evidence.
+Refresh this handoff from integrated `main` and the active OpenSpec change, then create a dedicated branch and worktree before implementation.

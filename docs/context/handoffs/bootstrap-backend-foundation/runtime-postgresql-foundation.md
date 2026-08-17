@@ -2,7 +2,7 @@
 
 **Sequence:** Delivery 2
 
-**Status:** Active; implementation, verification, native review, and commit are complete at `4d0f568`; integration into `main` is pending.
+**Status:** Integrated into `main` at durable commit `4d0f568`; no longer active.
 
 ## Objective
 
@@ -17,7 +17,7 @@ Deliver OpenSpec tasks 3.1-3.2 as the runnable Spring Boot/PostgreSQL foundation
 ## Dependencies
 
 - Start state: Build & Maven Wrapper Foundation is integrated into `main` at durable commit `bd21de3`, including its validated wrapper/build boundary.
-- Integration dependency: Runtime & PostgreSQL Foundation is committed at `4d0f568` on `feat/bootstrap-runtime-foundation` but is not yet integrated into `main`.
+- Integration state: Runtime & PostgreSQL Foundation is integrated into `main` at durable commit `4d0f568`.
 
 ## Canonical References
 
@@ -56,13 +56,13 @@ Deliver OpenSpec tasks 3.1-3.2 as the runnable Spring Boot/PostgreSQL foundation
 | `docker compose config --quiet` | Compose configuration renders successfully. | Passed. |
 | Readiness and restart proof with `POSTGRES_PORT=55432` | PostgreSQL reaches its configured healthy state and remains correct across restart. | Passed; port override was required because host port 5432 is externally occupied. |
 | `./mvnw verify` | Repackaged application and current verification path succeed. | Passed, including Spring Boot repackage. |
-| Native review and durable commit inspection | Native review approves the bounded delivery and the implementation exists as a durable local commit. | Native review approved; commit `4d0f568` (`feat: add runtime and PostgreSQL foundation`) exists on `feat/bootstrap-runtime-foundation`. |
+| Native review, durable commit, and integration inspection | Native review approves the bounded delivery and the implementation exists in integrated `main` history. | Native review approved; commit `4d0f568` (`feat: add runtime and PostgreSQL foundation`) is contained in local `main`. |
 
 ## Decisions
 
 - Confirmed: Runtime & PostgreSQL Foundation removes the temporary Build & Maven Wrapper Foundation repackage skip when `ShortLinkApplication` is introduced.
 - Confirmed: PostgreSQL is authoritative; Flyway owns migration history; committed configuration contains only safe examples/defaults.
-- Confirmed: implementation, verification, native review, and commit are complete at `4d0f568`; integration into `main` remains pending.
+- Confirmed: implementation, verification, native review, commit, and integration into `main` are complete at durable commit `4d0f568`.
 
 ## Risks
 
@@ -73,9 +73,9 @@ Deliver OpenSpec tasks 3.1-3.2 as the runnable Spring Boot/PostgreSQL foundation
 
 ## Progress
 
-- Completed: Build & Maven Wrapper Foundation is integrated at `bd21de3`; Runtime & PostgreSQL Foundation implementation, verification, native review, and commit are complete at `4d0f568`.
-- Remaining: integrate `4d0f568` into `main`. Global OpenSpec tasks 1.2, 4.1, and 4.2 remain pending, so the complete change is not archive-ready.
+- Completed: Build & Maven Wrapper Foundation is integrated at `bd21de3`; Runtime & PostgreSQL Foundation implementation, verification, native review, commit, and integration into `main` are complete at `4d0f568`.
+- Remaining: continue through the active [Failure Hardening & Final Verification](failure-hardening-final-verification.md) handoff. Global OpenSpec tasks 1.2, 4.1, and 4.2 remain pending, so the complete change is not archive-ready.
 
 ## Next Action
 
-Integrate `4d0f568` into `main`, then activate [Failure Hardening & Final Verification](failure-hardening-final-verification.md) in a fresh context.
+Follow the active [Failure Hardening & Final Verification](failure-hardening-final-verification.md) handoff and prepare its dedicated fresh context from integrated `main` and the active OpenSpec change.

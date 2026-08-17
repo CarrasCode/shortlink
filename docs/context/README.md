@@ -86,7 +86,7 @@ Before ending a task context:
 | Project/product direction | Documented | [Product brief](../product/shortlink-product-brief.md) |
 | Backend foundation | Active delivery | [Current pointer](CURRENT.md) |
 | Build & Maven Wrapper Foundation (Delivery 1) | Integrated into `main` at `bd21de3` | [Build & Maven Wrapper Foundation handoff](handoffs/bootstrap-backend-foundation/build-maven-wrapper-foundation.md) |
-| Runtime & PostgreSQL Foundation (Delivery 2) | Active; implementation, verification, review, and commit complete at `4d0f568`; awaiting integration into `main` | [Runtime & PostgreSQL Foundation handoff](handoffs/bootstrap-backend-foundation/runtime-postgresql-foundation.md) |
-| Failure Hardening & Final Verification (Delivery 3) | Blocked until `4d0f568` is integrated into `main` | [Failure Hardening & Final Verification handoff](handoffs/bootstrap-backend-foundation/failure-hardening-final-verification.md) |
+| Runtime & PostgreSQL Foundation (Delivery 2) | Integrated into `main` at `4d0f568` | [Runtime & PostgreSQL Foundation handoff](handoffs/bootstrap-backend-foundation/runtime-postgresql-foundation.md) |
+| Failure Hardening & Final Verification (Delivery 3) | Active; ready for fresh-context preparation | [Failure Hardening & Final Verification handoff](handoffs/bootstrap-backend-foundation/failure-hardening-final-verification.md) |
 | First business capability | Decision gap; requires its own OpenSpec change | [Product brief decisions](../product/shortlink-product-brief.md#unresolved-product-decisions) |
 | Security, Redis, Kafka, Angular, OpenAPI, CI | Planned later; not implemented | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |
