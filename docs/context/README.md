@@ -85,8 +85,8 @@ Before ending a task context:
 |---|---|---|
 | Project/product direction | Documented | [Product brief](../product/shortlink-product-brief.md) |
 | Backend foundation | Active delivery | [Current pointer](CURRENT.md) |
-| Foundation PR 1: build and wrapper | Correction awaiting validation/review closure; not complete or merged | [PR 1 handoff](handoffs/bootstrap-backend-foundation/pr1-build-wrapper.md) |
-| Foundation PR 2: runtime, PostgreSQL, Flyway, health | Blocked on PR 1 integration | [PR 2 handoff](handoffs/bootstrap-backend-foundation/pr2-runtime-foundation.md) |
+| Foundation PR 1: build and wrapper | Integrated into `main` at `bd21de3` | [PR 1 handoff](handoffs/bootstrap-backend-foundation/pr1-build-wrapper.md) |
+| Foundation PR 2: runtime, PostgreSQL, Flyway, health | Active; ready for fresh-context preparation | [PR 2 handoff](handoffs/bootstrap-backend-foundation/pr2-runtime-foundation.md) |
 | Foundation PR 3: failure hardening | Blocked on PR 2 integration | [PR 3 handoff](handoffs/bootstrap-backend-foundation/pr3-failure-hardening.md) |
 | First business capability | Decision gap; requires its own OpenSpec change | [Product brief decisions](../product/shortlink-product-brief.md#unresolved-product-decisions) |
 | Security, Redis, Kafka, Angular, OpenAPI, CI | Planned later; not implemented | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |
