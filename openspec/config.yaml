@@ -1,0 +1,45 @@
+schema: spec-driven
+
+context: |
+  Project: ShortLink, a greenfield URL shortener.
+  Planned stack: Java 21, Spring Boot 3, Maven, PostgreSQL, Flyway, Kafka, Redis, Angular, Docker Compose, and OpenAPI.
+  Planned libraries: Spring Web, Security, Data JPA, Validation, JWT, JUnit 5, Mockito, and Testcontainers.
+  Architecture: modular monolith organized by feature with domain/application/infrastructure boundaries.
+  Current state: no application source, build descriptor, test runner, or CI configuration detected.
+  Testing commands are planned, not currently executable: ./mvnw test and ./mvnw verify.
+
+strict_tdd: false
+
+testing:
+  status: unavailable
+  reason: No Maven wrapper, Maven build descriptor, test sources, or test runner exists yet.
+  planned_commands:
+    test: ./mvnw test
+    verify: ./mvnw verify
+  unit: planned JUnit 5 and Mockito
+  integration: planned Testcontainers with PostgreSQL and supporting services
+  e2e: planned Angular/browser coverage; no runner configured
+  coverage: not configured
+  quality_tools: not configured
+
+rules:
+  proposal:
+    - Define intent, scope boundaries, and rollback considerations for risky changes.
+  specs:
+    - Use Given/When/Then scenarios and RFC 2119 keywords (MUST, SHALL, SHOULD, MAY).
+  design:
+    - Document architecture decisions with rationale and include sequence diagrams for complex flows.
+  tasks:
+    - Group tasks by phase, use hierarchical numbering, and keep tasks completable in one session.
+  apply:
+    guidelines:
+      - Preserve feature boundaries and domain/application/infrastructure separation.
+      - Do not claim planned commands pass until the build and test runner exist.
+    tdd: false
+    test_command: ./mvnw test
+  verify:
+    test_command: ./mvnw test
+    build_command: ./mvnw verify
+    coverage_threshold: 0
+  archive:
+    - Warn before merging destructive specification deltas.
