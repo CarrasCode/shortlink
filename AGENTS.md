@@ -21,7 +21,7 @@ A fresh agent works on one bounded task or PR slice and reads only the relevant 
 1. This file.
 2. [Context system](docs/context/README.md).
 3. [Current work pointer](docs/context/CURRENT.md).
-4. The active instantiated handoff named there, currently [PR 1 build and wrapper](docs/context/handoffs/bootstrap-backend-foundation/pr1-build-wrapper.md).
+4. The active instantiated handoff named there, currently [Runtime & PostgreSQL Foundation](docs/context/handoffs/bootstrap-backend-foundation/runtime-postgresql-foundation.md).
 5. The product brief sections referenced by that handoff.
 6. The relevant active OpenSpec proposal, specification, design, and tasks.
 7. Only the source and test files needed for the bounded task.
@@ -34,7 +34,7 @@ Do not copy the complete project brief or a conversation transcript into task pr
 - Do not create global controller, service, or repository buckets.
 - Keep PostgreSQL as the source of truth.
 - Introduce Redis, Kafka, JWT/security, Angular, and business capabilities only through explicit later changes; do not add premature placeholders.
-- Keep each delivery slice reviewable and independently verifiable. The active foundation plan uses chained PR slices to respect the 400-line review budget.
+- Keep each delivery slice reviewable and independently verifiable. The active foundation plan uses chained delivery slices to respect the 400-line review budget.
 
 ## Quality And Security
 
