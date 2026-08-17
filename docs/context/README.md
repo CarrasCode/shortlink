@@ -32,7 +32,7 @@ Do not copy requirements or verification evidence into `CURRENT.md`; follow its 
 ## Start A Fresh Task Context
 
 1. Open [`CURRENT.md`](CURRENT.md) and follow its active handoff.
-2. Confirm the selected bounded task or reviewable PR slice against the active OpenSpec task list.
+2. Confirm the selected bounded task or reviewable delivery slice against the active OpenSpec task list.
 3. Create or refresh the canonical handoff from [TASK_HANDOFF_TEMPLATE.md](TASK_HANDOFF_TEMPLATE.md).
 4. Give the fresh agent only the repository/worktree location, `CURRENT.md`, the active handoff, and its canonical references.
 5. Read `AGENTS.md`, this guide, `CURRENT.md`, the handoff, referenced OpenSpec sections, and only the relevant source/test files.
@@ -85,8 +85,8 @@ Before ending a task context:
 |---|---|---|
 | Project/product direction | Documented | [Product brief](../product/shortlink-product-brief.md) |
 | Backend foundation | Active delivery | [Current pointer](CURRENT.md) |
-| Foundation PR 1: build and wrapper | Integrated into `main` at `bd21de3` | [PR 1 handoff](handoffs/bootstrap-backend-foundation/pr1-build-wrapper.md) |
-| Foundation PR 2: runtime, PostgreSQL, Flyway, health | Active; ready for fresh-context preparation | [PR 2 handoff](handoffs/bootstrap-backend-foundation/pr2-runtime-foundation.md) |
-| Foundation PR 3: failure hardening | Blocked on PR 2 integration | [PR 3 handoff](handoffs/bootstrap-backend-foundation/pr3-failure-hardening.md) |
+| Build & Maven Wrapper Foundation (Delivery 1) | Integrated into `main` at `bd21de3` | [Build & Maven Wrapper Foundation handoff](handoffs/bootstrap-backend-foundation/build-maven-wrapper-foundation.md) |
+| Runtime & PostgreSQL Foundation (Delivery 2) | Active; implementation, verification, review, and commit complete at `4d0f568`; awaiting integration into `main` | [Runtime & PostgreSQL Foundation handoff](handoffs/bootstrap-backend-foundation/runtime-postgresql-foundation.md) |
+| Failure Hardening & Final Verification (Delivery 3) | Blocked until `4d0f568` is integrated into `main` | [Failure Hardening & Final Verification handoff](handoffs/bootstrap-backend-foundation/failure-hardening-final-verification.md) |
 | First business capability | Decision gap; requires its own OpenSpec change | [Product brief decisions](../product/shortlink-product-brief.md#unresolved-product-decisions) |
 | Security, Redis, Kafka, Angular, OpenAPI, CI | Planned later; not implemented | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |

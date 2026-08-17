@@ -1,6 +1,8 @@
-# Task Handoff: PR 3 Failure Hardening
+# Task Handoff: Failure Hardening & Final Verification
 
-**Status:** Blocked on PR 2 integration.
+**Sequence:** Delivery 3
+
+**Status:** Blocked until Runtime & PostgreSQL Foundation commit `4d0f568` is integrated into `main`.
 
 ## Objective
 
@@ -8,14 +10,14 @@ Deliver OpenSpec tasks 4.1-4.2 by proving the foundation fails non-zero and neve
 
 ## Scope
 
-- In scope: missing/invalid configuration, migration failure, unavailable PostgreSQL, forced Docker/Testcontainers start failure, remaining RED Compose/Testcontainers evidence, all applicable threat probes, final verification, secret/out-of-scope inspection, authored diff size, and per-PR rollback checks.
-- Non-scope: new runtime capability, business URL behavior, auth/JWT, Redis, Kafka, Angular, or changes to PR 1/PR 2 behavior beyond the minimum negative-test harness needed for tasks 4.1-4.2.
-- Rollback boundary: PR 3 negative tests and remaining RED/failure-harness changes; preserve integrated PR 1 and PR 2 behavior.
+- In scope: missing/invalid configuration, migration failure, unavailable PostgreSQL, forced Docker/Testcontainers start failure, remaining RED Compose/Testcontainers evidence, all applicable threat probes, final verification, secret/out-of-scope inspection, authored diff size, and per-delivery rollback checks.
+- Non-scope: new runtime capability, business URL behavior, auth/JWT, Redis, Kafka, Angular, or changes to Build & Maven Wrapper Foundation or Runtime & PostgreSQL Foundation behavior beyond the minimum negative-test harness needed for tasks 4.1-4.2.
+- Rollback boundary: Failure Hardening & Final Verification negative tests and remaining RED/failure-harness changes; preserve integrated Build & Maven Wrapper Foundation and Runtime & PostgreSQL Foundation behavior.
 
 ## Dependencies
 
-- Start state: PR 2 integrated into `main` with the runnable application and positive database-backed proof.
-- Blockers: PR 2 is blocked on PR 1 and is not integrated; no remote is configured for publication.
+- Start state: Runtime & PostgreSQL Foundation commit `4d0f568` integrated into `main` with the runnable application and positive database-backed proof.
+- Blockers: `4d0f568` is committed and approved but not integrated into `main`; no remote is configured for publication.
 
 ## Canonical References
 
@@ -25,14 +27,14 @@ Deliver OpenSpec tasks 4.1-4.2 by proving the foundation fails non-zero and neve
 - OpenSpec proposal: [`Risks`](../../../../openspec/changes/bootstrap-backend-foundation/proposal.md#risks), [`Rollback Plan`](../../../../openspec/changes/bootstrap-backend-foundation/proposal.md#rollback-plan), and [`Success Criteria`](../../../../openspec/changes/bootstrap-backend-foundation/proposal.md#success-criteria)
 - OpenSpec specification: [`Missing or invalid database configuration`](../../../../openspec/changes/bootstrap-backend-foundation/specs/backend-foundation/spec.md#scenario-missing-or-invalid-database-configuration), [`Migration failure`](../../../../openspec/changes/bootstrap-backend-foundation/specs/backend-foundation/spec.md#scenario-migration-failure), [`Database becomes unavailable`](../../../../openspec/changes/bootstrap-backend-foundation/specs/backend-foundation/spec.md#scenario-database-becomes-unavailable), and [`Verification without PostgreSQL`](../../../../openspec/changes/bootstrap-backend-foundation/specs/backend-foundation/spec.md#scenario-verification-without-postgresql)
 - OpenSpec design: [`Testing Strategy`](../../../../openspec/changes/bootstrap-backend-foundation/design.md#testing-strategy) and [`Threat Matrix`](../../../../openspec/changes/bootstrap-backend-foundation/design.md#threat-matrix)
-- OpenSpec tasks: [`Phase 4: PR 3 - Failure hardening and final verification`](../../../../openspec/changes/bootstrap-backend-foundation/tasks.md#phase-4-pr-3-failure-hardening-and-final-verification)
+- OpenSpec tasks: [`Failure hardening and final verification (Phase 4, Delivery 3)`](../../../../openspec/changes/bootstrap-backend-foundation/tasks.md#phase-4-pr-3-failure-hardening-and-final-verification)
 
 ## Acceptance Criteria
 
 - [ ] Missing/invalid configuration, migration failure, unavailable PostgreSQL, and forced Docker/Testcontainers startup failure each fail non-zero without skipped assertions or false readiness.
 - [ ] Remaining Compose and Testcontainers RED probes verify escaped fixed shell input, non-ready failure behavior, and no-skip semantics.
 - [ ] All applicable threat probes and `./mvnw verify` complete with exact results recorded.
-- [ ] No secrets or out-of-scope modules are present; authored diff size and all per-PR rollback boundaries are verified.
+- [ ] No secrets or out-of-scope modules are present; authored diff size and all per-delivery rollback boundaries are verified.
 
 ## Expected Files
 
@@ -53,21 +55,21 @@ Deliver OpenSpec tasks 4.1-4.2 by proving the foundation fails non-zero and neve
 
 ## Decisions
 
-- Confirmed: PR 3 owns negative hardening and final verification; it does not add product behavior.
+- Confirmed: Failure Hardening & Final Verification owns negative hardening and final verification; it does not add product behavior.
 - Confirmed: failure evidence must distinguish expected non-zero probes from the final successful verification path.
-- Gaps: exact harness edits must be refreshed against the integrated PR 2 implementation.
+- Gaps: exact harness edits must be refreshed after Runtime & PostgreSQL Foundation is integrated.
 
 ## Risks
 
 - Environment failures can resemble expected negative scenarios; assertions must prove the intended boundary failed and was not skipped.
 - Destructive database checks must remain isolated to disposable Testcontainers/Compose data.
-- Expanding runtime behavior to make tests easier would violate the PR 3 rollback and review boundary.
+- Expanding runtime behavior to make tests easier would violate the Failure Hardening & Final Verification rollback and review boundary.
 
 ## Progress
 
-- Completed: scope and handoff boundary are defined.
-- Remaining: all PR 3 implementation and verification; work must not begin before PR 2 integration.
+- Completed: scope and handoff boundary are defined; Runtime & PostgreSQL Foundation implementation, verification, native review, and commit are complete at `4d0f568`.
+- Remaining: integrate `4d0f568`, then complete global OpenSpec tasks 1.2, 4.1, and 4.2. The complete change is not archive-ready.
 
 ## Next Action
 
-Wait for PR 2 integration, then refresh from canonical OpenSpec and create the PR 3 branch/worktree.
+Wait for `4d0f568` integration into `main`, then activate Failure Hardening & Final Verification in a fresh context and refresh it from canonical OpenSpec evidence.
