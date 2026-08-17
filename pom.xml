@@ -70,10 +70,6 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
-                <configuration>
-                    <!-- PR 1 has no main class; PR 2 removes this skip. -->
-                    <skip>true</skip>
-                </configuration>
             </plugin>
         </plugins>
     </build>

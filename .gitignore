@@ -3,3 +3,7 @@
 
 # Maven build output
 /target/
+
+# Local environment overrides
+.env
+.env.local
