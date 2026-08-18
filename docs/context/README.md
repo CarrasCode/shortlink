@@ -95,6 +95,8 @@ Before ending a task context:
 | Angular foundation | Implemented under `frontend/` | [Current pointer](CURRENT.md) |
 | Frontend CI | Implemented for Angular tests and production builds | [Current pointer](CURRENT.md) |
 | Angular create-link journey | Completed; PASS WITH WARNINGS; archived in Engram and committed through `7409570` | [Current pointer](CURRENT.md) |
-| Technical follow-up | Durable full-stack E2E, frontend coverage, and deployment topology remain gaps | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |
+| Full-stack browser E2E | Repository-owned Playwright journey implemented and CI-backed in `b817e7d` | [Current pointer](CURRENT.md) |
+| Frontend verification scope | Focused tests, frontend CI, and full-stack E2E are accepted; coverage measurement is intentionally not planned | [Current evidence](../product/shortlink-product-brief.md#current-evidence) |
+| Technical follow-up | Production same-origin/reverse-proxy topology remains the next decision gap | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |
 | Next product vertical | Not selected; product priorities remain explicit decision gaps | [Unresolved product decisions](../product/shortlink-product-brief.md#unresolved-product-decisions) |
 | Redis, Kafka, Mailpit, and OpenAPI | Add only with consuming behavior; not implemented | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |

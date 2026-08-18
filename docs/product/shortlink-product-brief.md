@@ -13,7 +13,9 @@ This document is the canonical summary of confirmed project direction reconstruc
 
 The repository contains a verified backend foundation under `backend/`: Java 21, Spring Boot 3.5.9, Maven Wrapper 3.9.11, PostgreSQL persistence through Flyway, database-backed Actuator readiness, and Compose/Testcontainers verification. Backend and frontend GitHub Actions CI are implemented. The completed backend vertical provides anonymous URL creation at `POST /api/v1/links` and public redirect resolution at `GET /{code}` with PostgreSQL as the source of truth. Creation assigns a fixed configurable lifetime, and expired redirects return `410`.
 
-The completed Angular vertical provides the root create-link journey with trimmed submission, duplicate-request protection, safe error mapping, current-origin result construction, copy feedback and fallback, responsive accessible completion states, a relative API call, and a development proxy to the backend. It passed 18 focused tests, 21 total frontend tests, a production build, repository checks, and an independent Java 21/PostgreSQL/backend/proxy/real-browser runtime. Frontend coverage tooling and a durable full-stack E2E runner are not configured. Development frontend-origin `/{code}` remains unresolved pending a production same-origin or reverse-proxy deployment decision.
+The completed Angular vertical provides the root create-link journey with trimmed submission, duplicate-request protection, safe error mapping, current-origin result construction, copy feedback and fallback, responsive accessible completion states, a relative API call, and a development proxy to the backend. Focused frontend tests run with the production build in frontend CI. Commit `b817e7d` added repository-owned Playwright evidence that exercises the full stack in a real browser and runs in dedicated CI.
+
+Frontend coverage measurement, percentage thresholds, and report publication are intentionally not planned. For this portfolio, focused frontend tests, frontend CI, and full-stack E2E are the accepted proportional evidence. Production frontend-origin `/{code}` remains unresolved pending a same-origin or reverse-proxy deployment decision.
 
 ## Planned Technology
 
@@ -27,8 +29,8 @@ The completed Angular vertical provides the root create-link journey with trimme
 | Client | Angular | Foundation and anonymous create-link journey implemented and verified |
 | Local environment | Docker Compose | PostgreSQL 16 service and readiness implemented and verified |
 | API contract | OpenAPI | Planned; not implemented |
-| Testing | JUnit 5, Mockito, Testcontainers, ArchUnit, Vitest | Backend verification and 21 frontend tests implemented; create-link runtime browser-verified, but no durable browser runner or frontend coverage tooling is configured |
-| Delivery | GitHub Actions | Backend and frontend CI implemented |
+| Testing | JUnit 5, Mockito, Testcontainers, ArchUnit, Vitest, Playwright | Backend verification, focused frontend tests, and repository-owned full-stack browser E2E implemented; frontend coverage measurement is intentionally outside scope |
+| Delivery | GitHub Actions | Backend, frontend, and full-stack E2E CI implemented |
 
 Exact dependency versions and executable contracts belong in the relevant OpenSpec design and build files, not in this durable brief.
 
@@ -38,7 +40,8 @@ Exact dependency versions and executable contracts belong in the relevant OpenSp
 - Persistent link data uses PostgreSQL as the source of truth.
 - The Angular anonymous create-link journey is implemented; authenticated management and other client journeys remain subject to explicit product decisions.
 - User/profile, authentication and authorization, management/listing, lifecycle controls, caching, messaging, analytics, integrations, and API documentation remain planned capability areas.
-- Durable full-stack browser verification and frontend coverage remain technical follow-up gaps.
+- Repository-owned, CI-backed Playwright verification covers the anonymous create-link journey across the full stack.
+- Focused frontend tests, frontend CI, and full-stack E2E are the accepted evidence; frontend coverage measurement is intentionally not planned for this portfolio.
 
 Delivered behavior is governed by its verified change evidence. Each future capability slice requires an explicit change before implementation.
 
@@ -60,8 +63,9 @@ Delivered behavior is governed by its verified change evidence. Each future capa
 4. Add frontend CI once Angular provides executable build and test commands. Completed.
 5. Specify and implement anonymous URL creation and public redirect with feature boundaries and ArchUnit coverage. Completed and archived in Engram with PASS WITH WARNINGS.
 6. Specify and implement the Angular anonymous create-link journey. Completed, independently verified, archived in Engram with PASS WITH WARNINGS, and committed through `7409570`.
-7. Address durable full-stack E2E, frontend coverage, and production same-origin/reverse-proxy topology through separately authorized technical or deployment work.
-8. Select the next product vertical after resolving only the business decisions required for that slice; this brief does not invent its priority.
+7. Add repository-owned, CI-backed Playwright verification for the full-stack create-link journey. Completed in `b817e7d`.
+8. Resolve the production same-origin/reverse-proxy topology through separately authorized technical or deployment work.
+9. Select the next product vertical after resolving only the business decisions required for that slice; this brief does not invent its priority.
 
 Introduce Redis caching, Kafka events, or Mailpit-backed identity/email infrastructure only with a bounded vertical that consumes it. Do not add speculative infrastructure ahead of behavior.
 
@@ -89,7 +93,7 @@ Record these as decision gaps in future OpenSpec work; do not silently choose de
 - Kafka event contracts, delivery guarantees, consumers, and external integrations.
 - Public API error evolution, versioning, and OpenAPI publication policy.
 - Additional Angular journeys and supported browser policy.
-- Deployment targets, same-origin/reverse-proxy routing, operational objectives, observability, durable E2E, frontend coverage expectations, and CI release policy.
+- Production deployment target and same-origin/reverse-proxy routing for frontend-origin public links.
 
 ## Executable Requirements
 
