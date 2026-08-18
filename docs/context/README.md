@@ -94,5 +94,7 @@ Before ending a task context:
 | Backend CI | Implemented for backend and root Compose verification | [Current pointer](CURRENT.md) |
 | Angular foundation | Implemented under `frontend/` | [Current pointer](CURRENT.md) |
 | Frontend CI | Implemented for Angular tests and production builds | [Current pointer](CURRENT.md) |
-| Next bounded phase | Decision required among URL security/cache, Angular journey, or identity/profile | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |
+| Angular create-link journey | Completed; PASS WITH WARNINGS; archived in Engram and committed through `7409570` | [Current pointer](CURRENT.md) |
+| Technical follow-up | Durable full-stack E2E, frontend coverage, and deployment topology remain gaps | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |
+| Next product vertical | Not selected; product priorities remain explicit decision gaps | [Unresolved product decisions](../product/shortlink-product-brief.md#unresolved-product-decisions) |
 | Redis, Kafka, Mailpit, and OpenAPI | Add only with consuming behavior; not implemented | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |

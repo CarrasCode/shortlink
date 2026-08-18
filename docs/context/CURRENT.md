@@ -2,18 +2,19 @@
 
 Last updated: 2026-08-18
 
-- Completed change: `url-creation-redirect`; formally verified and archived in Engram.
-- Verification verdict: PASS WITH WARNINGS; 12/12 tasks, 7/7 requirements, 11/11 scenarios, 0 blockers, and 0 CRITICAL findings.
-- Evidence revision: `sha256:02d6513a84f5b807014b57f456499277f1ac8b2dde213cc55f43b1f92e65a2f2`.
-- Delivery commits: `c9bbb45` (`feat(backend-url): create and resolve short links`) and `13fcc3a` (`fix(backend-url): enforce URL safety contracts`).
-- Repository state: the backend supports anonymous `POST /api/v1/links` and public `GET /{code}` with PostgreSQL as the source of truth; backend and frontend CI are implemented, while `frontend/` remains an Angular foundation without a business journey.
-- Current phase: reconcile and explicitly decide the next bounded roadmap change; no next product vertical is selected.
+- Completed change: `angular-create-link-journey`; independently verified, archived in Engram, and committed to `main`.
+- Verification verdict: PASS WITH WARNINGS; 8/8 tasks, 5/5 requirements, 8/8 scenarios, 0 blockers, and 0 CRITICAL findings.
+- Evidence revision: `sha256:ecb369a3e6766882a3172f324758edc74919b4b90b3582eeac2030e475683b3a`.
+- Delivery commits: `3d49440` (`feat(frontend-create-link): build safe public short-link URLs`), `a3c13fe` (`feat(frontend-create-link): add create-link page journey`), and `7409570` (`build(frontend-create-link): proxy API requests in development`).
+- Repository state: anonymous backend creation and public redirect remain complete; Angular now provides the root create-link journey against the relative API. PostgreSQL is authoritative, fixed expiry is configurable, and expired redirects return `410`.
+- Current phase: completed-delivery reconciliation. No active SDD change or next product vertical is selected.
 
 ## Next Sequence
 
-1. Decide the next bounded phase among URL security/cache, an Angular journey, or identity/profile, subject to the product brief constraints.
-2. Specify the selected phase before implementation and resolve only the decisions required for that slice.
+1. Address technical follow-up through a separately authorized slice: durable full-stack browser E2E, frontend coverage, and the production same-origin/reverse-proxy topology remain gaps.
+2. Select a product vertical only after resolving its required choices among identity and ownership, management and listing, lifecycle and custom aliases, analytics and privacy, cache and rate limiting, or events and integrations.
+3. Specify the selected product slice before implementation; custom expiration and lifecycle controls are not implied by the existing fixed configurable expiry.
 
-Add Redis caching, Kafka events, or Mailpit-backed identity/email infrastructure only in a vertical that contains consuming behavior.
+Add Redis, Kafka, JWT/security, Mailpit, OpenAPI, or deployment infrastructure only in a bounded change with consuming behavior and explicit requirements.
 
 `CURRENT.md` is only a pointer. If it conflicts with repository code, executable evidence, or an applicable OpenSpec change, follow the higher source of truth and repair this file.

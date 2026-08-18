@@ -1,12 +1,12 @@
 schema: spec-driven
 
 context: |
-  Project: ShortLink, a URL shortener with a verified backend foundation and a completed URL creation/public redirect vertical.
-  Implemented foundation and vertical: Java 21, Spring Boot 3.5.9, Maven Wrapper 3.9.11, Spring Web, Data JPA, Validation, PostgreSQL 16 through Docker Compose, Flyway, database-backed Actuator readiness, and JUnit 5/Mockito/Testcontainers/ArchUnit verification.
-  Future technology, only when consumed by bounded behavior: Spring Security, JWT, Redis, Kafka, Mailpit, and OpenAPI; Angular business journeys build on the existing frontend foundation.
+  Project: ShortLink, a URL shortener with a verified backend foundation, completed URL creation/public redirect, and a completed Angular anonymous create-link journey.
+  Implemented foundation and verticals: Java 21, Spring Boot 3.5.9, Maven Wrapper 3.9.11, Spring Web, Data JPA, Validation, PostgreSQL 16 through Docker Compose, Flyway, database-backed Actuator readiness, JUnit 5/Mockito/Testcontainers/ArchUnit verification, and the Angular root create-link journey with Vitest tests for its behavior.
+  Future technology, only when consumed by bounded behavior: Spring Security, JWT, Redis, Kafka, Mailpit, and OpenAPI; additional Angular journeys require explicit product scope.
   Architecture: modular monolith organized by feature with domain/application/infrastructure boundaries.
-  Current state: backend foundation and URL creation/public redirect are formally verified and archived in Engram. Backend and frontend CI plus the Angular foundation are implemented. The next bounded product phase remains an explicit roadmap decision.
-  Repository layout: backend build, source, tests, and verification scripts live under backend/; root Compose remains shared orchestration; frontend/ contains the Angular foundation and frontend verification tooling.
+  Current state: backend foundation, URL creation/public redirect, and Angular create-link journey are verified and archived in Engram. Backend and frontend CI are implemented. Durable full-stack E2E, frontend coverage tooling, deployment topology, and the next product vertical remain explicit gaps.
+  Repository layout: backend build, source, tests, and verification scripts live under backend/; root Compose remains shared orchestration; frontend/ contains the Angular application, create-link feature, and frontend verification tooling.
   Backend commands require Java 21 through JAVA_HOME and PATH; Java 17 is not suitable.
 
 strict_tdd: false
@@ -18,7 +18,7 @@ testing:
     verify: "(cd backend && ./mvnw verify)"
   unit: JUnit 5 and Mockito feature-level tests are implemented
   integration: PostgreSQL Testcontainers foundation, URL persistence, and bounded database-loss verification are implemented
-  e2e: planned Angular/browser coverage; no runner configured
+  e2e: Angular create-link journey independently browser-verified; no durable runner configured
   coverage: not configured
   quality_tools: ArchUnit feature-boundary checks are implemented with limited breadth
 
