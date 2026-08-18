@@ -18,6 +18,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import org.junit.jupiter.api.Test;
+import java.security.SecureRandom;
 
 class CreateLinkServiceTest {
     private final Clock clock = Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC);
@@ -46,6 +47,13 @@ class CreateLinkServiceTest {
         assertThatThrownBy(() -> service.create("https://example.com"))
                 .isInstanceOf(CodeCollisionExhaustedException.class);
         org.mockito.Mockito.verify(store, org.mockito.Mockito.times(5)).insert(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void realGeneratorProducesEightCharacterBase62Codes() {
+        Base62CodeGenerator generator = new Base62CodeGenerator(new SecureRandom());
+
+        assertThat(generator.nextCode()).matches("[A-Za-z0-9]{8}");
     }
 
     private CreateLinkService service(ShortLinkStore store, com.shortlink.url.application.CodeGenerator generator) {

@@ -19,7 +19,10 @@ class DestinationValidatorTest {
     @Test
     void rejectsCredentialsUnsafeLiteralsAndInvalidSyntax() {
         for (String value : new String[]{"//example.com", "ftp://example.com", "https://u:p@example.com",
-                "http://localhost", "http://127.0.0.1", "http://10.0.0.1", "http://[::1]"}) {
+                "http://localhost", "http://127.0.0.1", "http://10.0.0.1", "http://[::1]",
+                "https://example.com:abc/path", "https://example.com:",
+                "http://[::ffff:172.16.0.1]/", "http://[::ffff:169.254.1.1]/",
+                "http://[::ffff:100.64.0.1]/", "http://[0:0:0:0:0:ffff:ac10:1]/"}) {
             assertThatThrownBy(() -> validator.validate(value)).isInstanceOf(InvalidDestinationException.class);
         }
     }
