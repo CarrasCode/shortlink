@@ -2,11 +2,13 @@
 
 **Sequence:** Delivery 3
 
-**Status:** Active; dependency fulfilled and ready for fresh-context preparation.
+**Status:** Completed and formally verified; superseded as an active handoff by [`CURRENT.md`](../../CURRENT.md).
+
+**Subsequent relocation:** Backend assets now live under `backend/`; paths and commands below remain unchanged historical evidence from this delivery.
 
 ## Objective
 
-Deliver OpenSpec tasks 4.1-4.2 by proving the foundation fails non-zero and never reports false readiness when its configuration, migration, PostgreSQL, Docker, or Testcontainers boundary fails.
+OpenSpec tasks 4.1-4.2 proved that the foundation fails non-zero and never reports false readiness when its configuration, migration, PostgreSQL, Docker, or Testcontainers boundary fails.
 
 ## Scope
 
@@ -31,10 +33,10 @@ Deliver OpenSpec tasks 4.1-4.2 by proving the foundation fails non-zero and neve
 
 ## Acceptance Criteria
 
-- [ ] Missing/invalid configuration, migration failure, unavailable PostgreSQL, and forced Docker/Testcontainers startup failure each fail non-zero without skipped assertions or false readiness.
-- [ ] Remaining Compose and Testcontainers RED probes verify escaped fixed shell input, non-ready failure behavior, and no-skip semantics.
-- [ ] All applicable threat probes and `./mvnw verify` complete with exact results recorded.
-- [ ] No secrets or out-of-scope modules are present; authored diff size and all per-delivery rollback boundaries are verified.
+- [x] Missing/invalid configuration, migration failure, unavailable PostgreSQL, and forced Docker/Testcontainers startup failure each fail non-zero without skipped assertions or false readiness.
+- [x] Remaining Compose and Testcontainers RED probes verify escaped fixed shell input, non-ready failure behavior, and no-skip semantics.
+- [x] All applicable threat probes and `./mvnw verify` complete with exact results recorded.
+- [x] No secrets or out-of-scope modules are present; authored diff size and all per-delivery rollback boundaries are verified.
 
 ## Expected Files
 
@@ -48,28 +50,33 @@ Deliver OpenSpec tasks 4.1-4.2 by proving the foundation fails non-zero and neve
 
 | Command or inspection | Expected result | Actual result/status |
 |---|---|---|
-| `scripts/red-compose-healthcheck.sh` | Safe rendered healthcheck is accepted; unavailable/invalid database stays non-ready and non-zero. | Pending; not run. |
-| `scripts/red-testcontainers-no-skip.sh` | Forced Docker/Testcontainers startup failure makes Maven non-zero with no skip. | Pending; not run. |
-| `./mvnw verify` | Full positive and negative foundation verification passes under intended conditions. | Pending; not run. |
-| Secret, scope, diff-size, and rollback inspections | No secrets/out-of-scope modules; budget and rollback evidence are explicit. | Pending; not run. |
+| `scripts/red-compose-healthcheck.sh` | Safe rendered healthcheck is accepted; unavailable/invalid database stays non-ready and non-zero. | Passed with disposable host-port overrides because port 5432 was occupied. |
+| `scripts/red-testcontainers-no-skip.sh` | Forced Docker/Testcontainers startup failure makes Maven non-zero with no skip. | Passed; the forced failure was non-zero and was not skipped. |
+| `./mvnw verify` | Full positive and negative foundation verification passes under intended conditions. | Passed under Java 21; final verdict PASS WITH WARNINGS. |
+| Secret, scope, diff-size, rollback, requirement, and scenario inspections | No secrets/out-of-scope modules; budget and rollback evidence are explicit. | Passed: 8/8 tasks, 5/5 requirements, 11/11 scenarios, 0 blockers, and 0 CRITICAL findings. Evidence revision `sha256:a5b8be5318b7f49275d0a5e48e1d6d4436833538739f7bf1d6d769b5b31fff2d`. |
 
 ## Decisions
 
 - Confirmed: Failure Hardening & Final Verification owns negative hardening and final verification; it does not add product behavior.
 - Confirmed: failure evidence must distinguish expected non-zero probes from the final successful verification path.
-- Gaps: exact harness edits must be refreshed from integrated `main` and the active OpenSpec change before implementation.
+- Confirmed: the change is formally verified and archived in Engram; this handoff is a completed delivery record, not an implementation route.
+- Confirmed: actual process-restart proof passed independently but is not durable in JUnit.
 
 ## Risks
 
 - Environment failures can resemble expected negative scenarios; assertions must prove the intended boundary failed and was not skipped.
 - Destructive database checks must remain isolated to disposable Testcontainers/Compose data.
 - Expanding runtime behavior to make tests easier would violate the Failure Hardening & Final Verification rollback and review boundary.
+- Retained warning: host port 5432 is occupied; disposable overrides passed.
+- Retained warning: Mockito/Byte Buddy emits a known Java 21 warning.
+- Retained warning: expected Hikari/Actuator warnings appear during intentional database-loss probes.
+- Repository note: local `.codegraph/` metadata is excluded by the root ignore policy and must not enter delivery commits.
 
 ## Progress
 
-- Completed: scope and handoff boundary are defined; Runtime & PostgreSQL Foundation is integrated into `main` at durable commit `4d0f568`.
-- Remaining: complete global OpenSpec tasks 1.2, 4.1, and 4.2. The complete change is not archive-ready.
+- Completed: all 8 tasks, 5 requirements, and 11 scenarios passed final verification with no blockers or CRITICAL findings; the change is formally verified and archived in Engram.
+- Working-tree state: `main` has base HEAD `7fcd30d`; the current hardening candidate has not been committed, pushed, staged, or opened as a PR.
 
 ## Next Action
 
-Refresh this handoff from integrated `main` and the active OpenSpec change, then create a dedicated branch and worktree before implementation.
+Follow the repository-hygiene and delivery sequence in [`CURRENT.md`](../../CURRENT.md). Do not restart this completed delivery or create a worktree from this handoff.

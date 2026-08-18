@@ -1,23 +1,23 @@
 schema: spec-driven
 
 context: |
-  Project: ShortLink, a greenfield URL shortener.
-  Planned stack: Java 21, Spring Boot 3, Maven, PostgreSQL, Flyway, Kafka, Redis, Angular, Docker Compose, and OpenAPI.
-  Planned libraries: Spring Web, Security, Data JPA, Validation, JWT, JUnit 5, Mockito, and Testcontainers.
+  Project: ShortLink, a URL shortener with a verified backend foundation and no business vertical yet.
+  Implemented foundation: Java 21, Spring Boot 3.5.9, Maven Wrapper 3.9.11, PostgreSQL 16 through Docker Compose, Flyway V1, database-backed Actuator readiness, and JUnit 5/Testcontainers verification.
+  Future technology, only when consumed by bounded behavior: Spring Web, Security, Data JPA, Validation, JWT, Redis, Kafka, Mailpit, Angular, and OpenAPI.
   Architecture: modular monolith organized by feature with domain/application/infrastructure boundaries.
-  Current state: no application source, build descriptor, test runner, or CI configuration detected.
-  Testing commands are planned, not currently executable: ./mvnw test and ./mvnw verify.
+  Current state: backend foundation formally verified and archived in Engram; its OpenSpec files remain in place as historical artifacts and were not moved to an OpenSpec archive directory. No CI, Angular foundation, or business capability is implemented.
+  Repository layout: backend build, source, tests, and verification scripts live under backend/; root Compose remains shared orchestration; frontend/ is absent until the Angular foundation is created.
+  Backend commands require Java 21 through JAVA_HOME and PATH; Java 17 is not suitable.
 
 strict_tdd: false
 
 testing:
-  status: unavailable
-  reason: No Maven wrapper, Maven build descriptor, test sources, or test runner exists yet.
-  planned_commands:
-    test: ./mvnw test
-    verify: ./mvnw verify
-  unit: planned JUnit 5 and Mockito
-  integration: planned Testcontainers with PostgreSQL and supporting services
+  status: available
+  commands:
+    test: "(cd backend && ./mvnw test)"
+    verify: "(cd backend && ./mvnw verify)"
+  unit: JUnit 5 and Mockito are available; feature-level unit coverage follows with business behavior
+  integration: PostgreSQL Testcontainers smoke and bounded database-loss verification are implemented
   e2e: planned Angular/browser coverage; no runner configured
   coverage: not configured
   quality_tools: not configured
@@ -34,12 +34,12 @@ rules:
   apply:
     guidelines:
       - Preserve feature boundaries and domain/application/infrastructure separation.
-      - Do not claim planned commands pass until the build and test runner exist.
+      - Record the exact JDK, command, result, and evidence revision for verification claims.
     tdd: false
-    test_command: ./mvnw test
+    test_command: "(cd backend && ./mvnw test)"
   verify:
-    test_command: ./mvnw test
-    build_command: ./mvnw verify
+    test_command: "(cd backend && ./mvnw test)"
+    build_command: "(cd backend && ./mvnw verify)"
     coverage_threshold: 0
   archive:
     - Warn before merging destructive specification deltas.

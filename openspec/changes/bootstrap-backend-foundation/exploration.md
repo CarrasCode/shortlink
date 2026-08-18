@@ -1,5 +1,7 @@
 ## Exploration: Bootstrap backend foundation
 
+> **Historical layout note:** This completed change artifact documents the pre-relocation root backend layout and remains historical evidence. Formal archival was recorded in Engram; these OpenSpec files remain in place and were not moved to an OpenSpec archive directory. After a later mechanical repository relocation, executable backend paths live under `backend/`; current backend commands run from that directory, for example `(cd backend && ./mvnw verify)`. This note does not rewrite the original acceptance criteria or make the relocation part of this completed change.
+
 ### Current State
 ShortLink is confirmed greenfield. The project has no Git repository, application source, Maven build descriptor, Maven wrapper, executable test runner, CI configuration, or implemented backend behavior; only the OpenSpec bootstrap and local SDD metadata exist. The approved direction is a Java 21/Spring Boot 3 modular monolith with feature-first packages and domain/application/infrastructure boundaries. PostgreSQL is the source of truth, while Redis, Kafka, JWT, and the Angular client are planned later. The stated early sequence is Spring project, Docker, PostgreSQL, and Flyway before business features and distributed concerns.
 

@@ -1,8 +1,9 @@
 # Local AI runtime state
 .atl/
+/.codegraph/
 
 # Maven build output
-/target/
+/backend/target/
 
 # Local environment overrides
 .env

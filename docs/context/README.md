@@ -9,8 +9,8 @@ This system lets each task start in a fresh agent context without depending on c
 | Repository | Implemented code, configuration, migrations, tests, and executable evidence | Unimplemented intent |
 | OpenSpec change | Approved scope, requirements, design decisions, tasks, and acceptance criteria for one change | General project history or unrelated features |
 | [Product brief](../product/shortlink-product-brief.md) | Stable product direction, planned stack, architecture constraints, and decision gaps | Task progress or executable proof |
-| [`CURRENT.md`](CURRENT.md) | Active change, active handoff, current phase, and one next action | Evidence, requirements, or progress history |
-| Task handoff | Active work-unit scope, progress, evidence, decisions, risks, rollback, and next action | Canonical requirements or narrative transcripts |
+| [`CURRENT.md`](CURRENT.md) | Current repository state, current phase, and the next bounded sequence | Detailed evidence, requirements, or progress history |
+| Task handoff | Work-unit scope, status, evidence, decisions, risks, rollback, and routing while active or after completion | Canonical requirements or narrative transcripts |
 | Engram | Cross-session discoveries, decisions, and retrieval cues | Authority over current repository or OpenSpec evidence |
 | Optional Obsidian notes | Personal learning material and conceptual links | Required build, implementation, or verification context |
 
@@ -18,29 +18,31 @@ When sources disagree, follow repository evidence first, then the relevant OpenS
 
 ## Canonical Paths And Ownership
 
-Store each instantiated handoff at `docs/context/handoffs/<change-name>/<work-unit>.md`, using the OpenSpec change name and a concise kebab-case work-unit name. [`CURRENT.md`](CURRENT.md) points to exactly one active handoff.
+Store each instantiated handoff at `docs/context/handoffs/<change-name>/<work-unit>.md`, using the OpenSpec change name and a concise kebab-case work-unit name. [`CURRENT.md`](CURRENT.md) points to one active handoff when work is active, or to the final delivery record and next sequence when a change is complete.
 
 | Artifact | Owns |
 |---|---|
 | OpenSpec `tasks.md` | Global checklist for the change. |
 | OpenSpec `apply-progress.md` | Cumulative SDD implementation evidence and routing, when created through the approved workflow. |
-| Instantiated handoff | Active work-unit detail and its bounded evidence, decisions, risks, rollback, and next action. |
-| [`CURRENT.md`](CURRENT.md) | Only the active pointer, current phase, and one next action. |
+| Instantiated handoff | Work-unit detail and its bounded evidence, decisions, risks, rollback, status, and routing. |
+| [`CURRENT.md`](CURRENT.md) | Only the current pointer, current phase, and next bounded sequence. |
 
-Do not copy requirements or verification evidence into `CURRENT.md`; follow its links.
+Keep only a concise verdict and evidence revision in `CURRENT.md`; follow its links for detailed requirements and verification evidence.
+
+Repository ownership is explicit: `backend/` contains the Maven build, wrapper, Spring Boot source, tests, and backend verification scripts. Root Compose, environment examples, documentation, OpenSpec, and repository configuration remain cross-cutting assets. `frontend/` does not exist until the Angular foundation creates it with executable tooling.
 
 ## Start A Fresh Task Context
 
-1. Open [`CURRENT.md`](CURRENT.md) and follow its active handoff.
-2. Confirm the selected bounded task or reviewable delivery slice against the active OpenSpec task list.
+1. Open [`CURRENT.md`](CURRENT.md) and follow its current routing.
+2. If a change is active, confirm the selected bounded task or reviewable delivery slice against its OpenSpec task list.
 3. Create or refresh the canonical handoff from [TASK_HANDOFF_TEMPLATE.md](TASK_HANDOFF_TEMPLATE.md).
-4. Give the fresh agent only the repository/worktree location, `CURRENT.md`, the active handoff, and its canonical references.
+4. Give the fresh agent only the authorized repository location, `CURRENT.md`, the applicable handoff, and its canonical references. Include a worktree or branch only when the task explicitly permits one.
 5. Read `AGENTS.md`, this guide, `CURRENT.md`, the handoff, referenced OpenSpec sections, and only the relevant source/test files.
 6. Confirm repository state and unresolved decisions before editing. Never infer implementation from planned commands.
 
 The minimal input package is:
 
-- Assigned repository worktree and branch.
+- Authorized repository location and, only when explicitly permitted, its assigned worktree and branch.
 - One objective with explicit scope and non-scope.
 - Links to the relevant product brief sections and OpenSpec artifacts.
 - Acceptance criteria and allowed verification commands.
@@ -84,9 +86,10 @@ Before ending a task context:
 | Sequence | Status | Canonical reference |
 |---|---|---|
 | Project/product direction | Documented | [Product brief](../product/shortlink-product-brief.md) |
-| Backend foundation | Active delivery | [Current pointer](CURRENT.md) |
+| Backend foundation | Formally verified; archived in Engram | [Current pointer](CURRENT.md) |
 | Build & Maven Wrapper Foundation (Delivery 1) | Integrated into `main` at `bd21de3` | [Build & Maven Wrapper Foundation handoff](handoffs/bootstrap-backend-foundation/build-maven-wrapper-foundation.md) |
 | Runtime & PostgreSQL Foundation (Delivery 2) | Integrated into `main` at `4d0f568` | [Runtime & PostgreSQL Foundation handoff](handoffs/bootstrap-backend-foundation/runtime-postgresql-foundation.md) |
-| Failure Hardening & Final Verification (Delivery 3) | Active; ready for fresh-context preparation | [Failure Hardening & Final Verification handoff](handoffs/bootstrap-backend-foundation/failure-hardening-final-verification.md) |
+| Failure Hardening & Final Verification (Delivery 3) | Completed; PASS WITH WARNINGS | [Failure Hardening & Final Verification handoff](handoffs/bootstrap-backend-foundation/failure-hardening-final-verification.md) |
 | First business capability | Decision gap; requires its own OpenSpec change | [Product brief decisions](../product/shortlink-product-brief.md#unresolved-product-decisions) |
-| Security, Redis, Kafka, Angular, OpenAPI, CI | Planned later; not implemented | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |
+| Backend CI, Angular foundation, frontend CI, and first business vertical | Sequenced future work; not implemented | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |
+| Security, Redis, Kafka, Mailpit, and OpenAPI | Add only with consuming behavior; not implemented | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |

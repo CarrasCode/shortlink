@@ -1,6 +1,6 @@
 # ShortLink Product And Technical Brief
 
-This document is the canonical summary of confirmed project direction reconstructed from repository planning evidence and approved product direction. It is not a verbatim copy of an originating prompt. Executable requirements for the current delivery live in the [backend foundation OpenSpec change](../../openspec/changes/bootstrap-backend-foundation/proposal.md).
+This document is the canonical summary of confirmed project direction reconstructed from repository planning evidence and approved product direction. It is not a verbatim copy of an originating prompt. The completed backend foundation boundary is recorded in the [backend foundation OpenSpec change](../../openspec/changes/bootstrap-backend-foundation/proposal.md).
 
 ## Confirmed Goals
 
@@ -11,22 +11,22 @@ This document is the canonical summary of confirmed project direction reconstruc
 
 ## Current Evidence
 
-The repository currently contains OpenSpec planning for the backend foundation. It does not yet contain application source, a Maven build or wrapper, an executable test runner, Docker Compose services, or CI configuration. No planned runtime technology or business capability should be described as implemented until repository code and verification evidence exist.
+The repository contains a verified backend foundation under `backend/`: Java 21, Spring Boot 3.5.9, Maven Wrapper 3.9.11, Flyway `V1`, database-backed Actuator readiness, a positive Testcontainers smoke path, and hardened Compose/Testcontainers negative probes. Root Docker Compose supplies PostgreSQL 16 as shared local orchestration. The foundation is formally verified and archived in Engram; its OpenSpec files remain in place as historical artifacts rather than in an OpenSpec archive directory. The current hardening candidate remains uncommitted and unpublished. CI, `frontend/`, and business capabilities do not exist yet.
 
 ## Planned Technology
 
 | Area | Planned technology | Current status |
 |---|---|---|
-| Runtime and build | Java 21, Spring Boot 3, Maven | Foundation specified; not implemented |
-| Backend libraries | Spring Web, Spring Security, Spring Data JPA, Validation | Planned; only the minimum foundation dependencies are in current scope |
-| Persistence | PostgreSQL, Flyway | Foundation specified; not implemented |
+| Runtime and build | Java 21, Spring Boot 3.5.9, Maven Wrapper 3.9.11 | Foundation implemented and verified |
+| Backend libraries | Spring Boot and Actuator; Spring Web, Security, Data JPA, and Validation as capabilities require | Foundation runtime implemented; capability dependencies remain bounded future work |
+| Persistence | PostgreSQL 16, Flyway | Compose PostgreSQL and Flyway `V1` implemented and verified; business persistence not implemented |
 | Cache and messaging | Redis, Kafka | Planned after the foundation; not implemented |
 | Authentication | JWT with Spring Security | Planned; not implemented |
-| Client | Angular | Planned; not implemented |
-| Local environment | Docker Compose | PostgreSQL setup specified; not implemented |
+| Client | Angular | Planned as a separate foundation; not implemented |
+| Local environment | Docker Compose | PostgreSQL 16 service and readiness implemented and verified |
 | API contract | OpenAPI | Planned; not implemented |
-| Testing | JUnit 5, Mockito, Testcontainers | Planned; foundation integration verification specified but not implemented |
-| Delivery | GitHub Actions | Planned; not implemented |
+| Testing | JUnit 5, Mockito, Testcontainers | Foundation verification implemented with positive and negative PostgreSQL/Testcontainers evidence; browser testing not configured |
+| Delivery | GitHub Actions | Backend CI and frontend CI are planned separately; not implemented |
 
 Exact dependency versions and executable contracts belong in the relevant OpenSpec design and build files, not in this durable brief.
 
@@ -51,14 +51,17 @@ These capability areas do not define detailed business rules. Each requires its 
 
 ## Delivery Sequence
 
-1. Establish the executable backend foundation: Java/Spring Boot/Maven, Docker Compose PostgreSQL, Flyway, and database-backed health verification.
-2. Complete foundation hardening through the reviewable slices defined in the [active task plan](../../openspec/changes/bootstrap-backend-foundation/tasks.md).
-3. Specify the first business capability before implementation. Current planning notes identify user/profile ordering and the URL creation/redirect slice as a decision that must be confirmed rather than assumed.
-4. Add security, Redis, Kafka, Angular, OpenAPI, and CI when their bounded changes have explicit requirements and dependencies.
+1. Reconcile repository hygiene and decide how to handle the current uncommitted hardening candidate.
+2. Add backend-only CI against the established `backend/` layout.
+3. Establish the Angular foundation as a separate bounded change; create `frontend/` only with executable Angular tooling.
+4. Add frontend CI once Angular provides executable build and test commands.
+5. Specify and implement the first business vertical with feature boundaries and ArchUnit coverage; user/profile versus URL creation/redirect ordering remains an explicit decision gap.
+
+Introduce Redis caching, Kafka events, or Mailpit-backed identity/email infrastructure only with a bounded vertical that consumes it. Do not add speculative infrastructure ahead of behavior.
 
 ## Foundation Non-Goals
 
-The active `bootstrap-backend-foundation` change does not implement:
+The completed `bootstrap-backend-foundation` change does not implement:
 
 - Business endpoints or URL-shortening behavior.
 - Domain entities or placeholder feature modules.
@@ -88,4 +91,4 @@ Record these as decision gaps in future OpenSpec work; do not silently choose de
 
 ## Executable Requirements
 
-The current active change is [`bootstrap-backend-foundation`](../../openspec/changes/bootstrap-backend-foundation/). Its proposal, specification, design, and tasks define the executable foundation boundary. Later product capabilities require separate changes rather than expansion of the foundation scope.
+The completed [`bootstrap-backend-foundation`](../../openspec/changes/bootstrap-backend-foundation/) proposal, specification, design, and tasks define the executable foundation boundary. Formal archival is recorded in Engram; these files remain historical artifacts at their existing OpenSpec paths. Later product capabilities require separate changes rather than expansion of that completed scope.

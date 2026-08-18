@@ -1,5 +1,7 @@
 # Proposal: Bootstrap Backend Foundation
 
+> **Historical layout note:** This completed change artifact documents the pre-relocation root backend layout and remains historical evidence. Formal archival was recorded in Engram; these OpenSpec files remain in place and were not moved to an OpenSpec archive directory. After a later mechanical repository relocation, executable backend paths live under `backend/`; current backend commands run from that directory, for example `(cd backend && ./mvnw verify)`. This note does not rewrite the original acceptance criteria or make the relocation part of this completed change.
+
 ## Intent
 
 ShortLink is currently a greenfield OpenSpec project with no executable build or backend. Establish a small, reviewable foundation so a fresh checkout can build, start against PostgreSQL, apply Flyway, and expose a database-backed health/readiness boundary. This creates the verification path without pretending planned commands already work.

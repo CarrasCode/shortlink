@@ -1,5 +1,7 @@
 # Backend Foundation Specification
 
+> **Historical layout note:** This completed change artifact documents the pre-relocation root backend layout and remains historical evidence. Formal archival was recorded in Engram; these OpenSpec files remain in place and were not moved to an OpenSpec archive directory. After a later mechanical repository relocation, executable backend paths live under `backend/`; current backend commands run from that directory, for example `(cd backend && ./mvnw verify)`. This note does not rewrite the original acceptance criteria or make the relocation part of this completed change.
+
 ## Purpose
 
 Provide a runnable Java 21/Spring Boot 3 foundation that can be verified from a fresh checkout, connect to a development PostgreSQL instance, apply a deterministic Flyway V1 migration, and expose database-backed health and readiness.

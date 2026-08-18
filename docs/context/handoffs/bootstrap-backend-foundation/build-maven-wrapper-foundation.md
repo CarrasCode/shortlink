@@ -2,7 +2,9 @@
 
 **Sequence:** Delivery 1
 
-**Status:** Integrated into `main` at durable commit `bd21de3`; no longer active and not published.
+**Status:** Integrated into `main` at durable commit `bd21de3`; completed historical delivery and superseded as active routing by [`CURRENT.md`](../../CURRENT.md).
+
+**Subsequent relocation:** Backend assets now live under `backend/`; paths and commands below remain unchanged historical evidence from this delivery.
 
 ## Objective
 
@@ -66,15 +68,15 @@ Deliver the reproducible Java 21/Maven build and wrapper boundary for the backen
 ## Risks
 
 - The correction may hide packaging failure if Runtime & PostgreSQL Foundation does not remove the skip; that delivery's acceptance criteria explicitly own enablement.
-- Baseline OpenSpec checkboxes in this documentation branch predate active primary-worktree progress; do not rewrite or treat them as current status.
-- Runtime & PostgreSQL Foundation has completed implementation, verification, review, and commit at `4d0f568`; integration into `main` remains pending.
+- Historical OpenSpec checkbox state from this delivery must not be treated as current foundation status.
+- The former Runtime & PostgreSQL Foundation integration risk is closed at `4d0f568`; final failure hardening also completed.
 - Unavailable remote hosting blocks publication but does not affect the completed local integration.
 
 ## Progress
 
 - Completed: R3-001 passed immutable targeted validation; Maven verification exited 0; native review approved the correction; the pre-commit gate returned allow; Build & Maven Wrapper Foundation was committed and integrated into `main` as `bd21de3` (`build: bootstrap Spring Boot Maven foundation`).
-- Remaining: publication remains unavailable because no remote is configured; active work continues through the Runtime & PostgreSQL Foundation handoff.
+- Subsequent outcome: Runtime & PostgreSQL Foundation and final failure hardening completed; the full foundation is formally verified and archived in Engram. This delivery itself was not published as a remote PR.
 
 ## Next Action
 
-Continue from [`CURRENT.md`](../../CURRENT.md) and the active [Runtime & PostgreSQL Foundation handoff](runtime-postgresql-foundation.md).
+Use [`CURRENT.md`](../../CURRENT.md) for current routing. This historical handoff has no remaining implementation action.

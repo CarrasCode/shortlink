@@ -21,7 +21,7 @@ A fresh agent works on one bounded task or PR slice and reads only the relevant 
 1. This file.
 2. [Context system](docs/context/README.md).
 3. [Current work pointer](docs/context/CURRENT.md).
-4. The active instantiated handoff named there, currently [Failure Hardening & Final Verification](docs/context/handoffs/bootstrap-backend-foundation/failure-hardening-final-verification.md).
+4. The active instantiated handoff named there, or the linked final delivery record when no change is active.
 5. The product brief sections referenced by that handoff.
 6. The relevant active OpenSpec proposal, specification, design, and tasks.
 7. Only the source and test files needed for the bounded task.
@@ -33,6 +33,7 @@ Do not copy the complete project brief or a conversation transcript into task pr
 - Build a modular monolith organized by business feature, using domain, application, and infrastructure boundaries where each feature needs them.
 - Do not create global controller, service, or repository buckets.
 - Keep PostgreSQL as the source of truth.
+- Keep backend build, source, and backend verification assets under `backend/`; keep Compose and cross-cutting orchestration at the repository root.
 - Introduce Redis, Kafka, JWT/security, Angular, and business capabilities only through explicit later changes; do not add premature placeholders.
 - Keep each delivery slice reviewable and independently verifiable. The active foundation plan uses chained delivery slices to respect the 400-line review budget.
 
@@ -46,20 +47,27 @@ Do not copy the complete project brief or a conversation transcript into task pr
 
 ## Commands
 
-Currently proven repository checks are structural only:
+The always-safe repository structural check is:
 
 ```bash
 git diff --check
 ```
 
-The following commands are planned by the active foundation change and MUST NOT be reported as passing until their required files exist and the commands are executed successfully:
+Canonical backend and root orchestration commands are:
 
 ```bash
-./mvnw test
-./mvnw verify
+(cd backend && ./mvnw test)
+(cd backend && ./mvnw verify)
 docker compose config --quiet
 docker compose up -d --wait postgres
 ```
+
+Use Java 21 for backend commands. Do not report any command as passing in a task unless that task permits it and it was executed successfully.
+
+## Commit Convention Skill
+
+- Before planning, preparing, reviewing, or creating any commit, load and follow [`.opencode/skills/shortlink-commit-convention/SKILL.md`](.opencode/skills/shortlink-commit-convention/SKILL.md).
+- This project-local skill is the source of truth for commit work-unit boundaries, Conventional Commit types and ownership scopes, staged-path checks, and attribution restrictions.
 
 ## Task Isolation And Handoff
 

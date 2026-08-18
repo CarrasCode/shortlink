@@ -1,5 +1,7 @@
 # Design: Bootstrap Backend Foundation
 
+> **Historical layout note:** This completed change artifact documents the pre-relocation root backend layout and remains historical evidence. Formal archival was recorded in Engram; these OpenSpec files remain in place and were not moved to an OpenSpec archive directory. After a later mechanical repository relocation, executable backend paths live under `backend/`; current backend commands run from that directory, for example `(cd backend && ./mvnw verify)`. This note does not rewrite the original acceptance criteria or make the relocation part of this completed change.
+
 ## Technical Approach
 
 Create one Java 21/Spring Boot 3 application with JDBC/Flyway startup, Actuator probes, and no business modules. Compose supplies development PostgreSQL; `./mvnw verify` uses a disposable Testcontainer and fails if Docker/PostgreSQL cannot start. The proposal remains within the 400-line review budget.

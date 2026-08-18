@@ -2,7 +2,9 @@
 
 **Sequence:** Delivery 2
 
-**Status:** Integrated into `main` at durable commit `4d0f568`; no longer active.
+**Status:** Integrated into `main` at durable commit `4d0f568`; completed historical delivery and superseded as active routing by [`CURRENT.md`](../../CURRENT.md).
+
+**Subsequent relocation:** Backend assets now live under `backend/`; paths and commands below remain unchanged historical evidence from this delivery.
 
 ## Objective
 
@@ -74,8 +76,8 @@ Deliver OpenSpec tasks 3.1-3.2 as the runnable Spring Boot/PostgreSQL foundation
 ## Progress
 
 - Completed: Build & Maven Wrapper Foundation is integrated at `bd21de3`; Runtime & PostgreSQL Foundation implementation, verification, native review, commit, and integration into `main` are complete at `4d0f568`.
-- Remaining: continue through the active [Failure Hardening & Final Verification](failure-hardening-final-verification.md) handoff. Global OpenSpec tasks 1.2, 4.1, and 4.2 remain pending, so the complete change is not archive-ready.
+- Subsequent outcome: [Failure Hardening & Final Verification](failure-hardening-final-verification.md) completed; the full foundation is formally verified and archived in Engram.
 
 ## Next Action
 
-Follow the active [Failure Hardening & Final Verification](failure-hardening-final-verification.md) handoff and prepare its dedicated fresh context from integrated `main` and the active OpenSpec change.
+Use [`CURRENT.md`](../../CURRENT.md) for current routing. This historical handoff has no remaining implementation action.
