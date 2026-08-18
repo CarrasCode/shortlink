@@ -29,7 +29,7 @@ Store each instantiated handoff at `docs/context/handoffs/<change-name>/<work-un
 
 Keep only a concise verdict and evidence revision in `CURRENT.md`; follow its links for detailed requirements and verification evidence.
 
-Repository ownership is explicit: `backend/` contains the Maven build, wrapper, Spring Boot source, tests, and backend verification scripts. Root Compose, environment examples, documentation, OpenSpec, and repository configuration remain cross-cutting assets. `frontend/` does not exist until the Angular foundation creates it with executable tooling.
+Repository ownership is explicit: `backend/` contains the Maven build, wrapper, Spring Boot source, tests, and backend verification scripts. `frontend/` contains the Angular workspace, frontend verification tooling, and frontend-local runtime pin. Root Compose, environment examples, documentation, OpenSpec, and repository configuration remain cross-cutting assets.
 
 ## Start A Fresh Task Context
 
@@ -92,6 +92,7 @@ Before ending a task context:
 | Failure Hardening & Final Verification (Delivery 3) | Completed; PASS WITH WARNINGS | [Failure Hardening & Final Verification handoff](handoffs/bootstrap-backend-foundation/failure-hardening-final-verification.md) |
 | First business capability | Decision gap; requires its own OpenSpec change | [Product brief decisions](../product/shortlink-product-brief.md#unresolved-product-decisions) |
 | Backend CI | Implemented for backend and root Compose verification | [Current pointer](CURRENT.md) |
-| Angular foundation | Implemented under `frontend/`; frontend CI is next | [Current pointer](CURRENT.md) |
-| Frontend CI and first business vertical | Sequenced future work; not implemented | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |
+| Angular foundation | Implemented under `frontend/` | [Current pointer](CURRENT.md) |
+| Frontend CI | Implemented for Angular tests and production builds | [Current pointer](CURRENT.md) |
+| First business vertical | Next roadmap unit; behavior remains a decision gap | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |
 | Security, Redis, Kafka, Mailpit, and OpenAPI | Add only with consuming behavior; not implemented | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |

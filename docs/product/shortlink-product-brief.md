@@ -11,7 +11,7 @@ This document is the canonical summary of confirmed project direction reconstruc
 
 ## Current Evidence
 
-The repository contains a verified backend foundation under `backend/`: Java 21, Spring Boot 3.5.9, Maven Wrapper 3.9.11, Flyway `V1`, database-backed Actuator readiness, a positive Testcontainers smoke path, and hardened Compose/Testcontainers negative probes. Root Docker Compose supplies PostgreSQL 16 as shared local orchestration. Backend-only GitHub Actions CI validates Compose configuration and runs the canonical Maven verification command. The foundation is formally verified and archived in Engram; its OpenSpec files remain in place as historical artifacts rather than in an OpenSpec archive directory. `frontend/` contains a standalone Angular foundation with routing, SCSS, npm, and Vitest; business capabilities do not exist yet.
+The repository contains a verified backend foundation under `backend/`: Java 21, Spring Boot 3.5.9, Maven Wrapper 3.9.11, Flyway `V1`, database-backed Actuator readiness, a positive Testcontainers smoke path, and hardened Compose/Testcontainers negative probes. Root Docker Compose supplies PostgreSQL 16 as shared local orchestration. Backend-only GitHub Actions CI validates Compose configuration and runs the canonical Maven verification command. The foundation is formally verified and archived in Engram; its OpenSpec files remain in place as historical artifacts rather than in an OpenSpec archive directory. `frontend/` contains a standalone Angular foundation with routing, SCSS, npm, Vitest, a pinned Node.js runtime, and dedicated GitHub Actions CI; business capabilities do not exist yet.
 
 ## Planned Technology
 
@@ -26,7 +26,7 @@ The repository contains a verified backend foundation under `backend/`: Java 21,
 | Local environment | Docker Compose | PostgreSQL 16 service and readiness implemented and verified |
 | API contract | OpenAPI | Planned; not implemented |
 | Testing | JUnit 5, Mockito, Testcontainers, Vitest | Backend foundation verification and frontend shell unit testing implemented; browser testing not configured |
-| Delivery | GitHub Actions | Backend CI implemented; frontend CI is the next delivery unit |
+| Delivery | GitHub Actions | Backend and frontend CI implemented |
 
 Exact dependency versions and executable contracts belong in the relevant OpenSpec design and build files, not in this durable brief.
 
@@ -54,7 +54,7 @@ These capability areas do not define detailed business rules. Each requires its 
 1. Reconcile repository hygiene and decide how to handle the current uncommitted hardening candidate.
 2. Add backend-only CI against the established `backend/` layout.
 3. Establish the Angular foundation as a separate bounded change; create `frontend/` only with executable Angular tooling. Completed.
-4. Add frontend CI once Angular provides executable build and test commands.
+4. Add frontend CI once Angular provides executable build and test commands. Completed.
 5. Specify and implement the first business vertical with feature boundaries and ArchUnit coverage; user/profile versus URL creation/redirect ordering remains an explicit decision gap.
 
 Introduce Redis caching, Kafka events, or Mailpit-backed identity/email infrastructure only with a bounded vertical that consumes it. Do not add speculative infrastructure ahead of behavior.
