@@ -15,7 +15,7 @@ The repository contains a verified backend foundation under `backend/`: Java 21,
 
 The completed Angular vertical provides the root create-link journey with trimmed submission, duplicate-request protection, safe error mapping, current-origin result construction, copy feedback and fallback, responsive accessible completion states, a relative API call, and a development proxy to the backend. Focused frontend tests run with the production build in frontend CI. Commit `b817e7d` added repository-owned Playwright evidence that exercises the full stack in a real browser and runs in dedicated CI.
 
-Frontend coverage measurement, percentage thresholds, and report publication are intentionally not planned. For this portfolio, focused frontend tests, frontend CI, and full-stack E2E are the accepted proportional evidence. Production frontend-origin `/{code}` remains unresolved pending a same-origin or reverse-proxy deployment decision.
+Frontend coverage measurement, percentage thresholds, and report publication are intentionally not planned. For this portfolio, focused frontend tests, frontend CI, and full-stack E2E are the accepted proportional evidence. The production topology is approved but not implemented: CloudFront will be the single public gateway at `https://curtu.link`, with private S3 serving Angular and ordered dynamic behaviors forwarding API and short-link traffic to Spring Boot on the existing VPS through Caddy.
 
 ## Planned Technology
 
@@ -31,6 +31,7 @@ Frontend coverage measurement, percentage thresholds, and report publication are
 | API contract | OpenAPI | Planned; not implemented |
 | Testing | JUnit 5, Mockito, Testcontainers, ArchUnit, Vitest, Playwright | Backend verification, focused frontend tests, and repository-owned full-stack browser E2E implemented; frontend coverage measurement is intentionally outside scope |
 | Delivery | GitHub Actions | Backend, frontend, and full-stack E2E CI implemented |
+| Production topology | Single `curtu.link` CloudFront gateway with private S3 static origin and VPS custom origin; Spring Boot and PostgreSQL remain on the VPS | Approved direction; deployment not implemented |
 
 Exact dependency versions and executable contracts belong in the relevant OpenSpec design and build files, not in this durable brief.
 
@@ -55,6 +56,24 @@ Delivered behavior is governed by its verified change evidence. Each future capa
 - Add dependencies and infrastructure only when a bounded capability requires them; avoid empty packages and speculative abstractions.
 - Keep delivery slices independently reviewable under the 400-line review budget, using chained PRs when necessary.
 
+## Approved Production Topology
+
+The production direction is a hybrid VPS and AWS topology. It is an approved deployment target, not evidence of deployed infrastructure.
+
+| Area                    | Approved direction                                                                                                                                 |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Public gateway          | Use CloudFront as the only browser-visible origin at `https://curtu.link`.                                                                         |
+| Angular frontend        | Serve the production build through CloudFront from a private Amazon S3 origin; reserve future client routes under `/app/**`.                       |
+| Backend and data        | Route `/api/**` and root eight-character short codes through CloudFront to a protected VPS custom origin, then Caddy, Spring Boot, and PostgreSQL. |
+| Future VPS services     | Add Redis, single-broker Kafka in KRaft mode, and Prometheus/Grafana only when explicit consuming behavior requires them; none is implemented now. |
+| AWS supporting services | Store encrypted off-server PostgreSQL backups in Amazon S3. Use Amazon SES for future production email. Route 53 remains optional.                 |
+| Image delivery          | Publish versioned container images through GitHub Actions and GHCR as the approved direction; this pipeline is not implemented.                    |
+| Cost boundary           | Avoid Kubernetes and initially avoid managed RDS, ElastiCache, and MSK.                                                                            |
+
+The registered production domain is `curtu.link`, and the browser sees only `https://curtu.link`. Angular keeps relative `/api/v1/links` requests and current-origin public links. CloudFront routes `/api/**` and root eight-character short-code paths to the VPS without caching them; all remaining application/static paths use private S3. A future infrastructure-only origin hostname may support CloudFront-to-Caddy TLS but is not a public application domain.
+
+Current short codes are exactly eight Base62 characters, so root routing is coupled to that fixed length. Future Angular pages stay under `/app/**`; custom aliases or variable-length codes require topology review. Spring Boot resolves PostgreSQL state and returns the external `302`; CloudFront and Caddy do not own or duplicate code-to-destination mappings.
+
 ## Delivery Sequence
 
 1. Establish and verify the backend foundation. Completed.
@@ -64,8 +83,8 @@ Delivered behavior is governed by its verified change evidence. Each future capa
 5. Specify and implement anonymous URL creation and public redirect with feature boundaries and ArchUnit coverage. Completed and archived in Engram with PASS WITH WARNINGS.
 6. Specify and implement the Angular anonymous create-link journey. Completed, independently verified, archived in Engram with PASS WITH WARNINGS, and committed through `7409570`.
 7. Add repository-owned, CI-backed Playwright verification for the full-stack create-link journey. Completed in `b817e7d`.
-8. Resolve the production same-origin/reverse-proxy topology through separately authorized technical or deployment work.
-9. Select the next product vertical after resolving only the business decisions required for that slice; this brief does not invent its priority.
+8. Design and implement the approved single-origin CloudFront topology through bounded deployment slices.
+9. Select the next product vertical after the deployment slice, resolving only the business decisions required for that vertical; this brief does not invent its priority.
 
 Introduce Redis caching, Kafka events, or Mailpit-backed identity/email infrastructure only with a bounded vertical that consumes it. Do not add speculative infrastructure ahead of behavior.
 
@@ -93,7 +112,10 @@ Record these as decision gaps in future OpenSpec work; do not silently choose de
 - Kafka event contracts, delivery guarantees, consumers, and external integrations.
 - Public API error evolution, versioning, and OpenAPI publication policy.
 - Additional Angular journeys and supported browser policy.
-- Production deployment target and same-origin/reverse-proxy routing for frontend-origin public links.
+
+## Deployment Decision Gaps
+
+The topology and `curtu.link` public origin are approved, but deployment remains intentionally unresolved. A bounded deployment slice must define exact CloudFront behaviors and policies, private S3 origin access, DNS, certificates, the infrastructure-only VPS origin hostname, Caddy origin protection, provisioning, backup, image-publishing, and operational configuration without claiming those assets already exist.
 
 ## Executable Requirements
 

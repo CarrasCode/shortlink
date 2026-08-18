@@ -1,0 +1,110 @@
+# Single-Origin CloudFront Gateway
+
+This design replaces the split-origin candidate with one browser-visible production origin: `https://curtu.link`. CloudFront is the public gateway, private S3 serves Angular and static content, and ordered dynamic behaviors forward API and short-code requests to the VPS through Caddy.
+
+Status: approved design only. The existing relative API call and current-origin public-link construction are already topology-compatible and verified product behavior. No AWS resource, VPS route, DNS record, certificate, or public deployment exists from this design.
+
+## Outcome
+
+- The browser loads Angular, calls `/api/v1/links`, and follows `/{code}` on `https://curtu.link`.
+- Browser requests are same-origin, so production CORS and browser runtime origin configuration are unnecessary.
+- CloudFront selects exactly one origin for each request through ordered cache behaviors.
+- S3 remains private behind CloudFront origin access.
+- API and redirect responses are not cached.
+- Future Angular pages live under `/app/**`; root-level application routes remain reserved for short codes and infrastructure paths.
+
+## Public Request Contract
+
+| Viewer request                       | CloudFront target | Application owner                                                       |
+| ------------------------------------ | ----------------- | ----------------------------------------------------------------------- |
+| `GET /` and static application paths | Private S3 origin | Angular build and static assets                                         |
+| `/app/**`                            | Private S3 origin | Future Angular client routes                                            |
+| `/api/**`                            | VPS custom origin | Caddy forwarding the path unchanged to Spring Boot                      |
+| `GET /{code}`                        | VPS custom origin | Spring Boot resolving PostgreSQL state and returning the external `302` |
+
+CloudFront terminates viewer TLS for `curtu.link`. A future infrastructure-only hostname such as `origin.curtu.link` may provide CloudFront-to-Caddy HTTPS, but it is not a browser-visible application domain. Its exact name remains a deployment decision.
+
+## Ordered CloudFront Behaviors
+
+CloudFront evaluates non-default path patterns in configured order and uses the first match. Each behavior selects one origin; it does not choose between origins after a match.
+
+| Order   | Conceptual path pattern       | Origin            | Methods reaching origin                                 | Cache contract                                                  |
+| ------- | ----------------------------- | ----------------- | ------------------------------------------------------- | --------------------------------------------------------------- |
+| 1       | `/api/*`                      | VPS custom origin | Current API methods only; currently `POST` for creation | Disabled; minimum, default, and maximum TTL are zero            |
+| 2       | `/app/*`                      | Private S3 origin | `GET`, `HEAD`                                           | Static assets may cache; client-route HTML uses the HTML policy |
+| 3       | `/????????`                   | VPS custom origin | `GET`, `HEAD`                                           | Disabled initially                                              |
+| 4       | `/` and the application shell | Private S3 origin | `GET`, `HEAD`                                           | Short HTML TTL with explicit deployment invalidation            |
+| Default | Remaining static paths        | Private S3 origin | `GET`, `HEAD`                                           | Content-hashed assets use long immutable caching                |
+
+`/api/*` is ordered before broader patterns so API traffic cannot fall through to S3. `/app/*` reserves a collision-free client-route namespace. `/????????` uses CloudFront's single-character wildcard eight times to select eight-character paths for the VPS. This match is intentionally broader than one-segment Base62 codes; Spring Boot rejects anything that is not a resolvable code. The default behavior serves all remaining static paths from S3.
+
+CloudFront's standard allowed-method presets cannot express POST-only forwarding: enabling `POST` enables the full write-method preset. The infrastructure design must therefore add an edge method gate or an equivalent reviewed control so only currently supported API methods reach Caddy. Caddy and Spring Boot remain defense-in-depth method authorities.
+
+## Fixed-Code Routing Coupling
+
+Current generated codes are exactly eight Base62 characters. CloudFront path patterns can enforce length with `/????????`, but they cannot enforce the Base62 alphabet. Spring Boot remains authoritative: non-Base62 or unknown eight-character paths forwarded to the VPS must not resolve as links.
+
+This creates an explicit coupling:
+
+- Root static object names and root application routes must not be exactly eight characters.
+- Future Angular pages must use `/app/**`, never arbitrary root routes.
+- Custom aliases, variable-length codes, or a changed code alphabet require a topology review before implementation.
+- The infrastructure slice must test representative valid codes, invalid eight-character paths, `/app/**`, `/api/**`, `/`, and static assets against behavior ordering.
+
+## Static And Dynamic Cache Boundaries
+
+- Content-hashed JavaScript, CSS, fonts, and images may use long immutable caching from S3.
+- The application shell uses a short HTML policy and explicit invalidation during frontend publication so it can reference the current hashed assets.
+- `/api/**` uses a disabled cache policy. Request bodies and only required headers/query values reach the VPS; cookies are not forwarded without a future requirement.
+- `/{code}` redirect caching is disabled initially. Link expiry, deletion, lifecycle changes, negative caching, and invalidation semantics must be designed before any redirect cache is enabled.
+- CloudFront error-response configuration must not convert VPS API or redirect failures into the Angular shell.
+
+## Origin Trust Boundaries
+
+The S3 bucket is private and grants reads only through the future CloudFront origin-access configuration. It is not an S3 website endpoint and is not publicly readable.
+
+The VPS custom origin uses HTTPS to Caddy through a certificate-valid origin hostname. The deployment design must prevent practical direct-origin bypass, potentially combining a CloudFront-managed secret origin header, Caddy host/header validation, restricted network exposure, and rotation procedures. Exact controls remain unresolved; no secret value belongs in this document or application source.
+
+Caddy forwards `/api/**` and root short-code requests unchanged to Spring Boot on a loopback, private, or container-only listener. PostgreSQL remains private and authoritative. Caddy never owns code-to-destination mappings.
+
+## Failure Blast Radius
+
+| Failure                                              | Expected impact                                                                  |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------- |
+| CloudFront distribution, certificate, or DNS failure | All public traffic is unavailable because CloudFront is the single gateway       |
+| S3 origin or frontend publication failure            | Angular and static delivery fail; VPS data remains intact                        |
+| VPS, Caddy, Spring Boot, or PostgreSQL failure       | API creation and redirects fail; cached static assets can remain available       |
+| Behavior-order mistake                               | Requests can reach the wrong origin, typically producing S3 or VPS 4xx responses |
+| Origin-protection mismatch                           | Dynamic behaviors fail at Caddy while static delivery remains available          |
+| Cache-policy mistake                                 | API data or redirects can become stale or be exposed beyond intended semantics   |
+
+Single-origin simplicity deliberately concentrates public ingress at CloudFront. Monitoring and rollback must distinguish gateway, static-origin, and dynamic-origin failures.
+
+## Rollout And Rollback
+
+Rollout must remain a separately authorized infrastructure transaction:
+
+1. Prepare the private S3 origin and publish a versioned Angular build without public bucket access.
+2. Prepare the HTTPS VPS custom origin, Caddy forwarding, origin protection, and private Spring listener without changing public DNS.
+3. Configure CloudFront origins, ordered behaviors, method controls, cache/origin-request policies, SPA routing, and observability.
+4. Verify the distribution endpoint against `/`, static assets, `/app/**`, `/api/**`, valid and invalid eight-character paths, redirects, and failure responses.
+5. Attach the `curtu.link` viewer certificate and change DNS only after the pre-DNS checks pass.
+
+Rollback first returns DNS to the previous known-good target when public traffic has moved. Before DNS cutover, remove or correct the candidate distribution configuration without data rollback. This topology changes no PostgreSQL data; S3 artifacts and CloudFront configuration can be retained for diagnosis while access is disabled.
+
+## Remaining Decisions
+
+- AWS account, region, private bucket, origin-access mechanism, distribution, aliases, and infrastructure ownership.
+- Exact CloudFront path-pattern declarations and automated ordering assertions.
+- Edge mechanism that prevents unsupported API methods from reaching the custom origin.
+- `/app/**` SPA rewrite and error-response behavior without masking API or redirect failures.
+- Cache, origin-request, response-header, compression, and invalidation policies.
+- Infrastructure-only origin hostname, certificate issuance, DNS provider, and TLS policy.
+- Caddy host rules, secret-origin-header design, rotation, firewall controls, and direct-origin protection.
+- Logging, metrics, alarms, access-log retention, WAF/rate-limiting scope, and cost budgets.
+- Container image publication, VPS deployment, health checks, rollback automation, and PostgreSQL backups.
+- Redirect caching and invalidation only after link lifecycle semantics are defined.
+
+## Next Concrete Action
+
+Design one separately authorized infrastructure slice that turns the behavior table and origin trust boundaries into reviewable deployment configuration without provisioning or changing DNS during design.

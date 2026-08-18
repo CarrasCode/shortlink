@@ -97,6 +97,6 @@ Before ending a task context:
 | Angular create-link journey | Completed; PASS WITH WARNINGS; archived in Engram and committed through `7409570` | [Current pointer](CURRENT.md) |
 | Full-stack browser E2E | Repository-owned Playwright journey implemented and CI-backed in `b817e7d` | [Current pointer](CURRENT.md) |
 | Frontend verification scope | Focused tests, frontend CI, and full-stack E2E are accepted; coverage measurement is intentionally not planned | [Current evidence](../product/shortlink-product-brief.md#current-evidence) |
-| Technical follow-up | Production same-origin/reverse-proxy topology remains the next decision gap | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |
-| Next product vertical | Not selected; product priorities remain explicit decision gaps | [Unresolved product decisions](../product/shortlink-product-brief.md#unresolved-product-decisions) |
+| Single-origin production gateway | Application-compatible design approved; CloudFront/S3/VPS deployment remains unimplemented | [Single-origin CloudFront gateway](../architecture/single-origin-cloudfront-gateway.md) |
+| Next product vertical | Deferred until after the deployment slice; product priorities remain explicit decision gaps | [Unresolved product decisions](../product/shortlink-product-brief.md#unresolved-product-decisions) |
 | Redis, Kafka, Mailpit, and OpenAPI | Add only with consuming behavior; not implemented | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |
