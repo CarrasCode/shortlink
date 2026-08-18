@@ -1,8 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-root_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-cd "$root_dir"
+script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+backend_root=$(cd "$script_dir/.." && pwd)
+repository_root=$(cd "$backend_root/.." && pwd)
+cd "$backend_root"
+
+[[ "$backend_root" == "$repository_root/backend" ]] || {
+  printf 'RED: backend root is not repository-root/backend: %s\n' "$backend_root" >&2
+  exit 1
+}
 
 targets=(
   pom.xml

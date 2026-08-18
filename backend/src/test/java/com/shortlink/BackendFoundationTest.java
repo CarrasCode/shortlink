@@ -24,14 +24,19 @@ import org.flywaydb.core.Flyway;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.utility.DockerImageName;
 
 @Testcontainers
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class BackendFoundationTest {
 
+    private static final DockerImageName POSTGRES_IMAGE = DockerImageName
+            .parse(System.getProperty("shortlink.testcontainers.image", "postgres:16-alpine"))
+            .asCompatibleSubstituteFor("postgres");
+
     @Container
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine")
+    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_IMAGE)
             .withDatabaseName("shortlink")
             .withUsername("shortlink")
             .withPassword("shortlink")
