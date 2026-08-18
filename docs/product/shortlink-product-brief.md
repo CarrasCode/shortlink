@@ -1,6 +1,6 @@
 # ShortLink Product And Technical Brief
 
-This document is the canonical summary of confirmed project direction reconstructed from repository planning evidence and approved product direction. It is not a verbatim copy of an originating prompt. The completed backend foundation boundary is recorded in the [backend foundation OpenSpec change](../../openspec/changes/bootstrap-backend-foundation/proposal.md).
+This document is the canonical summary of confirmed project direction reconstructed from repository planning evidence and approved product direction. It is not a verbatim copy of an originating prompt. The completed backend foundation boundary is recorded in the [backend foundation OpenSpec change](../../openspec/changes/bootstrap-backend-foundation/proposal.md); the completed `url-creation-redirect` vertical is archived in Engram.
 
 ## Confirmed Goals
 
@@ -11,33 +11,33 @@ This document is the canonical summary of confirmed project direction reconstruc
 
 ## Current Evidence
 
-The repository contains a verified backend foundation under `backend/`: Java 21, Spring Boot 3.5.9, Maven Wrapper 3.9.11, Flyway `V1`, database-backed Actuator readiness, a positive Testcontainers smoke path, and hardened Compose/Testcontainers negative probes. Root Docker Compose supplies PostgreSQL 16 as shared local orchestration. Backend-only GitHub Actions CI validates Compose configuration and runs the canonical Maven verification command. The foundation is formally verified and archived in Engram; its OpenSpec files remain in place as historical artifacts rather than in an OpenSpec archive directory. `frontend/` contains a standalone Angular foundation with routing, SCSS, npm, Vitest, a pinned Node.js runtime, and dedicated GitHub Actions CI; business capabilities do not exist yet.
+The repository contains a verified backend foundation under `backend/`: Java 21, Spring Boot 3.5.9, Maven Wrapper 3.9.11, PostgreSQL persistence through Flyway, database-backed Actuator readiness, and Compose/Testcontainers verification. Backend and frontend GitHub Actions CI are implemented. The completed backend vertical provides anonymous URL creation at `POST /api/v1/links` and public redirect resolution at `GET /{code}` with PostgreSQL as the source of truth; it is verified and archived in Engram. `frontend/` contains a standalone Angular foundation with routing, SCSS, npm, Vitest, a pinned Node.js runtime, and dedicated CI, but no business journey.
 
 ## Planned Technology
 
 | Area | Planned technology | Current status |
 |---|---|---|
 | Runtime and build | Java 21, Spring Boot 3.5.9, Maven Wrapper 3.9.11 | Foundation implemented and verified |
-| Backend libraries | Spring Boot and Actuator; Spring Web, Security, Data JPA, and Validation as capabilities require | Foundation runtime implemented; capability dependencies remain bounded future work |
-| Persistence | PostgreSQL 16, Flyway | Compose PostgreSQL and Flyway `V1` implemented and verified; business persistence not implemented |
+| Backend libraries | Spring Boot, Actuator, Spring Web, Data JPA, and Validation; Security as capabilities require | URL creation and redirect dependencies implemented; Security remains future work |
+| Persistence | PostgreSQL 16, Flyway | URL creation and redirect persistence implemented and verified |
 | Cache and messaging | Redis, Kafka | Planned after the foundation; not implemented |
 | Authentication | JWT with Spring Security | Planned; not implemented |
 | Client | Angular | Standalone foundation implemented; business journeys not implemented |
 | Local environment | Docker Compose | PostgreSQL 16 service and readiness implemented and verified |
 | API contract | OpenAPI | Planned; not implemented |
-| Testing | JUnit 5, Mockito, Testcontainers, Vitest | Backend foundation verification and frontend shell unit testing implemented; browser testing not configured |
+| Testing | JUnit 5, Mockito, Testcontainers, ArchUnit, Vitest | Backend feature and persistence verification plus frontend shell unit testing implemented; browser testing not configured |
 | Delivery | GitHub Actions | Backend and frontend CI implemented |
 
 Exact dependency versions and executable contracts belong in the relevant OpenSpec design and build files, not in this durable brief.
 
 ## Planned Capabilities
 
-- URL shortening and redirect behavior are core product capabilities.
-- Persistent link data will use PostgreSQL as the source of truth.
+- URL creation and public redirect are implemented core product capabilities.
+- Persistent link data uses PostgreSQL as the source of truth.
 - User/profile, authentication and authorization, caching, messaging, API documentation, and an Angular client are planned capability areas.
 - Automated unit, integration, and later browser-level verification are planned as appropriate to each boundary.
 
-These capability areas do not define detailed business rules. Each requires its own OpenSpec change before implementation.
+Delivered behavior is governed by its verified change evidence. Each future capability slice requires an explicit change before implementation.
 
 ## Architecture Constraints
 
@@ -51,11 +51,12 @@ These capability areas do not define detailed business rules. Each requires its 
 
 ## Delivery Sequence
 
-1. Reconcile repository hygiene and decide how to handle the current uncommitted hardening candidate.
-2. Add backend-only CI against the established `backend/` layout.
+1. Establish and verify the backend foundation. Completed.
+2. Add backend-only CI against the established `backend/` layout. Completed.
 3. Establish the Angular foundation as a separate bounded change; create `frontend/` only with executable Angular tooling. Completed.
 4. Add frontend CI once Angular provides executable build and test commands. Completed.
-5. Specify and implement the first business vertical with feature boundaries and ArchUnit coverage; user/profile versus URL creation/redirect ordering remains an explicit decision gap.
+5. Specify and implement anonymous URL creation and public redirect with feature boundaries and ArchUnit coverage. Completed and archived in Engram with PASS WITH WARNINGS.
+6. Reconcile and explicitly select the next bounded phase. URL security/cache, an Angular journey, and identity/profile remain candidates; this brief does not choose their order.
 
 Introduce Redis caching, Kafka events, or Mailpit-backed identity/email infrastructure only with a bounded vertical that consumes it. Do not add speculative infrastructure ahead of behavior.
 
@@ -73,13 +74,10 @@ See the [foundation specification](../../openspec/changes/bootstrap-backend-foun
 
 ## Unresolved Product Decisions
 
-Record these as decision gaps in future OpenSpec work; do not silently choose defaults:
+Record these as decision gaps in future OpenSpec work; do not silently choose defaults or reopen behavior already governed by the archived URL vertical:
 
-- Whether user/profile capability precedes the first URL creation and redirect slice.
-- Link code generation, uniqueness, collision handling, and code length.
-- Accepted destination URL schemes and validation policy.
-- Redirect status and behavior for missing, disabled, or invalid links.
-- Anonymous versus authenticated creation and link ownership rules.
+- Which next bounded phase has priority: URL security/cache, an Angular journey, or identity/profile.
+- Authentication requirements and link ownership rules beyond the delivered anonymous creation boundary.
 - Custom aliases, expiration, deletion, and lifecycle semantics.
 - Analytics scope, event semantics, retention, and privacy expectations.
 - Authorization roles and JWT issuance, refresh, revocation, and storage rules.
@@ -91,4 +89,4 @@ Record these as decision gaps in future OpenSpec work; do not silently choose de
 
 ## Executable Requirements
 
-The completed [`bootstrap-backend-foundation`](../../openspec/changes/bootstrap-backend-foundation/) proposal, specification, design, and tasks define the executable foundation boundary. Formal archival is recorded in Engram; these files remain historical artifacts at their existing OpenSpec paths. Later product capabilities require separate changes rather than expansion of that completed scope.
+The completed [`bootstrap-backend-foundation`](../../openspec/changes/bootstrap-backend-foundation/) proposal, specification, design, and tasks define the executable foundation boundary. Formal archival is recorded in Engram; these files remain historical artifacts at their existing OpenSpec paths. The completed `url-creation-redirect` vertical is archived in Engram at evidence revision `sha256:02d6513a84f5b807014b57f456499277f1ac8b2dde213cc55f43b1f92e65a2f2`. Later product capabilities require separate changes rather than expansion of either completed scope.

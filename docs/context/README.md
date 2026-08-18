@@ -90,9 +90,9 @@ Before ending a task context:
 | Build & Maven Wrapper Foundation (Delivery 1) | Integrated into `main` at `bd21de3` | [Build & Maven Wrapper Foundation handoff](handoffs/bootstrap-backend-foundation/build-maven-wrapper-foundation.md) |
 | Runtime & PostgreSQL Foundation (Delivery 2) | Integrated into `main` at `4d0f568` | [Runtime & PostgreSQL Foundation handoff](handoffs/bootstrap-backend-foundation/runtime-postgresql-foundation.md) |
 | Failure Hardening & Final Verification (Delivery 3) | Completed; PASS WITH WARNINGS | [Failure Hardening & Final Verification handoff](handoffs/bootstrap-backend-foundation/failure-hardening-final-verification.md) |
-| First business capability | Decision gap; requires its own OpenSpec change | [Product brief decisions](../product/shortlink-product-brief.md#unresolved-product-decisions) |
+| URL creation and public redirect | Completed; PASS WITH WARNINGS; archived in Engram | [Current pointer](CURRENT.md) |
 | Backend CI | Implemented for backend and root Compose verification | [Current pointer](CURRENT.md) |
 | Angular foundation | Implemented under `frontend/` | [Current pointer](CURRENT.md) |
 | Frontend CI | Implemented for Angular tests and production builds | [Current pointer](CURRENT.md) |
-| First business vertical | Next roadmap unit; behavior remains a decision gap | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |
-| Security, Redis, Kafka, Mailpit, and OpenAPI | Add only with consuming behavior; not implemented | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |
+| Next bounded phase | Decision required among URL security/cache, Angular journey, or identity/profile | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |
+| Redis, Kafka, Mailpit, and OpenAPI | Add only with consuming behavior; not implemented | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |

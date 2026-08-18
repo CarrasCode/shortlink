@@ -2,17 +2,17 @@
 
 Last updated: 2026-08-18
 
-- Completed change: [`bootstrap-backend-foundation`](../../openspec/changes/bootstrap-backend-foundation/proposal.md); formally verified and archived in Engram.
-- Final delivery record: [`failure-hardening-final-verification.md`](handoffs/bootstrap-backend-foundation/failure-hardening-final-verification.md)
-- Verification verdict: PASS WITH WARNINGS; 8/8 tasks, 5/5 requirements, 11/11 scenarios, 0 blockers, and 0 CRITICAL findings.
-- Evidence revision: `sha256:a5b8be5318b7f49275d0a5e48e1d6d4436833538739f7bf1d6d769b5b31fff2d`.
-- Repository state: the Spring Boot application and backend verification scripts live under `backend/`, root Compose remains shared orchestration, backend-only GitHub Actions CI is implemented, and `frontend/` contains the standalone Angular foundation with routing, SCSS, npm, Vitest, a pinned Node.js 24.19.0 runtime, and dedicated CI.
-- Current phase: specification and implementation of the first business vertical is the next bounded roadmap item; its capability ordering and behavior remain decision gaps.
+- Completed change: `url-creation-redirect`; formally verified and archived in Engram.
+- Verification verdict: PASS WITH WARNINGS; 12/12 tasks, 7/7 requirements, 11/11 scenarios, 0 blockers, and 0 CRITICAL findings.
+- Evidence revision: `sha256:02d6513a84f5b807014b57f456499277f1ac8b2dde213cc55f43b1f92e65a2f2`.
+- Delivery commits: `c9bbb45` (`feat(backend-url): create and resolve short links`) and `13fcc3a` (`fix(backend-url): enforce URL safety contracts`).
+- Repository state: the backend supports anonymous `POST /api/v1/links` and public `GET /{code}` with PostgreSQL as the source of truth; backend and frontend CI are implemented, while `frontend/` remains an Angular foundation without a business journey.
+- Current phase: reconcile and explicitly decide the next bounded roadmap change; no next product vertical is selected.
 
 ## Next Sequence
 
-1. Specify the first business vertical, resolving only the business decisions required for that bounded slice.
-2. Implement the specified vertical with feature boundaries and ArchUnit coverage.
+1. Decide the next bounded phase among URL security/cache, an Angular journey, or identity/profile, subject to the product brief constraints.
+2. Specify the selected phase before implementation and resolve only the decisions required for that slice.
 
 Add Redis caching, Kafka events, or Mailpit-backed identity/email infrastructure only in a vertical that contains consuming behavior.
 
