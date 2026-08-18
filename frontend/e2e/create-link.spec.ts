@@ -1,0 +1,82 @@
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+
+import { expect, test } from '@playwright/test';
+
+const backendUrl = `http://127.0.0.1:${process.env['E2E_BACKEND_PORT'] ?? '48080'}`;
+const frontendUrl = `http://127.0.0.1:${process.env['E2E_FRONTEND_PORT'] ?? '44200'}`;
+
+test('creates, persists, and redirects an anonymous short link', async ({ page, request }) => {
+  const destination = `https://example.com/articles/playwright-${Date.now()}?source=e2e`;
+
+  await page.goto('/');
+  const creationResponse = page.waitForResponse(
+    (response) =>
+      response.url() === `${frontendUrl}/api/v1/links` && response.request().method() === 'POST',
+  );
+  await page.getByLabel('Destination URL').fill(destination);
+  await page.getByRole('button', { name: 'Create link' }).click();
+
+  const response = await creationResponse;
+  expect(response.status()).toBe(201);
+  expect(response.request().postDataJSON()).toEqual({ destination });
+  const body = (await response.json()) as { code: string; expiresAt: string };
+  expect(body.code).toMatch(/^[A-Za-z0-9]{8}$/);
+  expect(Number.isNaN(Date.parse(body.expiresAt))).toBe(false);
+
+  const publicUrl = `${frontendUrl}/${body.code}`;
+  await expect(page.getByRole('link', { name: publicUrl })).toHaveAttribute('href', publicUrl);
+  expect(readPersistedDestination(body.code)).toBe(destination);
+
+  const redirect = await request.get(`${backendUrl}/${body.code}`, { maxRedirects: 0 });
+  expect(redirect.status()).toBe(302);
+  expect(redirect.headers()['location']).toBe(destination);
+});
+
+test('shows the backend validation contract for an unsafe destination', async ({ page }) => {
+  const destination = 'https://localhost/private';
+
+  await page.goto('/');
+  const creationResponse = page.waitForResponse(
+    (response) =>
+      response.url() === `${frontendUrl}/api/v1/links` && response.request().method() === 'POST',
+  );
+  await page.getByLabel('Destination URL').fill(destination);
+  await page.getByRole('button', { name: 'Create link' }).click();
+
+  const response = await creationResponse;
+  expect(response.status()).toBe(400);
+  expect(await response.json()).toMatchObject({ code: 'INVALID_DESTINATION' });
+  await expect(page.getByRole('alert')).toHaveText('That destination is not valid.');
+});
+
+function readPersistedDestination(code: string): string {
+  expect(code).toMatch(/^[A-Za-z0-9]{8}$/);
+  const composeFile = path.resolve(process.cwd(), '../docker-compose.yml');
+  const project = process.env['E2E_COMPOSE_PROJECT_NAME'] ?? 'shortlink-e2e';
+  const user = process.env['POSTGRES_USER'] ?? 'shortlink_e2e';
+  const database = process.env['POSTGRES_DB'] ?? 'shortlink_e2e';
+  return execFileSync(
+    'docker',
+    [
+      'compose',
+      '--project-name',
+      project,
+      '--file',
+      composeFile,
+      'exec',
+      '-T',
+      'postgres',
+      'psql',
+      '--username',
+      user,
+      '--dbname',
+      database,
+      '--tuples-only',
+      '--no-align',
+      '--command',
+      `SELECT destination FROM short_links WHERE code = '${code}'`,
+    ],
+    { encoding: 'utf8' },
+  ).trim();
+}
