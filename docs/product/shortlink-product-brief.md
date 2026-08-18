@@ -11,7 +11,7 @@ This document is the canonical summary of confirmed project direction reconstruc
 
 ## Current Evidence
 
-The repository contains a verified backend foundation under `backend/`: Java 21, Spring Boot 3.5.9, Maven Wrapper 3.9.11, Flyway `V1`, database-backed Actuator readiness, a positive Testcontainers smoke path, and hardened Compose/Testcontainers negative probes. Root Docker Compose supplies PostgreSQL 16 as shared local orchestration. The foundation is formally verified and archived in Engram; its OpenSpec files remain in place as historical artifacts rather than in an OpenSpec archive directory. The current hardening candidate remains uncommitted and unpublished. CI, `frontend/`, and business capabilities do not exist yet.
+The repository contains a verified backend foundation under `backend/`: Java 21, Spring Boot 3.5.9, Maven Wrapper 3.9.11, Flyway `V1`, database-backed Actuator readiness, a positive Testcontainers smoke path, and hardened Compose/Testcontainers negative probes. Root Docker Compose supplies PostgreSQL 16 as shared local orchestration. Backend-only GitHub Actions CI validates Compose configuration and runs the canonical Maven verification command. The foundation is formally verified and archived in Engram; its OpenSpec files remain in place as historical artifacts rather than in an OpenSpec archive directory. `frontend/` and business capabilities do not exist yet.
 
 ## Planned Technology
 
@@ -26,7 +26,7 @@ The repository contains a verified backend foundation under `backend/`: Java 21,
 | Local environment | Docker Compose | PostgreSQL 16 service and readiness implemented and verified |
 | API contract | OpenAPI | Planned; not implemented |
 | Testing | JUnit 5, Mockito, Testcontainers | Foundation verification implemented with positive and negative PostgreSQL/Testcontainers evidence; browser testing not configured |
-| Delivery | GitHub Actions | Backend CI and frontend CI are planned separately; not implemented |
+| Delivery | GitHub Actions | Backend CI implemented; frontend CI follows executable Angular tooling |
 
 Exact dependency versions and executable contracts belong in the relevant OpenSpec design and build files, not in this durable brief.
 

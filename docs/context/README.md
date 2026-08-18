@@ -91,5 +91,6 @@ Before ending a task context:
 | Runtime & PostgreSQL Foundation (Delivery 2) | Integrated into `main` at `4d0f568` | [Runtime & PostgreSQL Foundation handoff](handoffs/bootstrap-backend-foundation/runtime-postgresql-foundation.md) |
 | Failure Hardening & Final Verification (Delivery 3) | Completed; PASS WITH WARNINGS | [Failure Hardening & Final Verification handoff](handoffs/bootstrap-backend-foundation/failure-hardening-final-verification.md) |
 | First business capability | Decision gap; requires its own OpenSpec change | [Product brief decisions](../product/shortlink-product-brief.md#unresolved-product-decisions) |
-| Backend CI, Angular foundation, frontend CI, and first business vertical | Sequenced future work; not implemented | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |
+| Backend CI | Implemented for backend and root Compose verification | [Current pointer](CURRENT.md) |
+| Angular foundation, frontend CI, and first business vertical | Sequenced future work; not implemented | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |
 | Security, Redis, Kafka, Mailpit, and OpenAPI | Add only with consuming behavior; not implemented | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |
