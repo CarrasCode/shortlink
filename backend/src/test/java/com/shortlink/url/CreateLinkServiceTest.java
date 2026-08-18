@@ -1,0 +1,55 @@
+package com.shortlink.url;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import com.shortlink.url.application.Base62CodeGenerator;
+import com.shortlink.url.application.CodeCollision;
+import com.shortlink.url.application.CodeCollisionExhaustedException;
+import com.shortlink.url.application.CreateLinkService;
+import com.shortlink.url.application.DestinationValidator;
+import com.shortlink.url.application.ShortLinkStore;
+import com.shortlink.url.domain.ShortLink;
+import com.shortlink.url.infrastructure.configuration.UrlProperties;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import org.junit.jupiter.api.Test;
+
+class CreateLinkServiceTest {
+    private final Clock clock = Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC);
+
+    @Test
+    void retriesFourCollisionsAndCreatesOnFifthAttempt() {
+        ShortLinkStore store = mock(ShortLinkStore.class);
+        when(store.insert(org.mockito.ArgumentMatchers.any(ShortLink.class)))
+                .thenThrow(new CodeCollision()).thenThrow(new CodeCollision())
+                .thenThrow(new CodeCollision()).thenThrow(new CodeCollision())
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        CreateLinkService service = service(store, () -> "Ab12cd34");
+
+        ShortLink result = service.create("https://example.com");
+
+        assertThat(result.code()).isEqualTo("Ab12cd34");
+        org.mockito.Mockito.verify(store, org.mockito.Mockito.times(5)).insert(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void stopsAtExactlyFiveCollisions() {
+        ShortLinkStore store = mock(ShortLinkStore.class);
+        when(store.insert(org.mockito.ArgumentMatchers.any())).thenThrow(new CodeCollision());
+        CreateLinkService service = service(store, () -> "Ab12cd34");
+
+        assertThatThrownBy(() -> service.create("https://example.com"))
+                .isInstanceOf(CodeCollisionExhaustedException.class);
+        org.mockito.Mockito.verify(store, org.mockito.Mockito.times(5)).insert(org.mockito.ArgumentMatchers.any());
+    }
+
+    private CreateLinkService service(ShortLinkStore store, com.shortlink.url.application.CodeGenerator generator) {
+        return new CreateLinkService(new DestinationValidator(), generator, store, clock,
+                new UrlProperties(Duration.ofDays(30)));
+    }
+}
