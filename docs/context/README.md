@@ -92,5 +92,6 @@ Before ending a task context:
 | Failure Hardening & Final Verification (Delivery 3) | Completed; PASS WITH WARNINGS | [Failure Hardening & Final Verification handoff](handoffs/bootstrap-backend-foundation/failure-hardening-final-verification.md) |
 | First business capability | Decision gap; requires its own OpenSpec change | [Product brief decisions](../product/shortlink-product-brief.md#unresolved-product-decisions) |
 | Backend CI | Implemented for backend and root Compose verification | [Current pointer](CURRENT.md) |
-| Angular foundation, frontend CI, and first business vertical | Sequenced future work; not implemented | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |
+| Angular foundation | Implemented under `frontend/`; frontend CI is next | [Current pointer](CURRENT.md) |
+| Frontend CI and first business vertical | Sequenced future work; not implemented | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |
 | Security, Redis, Kafka, Mailpit, and OpenAPI | Add only with consuming behavior; not implemented | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |
