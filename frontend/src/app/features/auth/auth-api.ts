@@ -16,22 +16,23 @@ export class AuthApi {
   verify(token: string): Observable<void> { return this.post('/verify', { token }); }
   recover(email: string): Observable<void> { return this.post('/recover', { email: email.trim() }); }
   reset(token: string, password: string): Observable<void> { return this.post('/reset', { token, password }); }
-  refresh(): Observable<void> { return this.http.post<void>('/api/v1/auth/refresh', null, { withCredentials: true }).pipe(this.safeErrors()); }
+  refresh(): Observable<void> { return this.http.post<void>('/api/v1/auth/refresh', null, { withCredentials: true }).pipe(this.safeErrors(true)); }
   logout(): Observable<void> { return this.post('/logout', {}); }
 
   private post(path: string, body: Credentials | { email: string } | { token: string } | { token: string; password: string } | Record<string, never>): Observable<void> {
     return this.http.post<void>(`/api/v1/auth${path}`, body, { withCredentials: true }).pipe(this.safeErrors());
   }
 
-  private safeErrors<T>(): (source: Observable<T>) => Observable<T> {
-    return catchError((error: unknown) => throwError(() => mapAuthFailure(error)));
+  private safeErrors<T>(refreshFailure = false): (source: Observable<T>) => Observable<T> {
+    return catchError((error: unknown) => throwError(() => mapAuthFailure(error, refreshFailure)));
   }
 }
 
-export function mapAuthFailure(error: unknown): AuthFailure {
+export function mapAuthFailure(error: unknown, refreshFailure = false): AuthFailure {
   const response = error instanceof HttpErrorResponse ? error : undefined;
   const body = (response?.error ?? (error as { error?: unknown })?.error) as { code?: unknown } | undefined;
   if (body?.code === 'REFRESH_TOKEN_REUSE_DETECTED') return { kind: 'security' };
+  if (refreshFailure && body?.code === 'AUTHENTICATION_FAILED') return { kind: 'security' };
   if (response?.status === 0 || (error as { status?: number })?.status === 0) return { kind: 'network' };
   return { kind: 'generic' };
 }

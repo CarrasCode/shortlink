@@ -9,6 +9,7 @@ import { RegisterPage } from './register-page';
 import { LoginPage } from './login-page';
 import { SessionStore } from './session-store';
 import { VerifyPage } from './verify-page';
+import { LogoutSessionPage } from './logout-session-page';
 
 @Component({ imports: [RouterOutlet], template: '<router-outlet />' })
 class JourneyHost {}
@@ -57,6 +58,45 @@ describe('RouterOutlet-backed authentication journeys', () => {
     (fixture.debugElement.query(By.directive(LoginPage)).componentInstance as any).submit();
     http.expectOne('/api/v1/auth/login').flush(null, { status: 204, statusText: 'No Content' }); await fixture.whenStable();
     expect(TestBed.inject(SessionStore).state()).toBe('active'); expect(router.url).toBe('/');
+  });
+
+  it('confirms logout through the session page and renders anonymous status', async () => {
+    const router = TestBed.inject(Router);
+    TestBed.inject(SessionStore).markActive();
+    await router.navigateByUrl('/app/logout'); fixture.detectChanges();
+    expect(fixture.debugElement.query(By.directive(LogoutSessionPage))).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Your session is active.');
+    expect(fixture.nativeElement.querySelector('button')?.textContent).toContain('Sign out');
+    (fixture.nativeElement.querySelector('button') as HTMLButtonElement).click();
+    expect(TestBed.inject(SessionStore).state()).toBe('anonymous');
+    fixture.detectChanges();
+    const pendingStatus = fixture.nativeElement.querySelector('[role="status"]') as HTMLElement;
+    expect(pendingStatus).not.toBeNull();
+    expect(pendingStatus.textContent).toContain('Signing out');
+    http.expectOne('/api/v1/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
+    await fixture.whenStable(); fixture.detectChanges();
+    expect(TestBed.inject(SessionStore).state()).toBe('anonymous');
+    expect(fixture.nativeElement.textContent).toContain('You’re signed out.');
+    expect(fixture.nativeElement.querySelector('[role="status"]')).not.toBeNull();
+  });
+
+  it('renders degraded logout with one bounded retry through RouterOutlet', async () => {
+    const router = TestBed.inject(Router);
+    const store = TestBed.inject(SessionStore);
+    store.markActive();
+    await router.navigateByUrl('/app/logout'); fixture.detectChanges();
+    (fixture.nativeElement.querySelector('button') as HTMLButtonElement).click();
+    expect(store.state()).toBe('anonymous');
+    http.expectOne('/api/v1/auth/logout').flush(null, { status: 503, statusText: 'Unavailable' });
+    await fixture.whenStable(); fixture.detectChanges();
+    expect(store.logoutState()).toBe('degraded');
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('couldn’t confirm');
+    expect(fixture.nativeElement.querySelector('button')?.textContent).toContain('Try again');
+    (fixture.nativeElement.querySelector('button') as HTMLButtonElement).click();
+    http.expectOne('/api/v1/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
+    await fixture.whenStable(); fixture.detectChanges();
+    expect(store.logoutState()).toBe('confirmed');
+    expect(fixture.nativeElement.querySelector('[role="status"]')).not.toBeNull();
   });
 
   it('verifies only the pasted token and navigates to login', async () => {

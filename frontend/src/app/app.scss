@@ -16,6 +16,18 @@ main {
   border-bottom: 0.25rem solid #d4532f;
 }
 
+nav {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+
+nav a {
+  color: inherit;
+  font-weight: 700;
+}
+
 h1 {
   margin: 0;
   font-size: clamp(2.5rem, 10vw, 6rem);

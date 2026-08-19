@@ -1,5 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { RedirectCommand, provideRouter, Router } from '@angular/router';
 
@@ -11,6 +12,9 @@ import { AUTH_XSRF_CONFIG } from '../../app.config';
 
 describe('authentication foundation', () => {
   let http: HttpTestingController;
+
+  @Component({ template: '' })
+  class RouteStub {}
 
   class TestBroadcastChannel {
     static readonly instances: TestBroadcastChannel[] = [];
@@ -33,11 +37,18 @@ describe('authentication foundation', () => {
         }
       }
     }
+
+    dispatch(message: TabEvent): void {
+      this.listener?.({ data: message } as MessageEvent);
+    }
   }
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [AuthApi, SessionStore, provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [AuthApi, SessionStore, provideHttpClient(), provideHttpClientTesting(), provideRouter([
+        { path: 'app/recover', component: RouteStub },
+        { path: 'app/login', component: RouteStub },
+      ])],
     });
     http = TestBed.inject(HttpTestingController);
   });
@@ -75,6 +86,50 @@ describe('authentication foundation', () => {
     expect(store.bootstrap()).toBe(first);
   });
 
+  it('forces a security-failed startup back to login without retrying refresh', async () => {
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/app/recover');
+    const store = TestBed.inject(SessionStore);
+    const bootstrap = store.bootstrap();
+    http.expectOne('/api/v1/auth/refresh').flush({ code: 'REFRESH_TOKEN_REUSE_DETECTED' }, { status: 401, statusText: 'Unauthorized' });
+    await bootstrap;
+    expect(store.state()).toBe('anonymous');
+    expect(store.securityNotice()).toBe(true);
+    expect(router.url).toBe('/app/login');
+  });
+
+  it('treats a revoked startup session as a neutral security transition', async () => {
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/app/recover');
+    const store = TestBed.inject(SessionStore);
+    const bootstrap = store.bootstrap();
+    http.expectOne('/api/v1/auth/refresh').flush({ code: 'AUTHENTICATION_FAILED', detail: 'backend detail' }, { status: 401, statusText: 'Unauthorized' });
+    await bootstrap;
+    expect(store.state()).toBe('anonymous');
+    expect(store.securityNotice()).toBe(true);
+    expect(router.url).toBe('/app/login');
+  });
+
+  it('keeps logout anonymous and allows only one user retry after degradation', async () => {
+    const store = TestBed.inject(SessionStore);
+    store.markActive();
+    const first = store.logout();
+    expect(store.state()).toBe('anonymous');
+    expect(store.logoutState()).toBe('pending');
+    http.expectOne('/api/v1/auth/logout').flush(null, { status: 503, statusText: 'Unavailable' });
+    await first;
+    expect(store.state()).toBe('anonymous');
+    expect(store.logoutState()).toBe('degraded');
+
+    const retry = store.logout();
+    http.expectOne('/api/v1/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
+    await retry;
+    expect(store.logoutState()).toBe('confirmed');
+
+    await store.logout();
+    http.expectNone('/api/v1/auth/logout');
+  });
+
   it('merges a received event before publishing a later local transition', () => {
     const original = globalThis.BroadcastChannel;
     globalThis.BroadcastChannel = TestBroadcastChannel as unknown as typeof BroadcastChannel;
@@ -93,6 +148,37 @@ describe('authentication foundation', () => {
       globalThis.BroadcastChannel = original;
       TestBroadcastChannel.instances.length = 0;
     }
+  });
+
+  it('ignores stale listener events and applies current secret-free events at runtime', () => {
+    const original = globalThis.BroadcastChannel;
+    globalThis.BroadcastChannel = TestBroadcastChannel as unknown as typeof BroadcastChannel;
+    try {
+      const store = TestBed.runInInjectionContext(() => new SessionStore());
+      const channel = TestBroadcastChannel.instances[0];
+      channel.dispatch({ v: 1, state: 'active', cause: 'login', revision: '2', sender: 'sender-b' });
+      expect(store.state()).toBe('active');
+      channel.dispatch({ v: 1, state: 'anonymous', cause: 'logout', revision: '1', sender: 'sender-z' });
+      expect(store.state()).toBe('active');
+      channel.dispatch({ v: 1, state: 'anonymous', cause: 'security', revision: '3', sender: 'sender-a' });
+      expect(store.state()).toBe('anonymous');
+      expect(store.securityNotice()).toBe(true);
+    } finally {
+      globalThis.BroadcastChannel = original;
+      TestBroadcastChannel.instances.length = 0;
+    }
+  });
+
+  it('uses replace history semantics for a forced security redirect at runtime', async () => {
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/app/recover');
+    const historyLength = history.length;
+    const store = TestBed.inject(SessionStore);
+    const bootstrap = store.bootstrap();
+    http.expectOne('/api/v1/auth/refresh').flush({ code: 'AUTHENTICATION_FAILED' }, { status: 401, statusText: 'Unauthorized' });
+    await bootstrap;
+    expect(router.url).toBe('/app/login');
+    expect(history.length).toBe(historyLength);
   });
 
   it('orders secret-free cross-tab events using explicit revision and sender fields', () => {

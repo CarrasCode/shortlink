@@ -1,0 +1,15 @@
+<section>
+  <h1 id="logout-heading" tabindex="-1">Session status</h1>
+  @if (store.state() === 'active' && store.logoutState() === 'idle') {
+    <p>Your session is active.</p>
+    <button type="button" (click)="signOut()">Sign out</button>
+  } @else if (store.logoutState() === 'pending') {
+    <p role="status" aria-live="polite">Signing out…</p>
+  } @else if (store.logoutState() === 'degraded') {
+    <p role="alert">You’re signed out here, but we couldn’t confirm the session ended everywhere. Try again.</p>
+    <button type="button" (click)="signOut()">Try again</button>
+  } @else {
+    <p role="status">You’re signed out.</p>
+    <a routerLink="/app/login">Sign in again</a>
+  }
+</section>
