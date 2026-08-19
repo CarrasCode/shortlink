@@ -21,4 +21,6 @@ export abstract class AuthPageBase {
     if (form.invalid) this.state.set('error');
     return form.invalid;
   }
+
+  protected focus(id: string): void { document.getElementById(id)?.focus(); }
 }

@@ -12,7 +12,8 @@ export class ResendVerificationPage extends AuthPageBase {
   private readonly api = inject(AuthApi); private readonly router = inject(Router);
 
   protected submit(): void {
-    if (this.state() === 'pending' || this.markInvalid(this.form)) return;
+    if (this.state() === 'pending') return;
+    if (this.markInvalid(this.form)) { this.focus('resend-email'); return; }
     this.state.set('pending');
     this.api.resendVerification(this.email.value).subscribe({ next: () => this.accept(), error: () => this.accept() });
   }

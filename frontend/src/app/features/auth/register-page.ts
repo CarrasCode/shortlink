@@ -17,7 +17,8 @@ export class RegisterPage extends AuthPageBase {
   protected toggleConfirmation(): void { this.showConfirmation.update((visible) => !visible); }
 
   protected submit(): void {
-    if (this.state() === 'pending' || this.markInvalid(this.form)) return;
+    if (this.state() === 'pending') return;
+    if (this.markInvalid(this.form)) { this.focus(!this.email.valid ? 'register-email' : !this.password.valid ? 'register-password' : 'register-confirm'); return; }
     this.state.set('pending');
     this.api.register(this.email.value.trim(), this.password.value).subscribe({ next: () => this.accept(), error: () => this.accept() });
   }

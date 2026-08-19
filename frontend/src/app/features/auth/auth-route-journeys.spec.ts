@@ -38,9 +38,9 @@ describe('RouterOutlet-backed authentication journeys', () => {
 
   it('resends through the component and navigates to check email', async () => {
     const router = TestBed.inject(Router); await router.navigateByUrl('/app/resend-verification'); fixture.detectChanges(); input(fixture, 'email', 'person@example.com'); fixture.detectChanges();
-    (fixture.debugElement.query(By.css('app-resend-verification-page')).componentInstance as any).submit();
+    (fixture.nativeElement.querySelector('form') as HTMLFormElement).requestSubmit();
     http.expectOne('/api/v1/auth/resend-verification').flush(null, { status: 202, statusText: 'Accepted' }); await fixture.whenStable();
-    expect(router.url).toBe('/app/check-email');
+    expect(router.url).toBe('/app/check-email'); expect(document.activeElement?.id).toBe('check-email-heading');
   });
 
   it('uses check-email component links to reach verify and resend', async () => {

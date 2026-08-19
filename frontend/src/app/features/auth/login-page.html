@@ -1,14 +1,16 @@
 <section>
-  <h1>Sign in</h1>
+  <h1 #heading id="login-heading" tabindex="-1">Sign in</h1>
   <form [formGroup]="form" (ngSubmit)="submit()" (keydown.enter)="submit()">
     <label for="login-email">Email</label>
-    <input id="login-email" name="email" type="email" formControlName="email" autocomplete="email" />
+    <input id="login-email" name="email" type="email" formControlName="email" autocomplete="email" aria-describedby="login-email-hint login-email-error" [attr.aria-invalid]="invalid(email)" />
+    <small id="login-email-hint">Enter your account email.</small><span id="login-email-error"></span>
     <label for="login-password">Password</label>
-    <input id="login-password" name="password" [type]="showPassword() ? 'text' : 'password'" formControlName="password" autocomplete="current-password" />
-    <button type="button" [attr.aria-pressed]="showPassword()" (click)="togglePassword()">{{ showPassword() ? 'Hide' : 'Show' }} password</button>
+    <input id="login-password" name="password" [type]="showPassword() ? 'text' : 'password'" formControlName="password" autocomplete="current-password" aria-describedby="login-password-hint login-password-error" [attr.aria-invalid]="invalid(password)" />
+    <button type="button" aria-label="Toggle password visibility" [attr.aria-pressed]="showPassword()" aria-controls="login-password" (click)="togglePassword()">{{ showPassword() ? 'Hide' : 'Show' }} password</button>
+    <small id="login-password-hint">Enter your account password.</small><span id="login-password-error"></span>
     <button type="submit" [disabled]="state() === 'pending'">{{ state() === 'pending' ? 'Signing in…' : 'Sign in' }}</button>
   </form>
-  @if (state() === 'error') { <p role="alert">{{ errorMessage }}</p> }
+  <p id="login-error" role="alert" aria-live="assertive" tabindex="-1">@if (state() === 'error') { {{ errorMessage }} }</p><p aria-live="polite"></p>
   <a routerLink="/app/resend-verification">Resend verification email</a>
   <a routerLink="/app/register">Create an account</a>
 </section>

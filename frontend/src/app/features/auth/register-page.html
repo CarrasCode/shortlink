@@ -1,17 +1,19 @@
 <section>
-  <h1>Create your account</h1>
+  <h1 id="register-heading" tabindex="-1">Create your account</h1>
   <form [formGroup]="form" (ngSubmit)="submit()" (keydown.enter)="submit()">
     <label for="register-email">Email</label>
-    <input id="register-email" name="email" type="email" formControlName="email" autocomplete="email" />
+    <input id="register-email" name="email" type="email" formControlName="email" autocomplete="email" aria-describedby="register-email-hint register-email-error" [attr.aria-invalid]="invalid(email)" />
+    <small id="register-email-hint">Use an address you can access.</small><span id="register-email-error">@if (invalid(email)) { Enter a valid email address. }</span>
     <label for="register-password">Password</label>
-    <input id="register-password" name="password" [type]="showPassword() ? 'text' : 'password'" formControlName="password" autocomplete="new-password" />
-    <button type="button" [attr.aria-pressed]="showPassword()" (click)="togglePassword()">{{ showPassword() ? 'Hide' : 'Show' }} password</button>
-    <small>{{ passwordHint }}</small>
+    <input id="register-password" name="password" [type]="showPassword() ? 'text' : 'password'" formControlName="password" autocomplete="new-password" aria-describedby="register-password-hint register-password-error" [attr.aria-invalid]="invalid(password)" />
+    <button type="button" aria-label="Toggle password visibility" [attr.aria-pressed]="showPassword()" aria-controls="register-password" (click)="togglePassword()">{{ showPassword() ? 'Hide' : 'Show' }} password</button>
+    <small id="register-password-hint">{{ passwordHint }}</small><span id="register-password-error">@if (invalid(password)) { Use at least 12 characters. }</span>
     <label for="register-confirm">Confirm password</label>
-    <input id="register-confirm" name="confirm" [type]="showConfirmation() ? 'text' : 'password'" formControlName="confirm" autocomplete="new-password" />
-    <button type="button" [attr.aria-pressed]="showConfirmation()" (click)="toggleConfirmation()">{{ showConfirmation() ? 'Hide' : 'Show' }} confirmation</button>
-    @if (invalid(password) || form.hasError('mismatch')) { <p>Use at least 12 characters and matching passwords.</p> }
+    <input id="register-confirm" name="confirm" [type]="showConfirmation() ? 'text' : 'password'" formControlName="confirm" autocomplete="new-password" aria-describedby="register-confirm-hint register-confirm-error" [attr.aria-invalid]="invalid(confirm) || form.hasError('mismatch')" />
+    <button type="button" aria-label="Toggle confirmation visibility" [attr.aria-pressed]="showConfirmation()" aria-controls="register-confirm" (click)="toggleConfirmation()">{{ showConfirmation() ? 'Hide' : 'Show' }} confirmation</button>
+    <small id="register-confirm-hint">Use the same password again.</small><span id="register-confirm-error">@if (invalid(password) || form.hasError('mismatch')) { Use at least 12 characters and matching passwords. }</span>
     <button type="submit" [disabled]="state() === 'pending'">{{ state() === 'pending' ? 'Creating…' : 'Create account' }}</button>
   </form>
+  <p id="register-error" role="alert" aria-live="assertive" tabindex="-1">@if (state() === 'error') { {{ errorMessage }} }</p><p aria-live="polite">@if (state() === 'accepted') { Account request accepted. }</p>
   <a routerLink="/app/login">Already have an account?</a>
 </section>

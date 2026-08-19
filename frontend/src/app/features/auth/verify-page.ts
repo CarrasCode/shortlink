@@ -13,11 +13,12 @@ export class VerifyPage extends AuthPageBase {
   private readonly api = inject(AuthApi); private readonly router = inject(Router);
 
   protected submit(): void {
-    if (this.state() === 'pending' || this.markInvalid(this.form)) return;
+    if (this.state() === 'pending') return;
+    if (this.markInvalid(this.form)) { this.focus('verification-token'); return; }
     this.state.set('pending');
     this.api.verify(this.token.value.trim()).subscribe({
       next: () => void this.router.navigateByUrl('/app/login'),
-      error: () => this.state.set('error'),
+      error: () => { this.state.set('error'); this.focus('verify-error'); },
     });
   }
 }
