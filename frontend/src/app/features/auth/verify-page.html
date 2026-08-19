@@ -1,0 +1,6 @@
+<section>
+  <h1>Verify your account</h1>
+  <p>Paste the token from your email. Tokens are never read from the address bar.</p>
+  <form (ngSubmit)="submit()"><label>Verification token <input name="token" [(ngModel)]="token" required /></label><button type="submit">Verify account</button></form>
+  <a routerLink="/app/resend-verification">Need a new token?</a>
+</section>

@@ -1,0 +1,6 @@
+<section>
+  <h1>Resend verification</h1>
+  <p>We will show the same neutral confirmation for every account state.</p>
+  <form (ngSubmit)="submit()"><label>Email <input name="email" type="email" [(ngModel)]="email" required /></label><button type="submit">Send verification</button></form>
+  <a routerLink="/app/login">Back to sign in</a>
+</section>

@@ -1,0 +1,11 @@
+<section>
+  <h1>Create your account</h1>
+  <form (ngSubmit)="submit()">
+    <label>Email <input name="email" type="email" [(ngModel)]="email" required /></label>
+    <label>Password <input name="password" type="password" [(ngModel)]="password" required /></label>
+    <label>Confirm password <input name="confirmation" type="password" [(ngModel)]="confirmation" required /></label>
+    @if (invalid()) { <p role="alert">Use at least 12 characters and matching passwords.</p> }
+    <button type="submit">Create account</button>
+  </form>
+  <a routerLink="/app/login">Already have an account?</a>
+</section>
