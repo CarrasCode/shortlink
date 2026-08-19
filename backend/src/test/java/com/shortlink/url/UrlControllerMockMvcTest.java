@@ -48,7 +48,7 @@ class UrlControllerMockMvcTest {
         Instant expiry = Instant.parse("2026-01-31T00:00:00Z");
         ShortLink link = new ShortLink(UUID.randomUUID(), "Ab12cd34", "https://example.com/a", ShortLinkStatus.ACTIVE,
                 Instant.parse("2026-01-01T00:00:00Z"), expiry);
-        when(creator.create("https://example.com/a")).thenReturn(link);
+        when(creator.create("https://example.com/a", null)).thenReturn(link);
         when(resolver.resolve("Ab12cd34")).thenReturn(link);
         ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
 
@@ -71,14 +71,14 @@ class UrlControllerMockMvcTest {
     @Test
     void mapsBadRequestAndServiceUnavailableToProblemDetails() throws Exception {
         ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
-        when(creator.create("bad")).thenThrow(new InvalidDestinationException());
+        when(creator.create("bad", null)).thenThrow(new InvalidDestinationException());
         mvc.perform(post("/api/v1/links").contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(new CreateLinkRequest("bad"))))
                 .andExpect(status().isBadRequest()).andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.code").value("INVALID_DESTINATION"))
                 .andExpect(jsonPath("$.traceId").isNotEmpty());
 
-        when(creator.create("https://example.com")).thenThrow(new CodeCollisionExhaustedException());
+        when(creator.create("https://example.com", null)).thenThrow(new CodeCollisionExhaustedException());
         mvc.perform(post("/api/v1/links").contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(new CreateLinkRequest("https://example.com"))))
                 .andExpect(status().isServiceUnavailable())

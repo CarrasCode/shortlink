@@ -27,11 +27,15 @@ public class CreateLinkService {
     }
 
     public ShortLink create(String destination) {
+        return create(destination, null);
+    }
+
+    public ShortLink create(String destination, UUID ownerId) {
         String validDestination = validator.validate(destination);
         Instant now = clock.instant();
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             ShortLink link = new ShortLink(UUID.randomUUID(), generator.nextCode(), validDestination,
-                    ShortLinkStatus.ACTIVE, now, now.plus(properties.lifetime()));
+                    ShortLinkStatus.ACTIVE, now, now.plus(properties.lifetime()), ownerId);
             try {
                 return store.insert(link);
             } catch (CodeCollision collision) {

@@ -17,6 +17,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import java.security.SecureRandom;
 
@@ -54,6 +55,21 @@ class CreateLinkServiceTest {
         Base62CodeGenerator generator = new Base62CodeGenerator(new SecureRandom());
 
         assertThat(generator.nextCode()).matches("[A-Za-z0-9]{8}");
+    }
+
+    @Test
+    void propagatesNullableOwnerWithoutChangingIndependentCreation() {
+        ShortLinkStore store = mock(ShortLinkStore.class);
+        when(store.insert(org.mockito.ArgumentMatchers.any(ShortLink.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        CreateLinkService service = service(store, () -> "Ab12cd34");
+        UUID owner = UUID.randomUUID();
+
+        ShortLink anonymous = service.create("https://example.com/anonymous", null);
+        ShortLink owned = service.create("https://example.com/owned", owner);
+
+        assertThat(anonymous.ownerId()).isNull();
+        assertThat(owned.ownerId()).isEqualTo(owner);
     }
 
     private CreateLinkService service(ShortLinkStore store, com.shortlink.url.application.CodeGenerator generator) {
