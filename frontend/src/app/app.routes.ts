@@ -3,8 +3,10 @@ import { CreateLinkPage } from './features/create-link/create-link-page';
 import { forcedAnonymousGuard } from './features/auth/auth.guard';
 import { CheckEmailPage } from './features/auth/check-email-page';
 import { LoginPage } from './features/auth/login-page';
+import { RecoverPage } from './features/auth/recover-page';
 import { RegisterPage } from './features/auth/register-page';
 import { ResendVerificationPage } from './features/auth/resend-verification-page';
+import { ResetPage } from './features/auth/reset-page';
 import { VerifyPage } from './features/auth/verify-page';
 import { UnknownApplicationPage } from './features/auth/unknown-application-page';
 
@@ -17,6 +19,8 @@ export const routes: Routes = [
     { path: 'check-email', component: CheckEmailPage },
     { path: 'verify', component: VerifyPage },
     { path: 'resend-verification', component: ResendVerificationPage },
+    { path: 'recover', component: RecoverPage },
+    { path: 'reset', component: ResetPage },
     { path: '**', component: UnknownApplicationPage, canMatch: [forcedAnonymousGuard] },
   ] },
 ];
