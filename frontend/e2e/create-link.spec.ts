@@ -10,17 +10,20 @@ test('creates, persists, and redirects an anonymous short link', async ({ page, 
   const destination = `https://example.com/articles/playwright-${Date.now()}?source=e2e`;
 
   await page.goto('/');
-  const creationResponse = page.waitForResponse(
-    (response) =>
-      response.url() === `${frontendUrl}/api/v1/links` && response.request().method() === 'POST',
-  );
+  let creationBody: { code: string; expiresAt: string } | undefined;
+  const creationResponse = page.waitForResponse(async (response) => {
+    if (response.url() !== `${frontendUrl}/api/v1/links` || response.request().method() !== 'POST') return false;
+    creationBody = (await response.json()) as { code: string; expiresAt: string };
+    return true;
+  });
   await page.getByLabel('Destination URL').fill(destination);
   await page.getByRole('button', { name: 'Create link' }).click();
 
   const response = await creationResponse;
   expect(response.status()).toBe(201);
   expect(response.request().postDataJSON()).toEqual({ destination });
-  const body = (await response.json()) as { code: string; expiresAt: string };
+  const body = creationBody!;
+  expect(body).toBeDefined();
   expect(body.code).toMatch(/^[A-Za-z0-9]{8}$/);
   expect(Number.isNaN(Date.parse(body.expiresAt))).toBe(false);
 
@@ -37,16 +40,23 @@ test('shows the backend validation contract for an unsafe destination', async ({
   const destination = 'https://localhost/private';
 
   await page.goto('/');
-  const creationResponse = page.waitForResponse(
-    (response) =>
-      response.url() === `${frontendUrl}/api/v1/links` && response.request().method() === 'POST',
-  );
+  let validationStatus = 0;
+  let validationBody: { code?: string } | undefined;
+  let captureResponse!: () => void;
+  const responseCaptured = new Promise<void>((resolve) => { captureResponse = resolve; });
+  await page.route(`${frontendUrl}/api/v1/links`, async (route) => {
+    const response = await route.fetch();
+    validationStatus = response.status();
+    validationBody = (await response.json()) as { code?: string };
+    await route.fulfill({ response });
+    captureResponse();
+  });
   await page.getByLabel('Destination URL').fill(destination);
   await page.getByRole('button', { name: 'Create link' }).click();
 
-  const response = await creationResponse;
-  expect(response.status()).toBe(400);
-  expect(await response.json()).toMatchObject({ code: 'INVALID_DESTINATION' });
+  await responseCaptured;
+  expect(validationStatus).toBe(400);
+  expect(validationBody).toMatchObject({ code: 'INVALID_DESTINATION' });
   await expect(page.getByRole('alert')).toHaveText('That destination is not valid.');
 });
 
