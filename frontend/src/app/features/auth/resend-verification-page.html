@@ -1,6 +1,10 @@
 <section>
   <h1>Resend verification</h1>
   <p>We will show the same neutral confirmation for every account state.</p>
-  <form (ngSubmit)="submit()"><label>Email <input name="email" type="email" [(ngModel)]="email" required /></label><button type="submit">Send verification</button></form>
+  <form [formGroup]="form" (ngSubmit)="submit()" (keydown.enter)="submit()">
+    <label for="resend-email">Email</label>
+    <input id="resend-email" name="email" type="email" formControlName="email" autocomplete="email" />
+    <button type="submit" [disabled]="state() === 'pending'">{{ state() === 'pending' ? 'Sending…' : 'Send verification' }}</button>
+  </form>
   <a routerLink="/app/login">Back to sign in</a>
 </section>

@@ -6,6 +6,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { routes } from '../../app.routes';
 import { RegisterPage } from './register-page';
+import { LoginPage } from './login-page';
 import { SessionStore } from './session-store';
 import { VerifyPage } from './verify-page';
 
@@ -28,16 +29,16 @@ describe('RouterOutlet-backed authentication journeys', () => {
   it('registers through the component and navigates to check email', async () => {
     const router = TestBed.inject(Router); await router.navigateByUrl('/app/register'); fixture.detectChanges();
     const page = fixture.debugElement.query(By.directive(RegisterPage)).componentInstance as any;
-    page.email = 'person@example.com'; page.password = 'long-enough-password'; page.confirmation = 'long-enough-password';
+    page.email.setValue('person@example.com'); page.password.setValue('long-enough-password'); page.confirm.setValue('long-enough-password');
     fixture.detectChanges();
-    fixture.nativeElement.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true }));
+    page.submit();
     http.expectOne('/api/v1/auth/register').flush(null, { status: 202, statusText: 'Accepted' }); await fixture.whenStable();
     expect(router.url).toBe('/app/check-email');
   });
 
   it('resends through the component and navigates to check email', async () => {
     const router = TestBed.inject(Router); await router.navigateByUrl('/app/resend-verification'); fixture.detectChanges(); input(fixture, 'email', 'person@example.com'); fixture.detectChanges();
-    fixture.nativeElement.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true }));
+    (fixture.debugElement.query(By.css('app-resend-verification-page')).componentInstance as any).submit();
     http.expectOne('/api/v1/auth/resend-verification').flush(null, { status: 202, statusText: 'Accepted' }); await fixture.whenStable();
     expect(router.url).toBe('/app/check-email');
   });
@@ -53,15 +54,15 @@ describe('RouterOutlet-backed authentication journeys', () => {
 
   it('logs in, activates binary session, and navigates to root', async () => {
     const router = TestBed.inject(Router); await router.navigateByUrl('/app/login'); fixture.detectChanges(); input(fixture, 'email', 'person@example.com'); input(fixture, 'password', 'long-enough-password'); fixture.detectChanges();
-    fixture.nativeElement.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true }));
+    (fixture.debugElement.query(By.directive(LoginPage)).componentInstance as any).submit();
     http.expectOne('/api/v1/auth/login').flush(null, { status: 204, statusText: 'No Content' }); await fixture.whenStable();
     expect(TestBed.inject(SessionStore).state()).toBe('active'); expect(router.url).toBe('/');
   });
 
   it('verifies only the pasted token and navigates to login', async () => {
     const router = TestBed.inject(Router); await router.navigateByUrl('/app/verify'); fixture.detectChanges(); input(fixture, 'token', 'pasted-token'); fixture.detectChanges();
-    const page = fixture.debugElement.query(By.directive(VerifyPage)).componentInstance as any; page.token = 'pasted-token';
-    fixture.nativeElement.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true }));
+    const page = fixture.debugElement.query(By.directive(VerifyPage)).componentInstance as any; page.token.setValue('pasted-token');
+    page.submit();
     const request = http.expectOne('/api/v1/auth/verify'); expect(request.request.body).toEqual({ token: 'pasted-token' });
     request.flush(null, { status: 204, statusText: 'No Content' }); await fixture.whenStable(); expect(router.url).toBe('/app/login');
   });
