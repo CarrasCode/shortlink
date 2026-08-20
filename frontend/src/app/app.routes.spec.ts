@@ -1,5 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
 import { RouterOutlet, Router } from '@angular/router';
 import { provideRouter } from '@angular/router';
@@ -34,5 +34,12 @@ describe('application routes', () => {
 
   it('does not configure verification token consumption from the URL', () => {
     expect(JSON.stringify(routes)).not.toContain('queryParams');
+  });
+
+  it('protects the dashboard with the binary session guard', async () => {
+    const fixture = TestBed.createComponent(RouteHost); fixture.detectChanges(); const router = TestBed.inject(Router);
+    await router.navigateByUrl('/dashboard'); expect(router.url).toBe('/app/login');
+    TestBed.inject(SessionStore).markActive(); await router.navigateByUrl('/dashboard'); fixture.detectChanges(); await fixture.whenStable();
+    const http = TestBed.inject(HttpTestingController); http.expectOne('/api/v1/me').flush({ email: 'owner@example.com', emailVerified: true }); http.expectOne('/api/v1/me/links?filter=active&limit=20').flush({ items: [], nextCursor: null }); fixture.detectChanges(); expect(router.url).toBe('/dashboard');
   });
 });

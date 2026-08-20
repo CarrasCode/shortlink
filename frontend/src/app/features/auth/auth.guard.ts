@@ -9,3 +9,8 @@ export const forcedAnonymousGuard: CanMatchFn = () => {
   return store.state() === 'active' ||
     new RedirectCommand(router.createUrlTree(['/app/login']), { replaceUrl: true });
 };
+
+export const authenticatedGuard: CanMatchFn = () => {
+  const store = inject(SessionStore); const router = inject(Router);
+  return store.state() === 'active' || new RedirectCommand(router.createUrlTree(['/app/login']), { replaceUrl: true });
+};

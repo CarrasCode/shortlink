@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { CreateLinkPage } from './features/create-link/create-link-page';
-import { forcedAnonymousGuard } from './features/auth/auth.guard';
+import { authenticatedGuard, forcedAnonymousGuard } from './features/auth/auth.guard';
+import { OwnerLinksPage } from './features/owner-links/owner-links-page';
 import { CheckEmailPage } from './features/auth/check-email-page';
 import { LoginPage } from './features/auth/login-page';
 import { LogoutSessionPage } from './features/auth/logout-session-page';
@@ -13,6 +14,7 @@ import { UnknownApplicationPage } from './features/auth/unknown-application-page
 
 export const routes: Routes = [
   { path: '', component: CreateLinkPage },
+  { path: 'dashboard', component: OwnerLinksPage, canMatch: [authenticatedGuard] },
   { path: 'app', children: [
     { path: '', pathMatch: 'full', redirectTo: 'login' },
     { path: 'register', component: RegisterPage },
