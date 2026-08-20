@@ -98,5 +98,6 @@ Before ending a task context:
 | Full-stack browser E2E | Repository-owned Playwright journey implemented and CI-backed in `b817e7d` | [Current pointer](CURRENT.md) |
 | Frontend verification scope | Focused tests, frontend CI, and full-stack E2E are accepted; coverage measurement is intentionally not planned | [Current evidence](../product/shortlink-product-brief.md#current-evidence) |
 | Single-origin production gateway | Application-compatible design approved; CloudFront/S3/VPS deployment remains unimplemented | [Single-origin CloudFront gateway](../architecture/single-origin-cloudfront-gateway.md) |
-| Next product vertical | Owner link management and listing; behavior remains an explicit decision gap for the next bounded change | [Unresolved product decisions](../product/shortlink-product-brief.md#unresolved-product-decisions) |
+| Owner link management | Completed; PASS WITH WARNINGS; archived in Engram at #4274 and committed through `6b97f21` | [Completed delivery handoff](handoffs/add-owner-link-management/final-delivery.md) |
+| Next product vertical | Custom aliases require a separate bounded change and topology review | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |
 | Redis, Kafka, Mailpit, and OpenAPI | Add only with consuming behavior; not implemented | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |
