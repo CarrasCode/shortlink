@@ -66,4 +66,5 @@ setsid docker compose --project-name "$E2E_COMPOSE_PROJECT_NAME" --file "$compos
 compose_pid=$!
 wait "$compose_pid"
 compose_pid=""
+cd "$root/frontend"
 npx --no-install playwright test "$@"

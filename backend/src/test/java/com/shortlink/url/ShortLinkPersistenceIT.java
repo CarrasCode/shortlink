@@ -7,6 +7,7 @@ import com.shortlink.url.application.LinkNotFoundException;
 import com.shortlink.url.application.ResolveLinkService;
 import com.shortlink.url.domain.ShortLink;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
@@ -111,5 +112,16 @@ class ShortLinkPersistenceIT {
         assertThatThrownBy(() -> store.insert(duplicate)).isInstanceOf(CodeCollision.class);
         assertThat(jdbc.queryForObject("select count(*) from short_links where code = ?", Integer.class,
                 existing.code())).isEqualTo(1);
+    }
+
+    @Test
+    void persistedExpiredLinkResolvesPubliclyAsGone() throws Exception {
+        String code = "Expired1";
+        Instant created = Instant.parse("2026-01-01T00:00:00Z");
+        jdbc.update("insert into short_links(id,code,destination,status,created_at,expires_at,owner_id) values(?,?,?,'ACTIVE',?,?,null)",
+                UUID.randomUUID(), code, "https://example.com/expired", java.sql.Timestamp.from(created),
+                java.sql.Timestamp.from(created.plus(Duration.ofHours(1))));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/" + code))
+                .andExpect(status().isGone()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.code").value("LINK_EXPIRED"));
     }
 }

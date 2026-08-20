@@ -7,6 +7,9 @@ import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.blankOrNullString;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.shortlink.identity.application.EmailDelivery;
@@ -93,9 +96,37 @@ class OwnershipPersistenceIT {
         String code = new ObjectMapper().readTree(created.getResponse().getContentAsString()).get("code").asText();
         mvc.perform(post("/api/v1/links/" + code + "/claim").contentType(MediaType.APPLICATION_JSON)
                         .content(json(Map.of("ownerId", UUID.randomUUID().toString()))))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"))
+                .andExpect(jsonPath("$.traceId", not(blankOrNullString())));
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/links/" + code))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"))
+                .andExpect(jsonPath("$.traceId", not(blankOrNullString())));
+        assertThat(jdbc.queryForObject("select owner_id from short_links where code = ?", UUID.class, code)).isNull();
+    }
+
+    @Test
+    void authenticatedHistoricalManagementIsNonDisclosingAndLeavesOwnerNull() throws Exception {
+        String destination = "https://example.com/historical-managed-" + System.nanoTime();
+        String code = new ObjectMapper().readTree(create(destination).andExpect(status().isCreated()).andReturn()
+                .getResponse().getContentAsString()).get("code").asText();
+        String email = "historical-owner-" + System.nanoTime() + "@example.com";
+        mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("email", email, "password", "owner-password-12"))))
+                .andExpect(status().isAccepted());
+        ArgumentCaptor<String> token = ArgumentCaptor.forClass(String.class);
+        verify(mail).sendVerification(eq(email), token.capture());
+        mvc.perform(post("/api/v1/auth/verify").contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("token", token.getValue())))).andExpect(status().isNoContent());
+        MvcResult login = mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("email", email, "password", "owner-password-12"))))
+                .andExpect(status().isNoContent()).andReturn();
+        Cookie access = login.getResponse().getCookie("SL_ACCESS");
+        Cookie csrf = login.getResponse().getCookie("XSRF-TOKEN");
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/v1/me/links/" + code)
+                        .cookie(access, csrf).header("X-XSRF-TOKEN", csrf.getValue()))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
         assertThat(jdbc.queryForObject("select owner_id from short_links where code = ?", UUID.class, code)).isNull();
     }
 

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.shortlink.url.application.OwnerLinkCursorCodec;
 import com.shortlink.url.application.OwnerLinkFilter;
 import java.time.Instant;
+import java.util.Base64;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -26,7 +27,10 @@ class OwnerLinkCursorCodecTest {
 
     @Test void rejectsTamperingVersionMalformedAndBindingChanges() {
         String token = codec.encode(owner, OwnerLinkFilter.ALL, 7, created, UUID.randomUUID());
-        assertThatThrownBy(() -> codec.decode(token.substring(0, token.length() - 1) + "A"))
+        byte[] tampered = Base64.getUrlDecoder().decode(token);
+        tampered[tampered.length - 1] ^= 0x01;
+        String tamperedToken = Base64.getUrlEncoder().withoutPadding().encodeToString(tampered);
+        assertThatThrownBy(() -> codec.decode(tamperedToken))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> codec.decode("%%%")) .isInstanceOf(IllegalArgumentException.class);
     }
