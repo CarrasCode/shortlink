@@ -99,6 +99,7 @@ describe('authentication foundation', () => {
   });
 
   it('treats a revoked startup session as a neutral security transition', async () => {
+    document.cookie = 'XSRF-TOKEN=test-cookie';
     const router = TestBed.inject(Router);
     await router.navigateByUrl('/app/recover');
     const store = TestBed.inject(SessionStore);
@@ -170,6 +171,7 @@ describe('authentication foundation', () => {
   });
 
   it('uses replace history semantics for a forced security redirect at runtime', async () => {
+    document.cookie = 'XSRF-TOKEN=test-cookie';
     const router = TestBed.inject(Router);
     await router.navigateByUrl('/app/recover');
     const historyLength = history.length;

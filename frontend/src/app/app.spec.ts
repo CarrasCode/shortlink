@@ -39,6 +39,7 @@ describe('App', () => {
   });
 
   it('renders neutral security alert semantics after a revoked startup transition', async () => {
+    document.cookie = 'XSRF-TOKEN=test-cookie';
     const fixture = TestBed.createComponent(App);
     const store = TestBed.inject(SessionStore);
     const http = TestBed.inject(HttpTestingController);
@@ -54,5 +55,19 @@ describe('App', () => {
     store.markActive();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="status"]')?.textContent).toContain('Session active');
+  });
+
+  it('keeps an absent-cookie anonymous authentication failure generic without a security notice', async () => {
+    document.cookie = 'XSRF-TOKEN=; Max-Age=0; path=/';
+    const fixture = TestBed.createComponent(App);
+    const store = TestBed.inject(SessionStore);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    const bootstrap = store.bootstrap();
+    http.expectOne('/api/v1/auth/refresh').flush({ code: 'AUTHENTICATION_FAILED' }, { status: 401, statusText: 'Unauthorized' });
+    await bootstrap;
+    fixture.detectChanges();
+    expect(store.securityNotice()).toBe(false);
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
   });
 });
