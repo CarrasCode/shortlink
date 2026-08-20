@@ -1,6 +1,6 @@
 # ShortLink Product And Technical Brief
 
-This document is the canonical summary of confirmed project direction reconstructed from repository planning evidence and approved product direction. It is not a verbatim copy of an originating prompt. The completed backend foundation boundary is recorded in the [backend foundation OpenSpec change](../../openspec/changes/bootstrap-backend-foundation/proposal.md); the completed `url-creation-redirect`, `angular-create-link-journey`, and `add-user-identity-and-link-ownership` verticals are archived in Engram.
+This document is the canonical summary of confirmed project direction reconstructed from repository planning evidence and approved product direction. It is not a verbatim copy of an originating prompt. The completed backend foundation boundary is recorded in the [backend foundation OpenSpec change](../../openspec/changes/bootstrap-backend-foundation/proposal.md); the completed `url-creation-redirect`, `angular-create-link-journey`, `add-user-identity-and-link-ownership`, and `add-angular-authentication-journey` verticals are archived in Engram.
 
 ## Confirmed Goals
 
@@ -15,11 +15,11 @@ The repository contains a verified backend foundation under `backend/`: Java 21,
 
 The completed Angular vertical provides the root create-link journey with trimmed submission, duplicate-request protection, safe error mapping, current-origin result construction, copy feedback and fallback, responsive accessible completion states, a relative API call, and a development proxy to the backend. Focused frontend tests run with the production build in frontend CI. Commit `b817e7d` added repository-owned Playwright evidence that exercises the full stack in a real browser and runs in dedicated CI.
 
-Local `main` also contains `402437a feat(backend): add user identity and link ownership` and `aab9a72 test(frontend-create-link): stabilize API response capture`. The backend now provides normalized unique email registration, mandatory verification and resend, recovery/reset, verified login, JWT access and refresh tokens in HttpOnly cookies, CSRF protection, refresh rotation and reuse detection, global logout/recovery revocation, PostgreSQL-backed abuse controls, and generic Problem Details with `traceId`. Anonymous creation is preserved; authenticated creation stores the owner UUID, historical links remain unowned and unclaimable, and public redirects remain anonymous.
+Local `main` now ends at `ff7b89f test(frontend-create-link): stabilize persistence response capture`. The backend provides normalized unique email registration, mandatory verification and resend, recovery/reset, verified login, JWT access and refresh tokens in HttpOnly cookies, CSRF protection, refresh rotation and reuse detection, global logout/recovery revocation, PostgreSQL-backed abuse controls, and generic Problem Details with `traceId`. Anonymous creation is preserved; authenticated creation stores the owner UUID, historical links remain unowned and unclaimable, and public redirects remain anonymous.
 
-Identity delivery is backend API only. Angular still has only the anonymous create-link UI: registration, login, verification, recovery, logout, dashboard, and owner-management UI are not implemented. Email delivery supports logging and configurable SMTP ports; production SES delivery is not implemented. No coverage tooling or percentage threshold is configured. Focused tests, CI, and full-stack E2E remain the accepted evidence.
+Angular now provides registration, login, manual verification token entry, resend, recovery, manual reset token entry, session bootstrap, cross-tab session synchronization, security/revocation transition, and bounded confirmed or degraded logout. The browser-visible session is intentionally binary, `anonymous | active`: no `/me`, profile, dashboard, or owner-management UI was added. Access and refresh cookies remain HttpOnly, XSRF is supported, and JWTs and tokens are not persisted in browser storage. The root anonymous create-link journey and public redirects remain intact. Full-stack Playwright uses ephemeral JWT keys and isolated test email-log delivery; production SES delivery is not implemented. No coverage tooling or percentage threshold is configured.
 
-The production topology is approved but not implemented: CloudFront will be the single public gateway at `https://curtu.link`, with private S3 serving Angular and ordered dynamic behaviors forwarding API and short-link traffic to Spring Boot on the existing VPS through Caddy. The identity commits are local; no push, PR, public availability, or shipment is claimed.
+The production topology is approved but not implemented: CloudFront will be the single public gateway at `https://curtu.link`, with private S3 serving Angular and ordered dynamic behaviors forwarding API and short-link traffic to Spring Boot on the existing VPS through Caddy. The authentication delivery commits are local; no push, remote PR, public availability, or shipment is claimed.
 
 ## Planned Technology
 
@@ -29,8 +29,8 @@ The production topology is approved but not implemented: CloudFront will be the 
 | Backend libraries | Spring Boot, Actuator, Spring Web, Data JPA, Validation, and Security | URL, identity, authentication, and ownership dependencies implemented |
 | Persistence | PostgreSQL 16, Flyway | URL, identity, ownership, refresh-token, and abuse-control persistence implemented and verified |
 | Cache and messaging | Redis, Kafka | Planned after the foundation; not implemented |
-| Authentication | JWT with Spring Security | Backend identity, cookie-based access/refresh lifecycle, CSRF, revocation, and abuse controls implemented and verified; user-facing Angular journey remains planned |
-| Client | Angular | Foundation and anonymous create-link journey implemented and verified; authentication and owner-management UI not implemented |
+| Authentication | JWT with Spring Security | Backend identity, cookie-based access/refresh lifecycle, CSRF, revocation, abuse controls, and the Angular authentication journey implemented and verified |
+| Client | Angular | Foundation, anonymous create-link journey, and binary-session authentication journey implemented and verified; dashboard, profile, and owner-management UI not implemented |
 | Local environment | Docker Compose | PostgreSQL 16 service and readiness implemented and verified |
 | API contract | OpenAPI | Planned; not implemented |
 | Testing | JUnit 5, Mockito, Testcontainers, ArchUnit, Vitest, Playwright | Backend verification, focused frontend tests, and repository-owned full-stack browser E2E implemented; no coverage tooling or threshold is configured |
@@ -44,9 +44,9 @@ Exact dependency versions and executable contracts belong in the relevant OpenSp
 - URL creation and public redirect are implemented core product capabilities.
 - Persistent link data uses PostgreSQL as the source of truth.
 - Backend identity, authentication, authorization, and ownership assignment for newly created links are implemented. Historical links remain unowned and unclaimable.
-- The Angular anonymous create-link journey is implemented. The authentication journey, dashboard, account/profile UI, and owner link management/listing remain planned capability areas.
+- The Angular anonymous create-link and authentication journeys are implemented. Dashboard, account/profile UI beyond the binary session, and owner link management/listing remain planned capability areas.
 - Custom aliases, custom expiry/deletion semantics, analytics, administration/roles, production email, caching, messaging, integrations, and API documentation remain planned capability areas.
-- Repository-owned, CI-backed Playwright verification covers the anonymous create-link journey across the full stack.
+- Repository-owned, CI-backed Playwright verification covers the authentication and anonymous create-link journeys across the full stack.
 - Focused frontend tests, frontend CI, and full-stack E2E are the accepted current evidence; no coverage tooling or threshold is configured.
 
 Delivered behavior is governed by its verified change evidence. Each future capability slice requires an explicit change before implementation.
@@ -89,7 +89,7 @@ Current short codes are exactly eight Base62 characters, so root routing is coup
 6. Specify and implement the Angular anonymous create-link journey. Completed, independently verified, archived in Engram with PASS WITH WARNINGS, and committed through `7409570`.
 7. Add repository-owned, CI-backed Playwright verification for the full-stack create-link journey. Completed in `b817e7d`.
 8. Specify and implement backend user identity, JWT security, abuse controls, and ownership assignment while preserving anonymous creation and redirects. Completed in local commit `402437a`, independently verified with PASS WITH WARNINGS, and archived in Engram at #4078.
-9. Implement the Angular registration, login, verification, recovery, and logout journey.
+9. Complete the Angular registration, login, verification, recovery, session, security-transition, and logout journey. Completed through local commit `ff7b89f`, independently verified with PASS WITH WARNINGS, and archived in Engram at #4190.
 10. Implement owner link management and listing as a separate bounded vertical.
 11. Consider custom aliases in a later bounded change. Current root routing assumes exactly eight-character codes, so aliases require topology review.
 12. Deliver analytics/statistics, then administration/roles, with explicit privacy, retention, moderation, and audit rules.
@@ -113,14 +113,14 @@ See the [foundation specification](../../openspec/changes/bootstrap-backend-foun
 
 Record these as decision gaps in future OpenSpec work; do not silently choose defaults or reopen behavior already governed by the archived URL vertical:
 
-- Account/profile behavior beyond the delivered registration, verification, recovery, login, logout, and token lifecycle; all identity UI decisions remain open.
+- Account/profile behavior beyond the delivered binary `anonymous | active` session. No `/me`, profile, or account-management behavior has been defined or implemented.
 - Owner link CRUD and listing behavior, visibility, search, pagination, and any future claiming policy. Historical links are currently unowned and unclaimable.
 - Custom aliases, custom expiration, deletion, and lifecycle semantics. Fixed configurable expiry and `410` behavior already exist.
 - Analytics scope, retention, consent, and privacy expectations.
 - Redis caching boundaries, invalidation, degraded behavior, and rate-limiting policy.
 - Kafka event contracts, delivery guarantees, consumers, and external integrations.
 - Public API error evolution, versioning, and OpenAPI publication policy.
-- Dashboard structure, additional Angular journeys, and supported browser policy.
+- Dashboard structure, additional Angular journeys beyond authentication, and supported browser policy.
 - Administration roles, moderation powers, and audit requirements.
 - Production email provider behavior and SES operational policy. Logging and configurable SMTP ports already exist.
 
@@ -133,3 +133,5 @@ The topology and `curtu.link` public origin are approved, but deployment remains
 The completed [`bootstrap-backend-foundation`](../../openspec/changes/bootstrap-backend-foundation/) proposal, specification, design, and tasks define the executable foundation boundary. Formal archival is recorded in Engram; these files remain historical artifacts at their existing OpenSpec paths. The completed `url-creation-redirect` vertical is archived in Engram at evidence revision `sha256:02d6513a84f5b807014b57f456499277f1ac8b2dde213cc55f43b1f92e65a2f2`. The completed `angular-create-link-journey` is archived in Engram at evidence revision `sha256:ecb369a3e6766882a3172f324758edc74919b4b90b3582eeac2030e475683b3a`.
 
 The completed `add-user-identity-and-link-ownership` change is archived in Engram at #4078. Final independent verification is PASS WITH WARNINGS at evidence revision `sha256:c382e4700d83cd6202dfb6d810754b4dae375341f62101f431590d28e2eb32ac`: 8/8 requirements, 15/15 scenarios, and 9/9 tasks; focused 15, test/verify 20, E2E 2, with Compose and diff checks passing. The remaining warnings are the maintainer-accepted Standard-mode absence of pre-edit RED chronology for ownership task 3.1 and no configured coverage tooling or threshold. Later product capabilities require separate changes rather than expansion of completed scope.
+
+The completed `add-angular-authentication-journey` change is archived in Engram at #4190. Final independent verification #4112 is PASS WITH WARNINGS: frontend tests passed 57/57, the production build passed, Playwright passed 4/4, and the change satisfied 7/7 requirements, 7/7 scenarios, and 15/15 tasks. Receipt-driven review was disabled for this completed local change. Remaining warnings are the absence of configured coverage tooling or a threshold and existing non-fatal npm configuration warnings. Dashboard, profile, owner-management, production SES, and deployment capabilities require separate changes.
