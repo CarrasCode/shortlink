@@ -1,6 +1,7 @@
 package com.shortlink.url.application;
 
 import com.shortlink.url.domain.ShortLink;
+import com.shortlink.url.domain.ShortLinkStatus;
 import java.time.Clock;
 import org.springframework.stereotype.Service;
 
@@ -16,7 +17,11 @@ public class ResolveLinkService {
 
     public ShortLink resolve(String code) {
         ShortLink link = store.findByCode(code).orElseThrow(LinkNotFoundException::new);
-        if (link.isExpired(clock.instant())) {
+        ShortLinkStatus lifecycleStatus = link.lifecycleStatus(clock.instant());
+        if (lifecycleStatus == ShortLinkStatus.DELETED) {
+            throw new LinkNotFoundException();
+        }
+        if (lifecycleStatus == ShortLinkStatus.EXPIRED) {
             throw new LinkExpiredException();
         }
         return link;

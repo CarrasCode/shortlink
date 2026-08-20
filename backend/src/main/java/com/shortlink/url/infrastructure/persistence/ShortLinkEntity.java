@@ -29,6 +29,10 @@ public class ShortLinkEntity {
     private Instant expiresAt;
     @Column(name = "owner_id")
     private UUID ownerId;
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
+    @Column(name = "restore_until")
+    private Instant restoreUntil;
 
     protected ShortLinkEntity() { }
 
@@ -40,9 +44,11 @@ public class ShortLinkEntity {
         this.createdAt = link.createdAt();
         this.expiresAt = link.expiresAt();
         this.ownerId = link.ownerId();
+        this.deletedAt = link.deletedAt();
+        this.restoreUntil = link.restoreUntil();
     }
 
     public ShortLink toDomain() {
-        return new ShortLink(id, code, destination, status, createdAt, expiresAt, ownerId);
+        return new ShortLink(id, code, destination, status, createdAt, expiresAt, ownerId, deletedAt, restoreUntil);
     }
 }
