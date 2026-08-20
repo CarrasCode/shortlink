@@ -11,17 +11,29 @@ test('creates, persists, and redirects an anonymous short link', async ({ page, 
 
   await page.goto('/');
   let creationBody: { code: string; expiresAt: string } | undefined;
-  const creationResponse = page.waitForResponse(async (response) => {
-    if (response.url() !== `${frontendUrl}/api/v1/links` || response.request().method() !== 'POST') return false;
+  let creationStatus = 0;
+  let captureResponse!: () => void;
+  const responseCaptured = new Promise<void>((resolve) => { captureResponse = resolve; });
+  await page.route(`${frontendUrl}/api/v1/links`, async (route) => {
+    if (route.request().method() !== 'POST') {
+      await route.continue();
+      return;
+    }
+    const response = await route.fetch();
+    creationStatus = response.status();
     creationBody = (await response.json()) as { code: string; expiresAt: string };
-    return true;
+    await route.fulfill({ response });
+    captureResponse();
   });
+  const creationRequest = page.waitForRequest(
+    (request) => request.url() === `${frontendUrl}/api/v1/links` && request.method() === 'POST',
+  );
   await page.getByLabel('Destination URL').fill(destination);
   await page.getByRole('button', { name: 'Create link' }).click();
 
-  const response = await creationResponse;
-  expect(response.status()).toBe(201);
-  expect(response.request().postDataJSON()).toEqual({ destination });
+  await responseCaptured;
+  expect(creationStatus).toBe(201);
+  expect((await creationRequest).postDataJSON()).toEqual({ destination });
   const body = creationBody!;
   expect(body).toBeDefined();
   expect(body.code).toMatch(/^[A-Za-z0-9]{8}$/);
