@@ -99,5 +99,6 @@ Before ending a task context:
 | Frontend verification scope | Focused tests, frontend CI, and full-stack E2E are accepted; coverage measurement is intentionally not planned | [Current evidence](../product/shortlink-product-brief.md#current-evidence) |
 | Single-origin production gateway | Application-compatible design approved; CloudFront/S3/VPS deployment remains unimplemented | [Single-origin CloudFront gateway](../architecture/single-origin-cloudfront-gateway.md) |
 | Owner link management | Completed; PASS WITH WARNINGS; archived in Engram at #4274 and committed through `6b97f21` | [Completed delivery handoff](handoffs/add-owner-link-management/final-delivery.md) |
-| Next product vertical | Custom aliases require a separate bounded change and topology review | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |
+| Custom aliases | Completed and verified locally in commits `d0b1b5d`, `8d2c69b`, and `4284da5`; no receipt approval or remote publication claimed | [Completed delivery handoff](handoffs/add-custom-aliases/final-delivery.md) |
+| Next product vertical | Analytics/statistics requires explicit event, visibility, privacy, retention, consent, and deletion decisions | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |
 | Redis, Kafka, Mailpit, and OpenAPI | Add only with consuming behavior; not implemented | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |
