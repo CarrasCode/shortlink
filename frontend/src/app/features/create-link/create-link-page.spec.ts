@@ -1,8 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { CreateLinkPage } from './create-link-page';
+import { SessionStore } from '../auth/session-store';
 
 describe('CreateLinkPage', () => {
   let fixture: ComponentFixture<CreateLinkPage>;
@@ -11,7 +13,7 @@ describe('CreateLinkPage', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [CreateLinkPage],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
     fixture = TestBed.createComponent(CreateLinkPage);
     http = TestBed.inject(HttpTestingController);
@@ -19,6 +21,13 @@ describe('CreateLinkPage', () => {
   });
 
   afterEach(() => http.verify());
+
+  const response = (code: string, publicUrl = `${location.origin}/${code}`) => ({
+    code,
+    expiresAt: '2030-01-01T00:00:00Z',
+    alias: null,
+    publicUrl,
+  });
 
   function submitAtFormBoundary(destination: string): void {
     const input = fixture.nativeElement.querySelector('#destination') as HTMLInputElement;
@@ -41,7 +50,7 @@ describe('CreateLinkPage', () => {
     expect(request.request.body).toEqual({ destination: 'https://example.com/story' });
     expect(fixture.nativeElement.textContent).toContain('Creating your short link');
 
-    request.flush({ code: 'abc123', expiresAt: '2030-01-01T00:00:00Z' });
+    request.flush(response('abc123'));
     await settleCompletionFocus();
     expect(fixture.nativeElement.querySelector('.url').textContent).toContain('/abc123');
     expect(fixture.nativeElement.querySelector('.result')).not.toBeNull();
@@ -49,9 +58,7 @@ describe('CreateLinkPage', () => {
 
   it('moves focus to the result region after asynchronous success rendering', async () => {
     submitAtFormBoundary('https://example.com/story');
-    http
-      .expectOne('/api/v1/links')
-      .flush({ code: 'focus-success', expiresAt: '2030-01-01T00:00:00Z' });
+    http.expectOne('/api/v1/links').flush(response('focus-success'));
 
     await settleCompletionFocus();
 
@@ -83,13 +90,13 @@ describe('CreateLinkPage', () => {
     const first = http.expectOne('/api/v1/links');
     submitAtFormBoundary('https://example.com/two');
     expect(() => http.expectOne('/api/v1/links')).toThrow();
-    first.flush({ code: 'first', expiresAt: '2030-01-01T00:00:00Z' });
+    first.flush(response('first'));
     fixture.detectChanges();
 
     submitAtFormBoundary('https://example.com/two');
     expect(fixture.nativeElement.querySelector('.url')).toBeNull();
     const second = http.expectOne('/api/v1/links');
-    second.flush({ code: 'second', expiresAt: '2030-01-01T00:00:00Z' });
+    second.flush(response('second'));
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('/second');
     expect(fixture.nativeElement.textContent).not.toContain('/first');
@@ -118,6 +125,11 @@ describe('CreateLinkPage', () => {
     ['malformed response', {}, { status: 201, statusText: 'Created' }],
     ['missing code', { code: '  ' }, { status: 201, statusText: 'Created' }],
     ['invalid code', { code: 42 }, { status: 201, statusText: 'Created' }],
+    [
+      'unsafe public URL',
+      { code: 'abc12345', publicUrl: 'javascript:alert(1)' },
+      { status: 201, statusText: 'Created' },
+    ],
     [
       'unknown Problem Details',
       { code: 'NOT_KNOWN', detail: 'secret' },
@@ -152,7 +164,7 @@ describe('CreateLinkPage', () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
     submitAtFormBoundary('https://example.com/story');
-    http.expectOne('/api/v1/links').flush({ code: 'copy-me', expiresAt: '2030-01-01T00:00:00Z' });
+    http.expectOne('/api/v1/links').flush(response('copy-me'));
     fixture.detectChanges();
     (fixture.nativeElement.querySelector('.copy') as HTMLButtonElement).click();
     await Promise.resolve();
@@ -170,7 +182,7 @@ describe('CreateLinkPage', () => {
       value: { writeText: () => Promise.reject(new Error()) },
     });
     submitAtFormBoundary('https://example.com/story');
-    http.expectOne('/api/v1/links').flush({ code: 'copy-me', expiresAt: '2030-01-01T00:00:00Z' });
+    http.expectOne('/api/v1/links').flush(response('copy-me'));
     fixture.detectChanges();
     (fixture.nativeElement.querySelector('.copy') as HTMLButtonElement).click();
     await Promise.resolve();
@@ -187,12 +199,51 @@ describe('CreateLinkPage', () => {
     expect(input.getAttribute('aria-describedby')).toBeNull();
     expect(submit.disabled).toBe(false);
     submitAtFormBoundary('https://example.com/story');
-    http.expectOne('/api/v1/links').flush({ code: 'wrap-me', expiresAt: '2030-01-01T00:00:00Z' });
+    http.expectOne('/api/v1/links').flush(response('wrap-me'));
     fixture.detectChanges();
     const result = fixture.nativeElement.querySelector('.result');
     expect(result.getAttribute('tabindex')).toBe('-1');
     expect(result.getAttribute('aria-live')).toBe('polite');
     expect(fixture.nativeElement.querySelector('.url').textContent).toContain('/wrap-me');
     expect(fixture.nativeElement.querySelector('.copy').type).toBe('button');
+  });
+
+  it('shows and submits the exact alias only for an active verified session', async () => {
+    expect(fixture.nativeElement.querySelector('#alias')).toBeNull();
+    TestBed.inject(SessionStore).state.set('active');
+    fixture.detectChanges();
+    const alias = fixture.nativeElement.querySelector('#alias') as HTMLInputElement;
+    alias.value = 'My-Story';
+    alias.dispatchEvent(new Event('input', { bubbles: true }));
+
+    submitAtFormBoundary('https://example.com/story');
+    const request = http.expectOne('/api/v1/links');
+    expect(request.request.body).toEqual({
+      destination: 'https://example.com/story',
+      alias: 'My-Story',
+    });
+    request.flush({ ...response('Ab12cd34', `${location.origin}/r/My-Story`), alias: 'My-Story' });
+    await settleCompletionFocus();
+    expect(fixture.nativeElement.querySelector('.url').textContent).toContain('/r/My-Story');
+  });
+
+  it.each([
+    ['ALIAS_INVALID_FORMAT', '3 to 32', 400],
+    ['ALIAS_STRUCTURALLY_FORBIDDEN', 'cannot be used', 422],
+    ['ALIAS_RESERVED', 'cannot be used', 422],
+    ['ALIAS_CANONICAL_CONFLICT', 'unavailable', 409],
+    ['ALIAS_PERSISTENCE_UNAVAILABLE', 'temporarily unavailable', 503],
+    ['ALIAS_PERSISTENCE_FAILURE', 'could not create', 500],
+  ])('maps alias Problem Details code %s safely', (code, message, status) => {
+    submitAtFormBoundary('https://example.com/story');
+    http
+      .expectOne('/api/v1/links')
+      .flush(
+        { code, detail: 'reservation owner secret', traceId: 'internal' },
+        { status, statusText: 'Failure' },
+      );
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain(message);
+    expect(fixture.nativeElement.textContent).not.toContain('reservation owner secret');
   });
 });

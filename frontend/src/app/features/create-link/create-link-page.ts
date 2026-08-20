@@ -4,13 +4,18 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 
 import {
   COLLISION_EXHAUSTED_MESSAGE,
+  ALIAS_CONFLICT_MESSAGE,
+  ALIAS_FORBIDDEN_MESSAGE,
+  ALIAS_INVALID_MESSAGE,
+  ALIAS_SIGN_IN_MESSAGE,
   CreateLinkApi,
   GENERIC_CREATE_LINK_MESSAGE,
   INVALID_DESTINATION_MESSAGE,
   STORAGE_UNAVAILABLE_MESSAGE,
+  safePublicUrl,
 } from './create-link-api';
 import { JourneyState } from './create-link.models';
-import { buildPublicUrl } from './create-link-url';
+import { SessionStore } from '../auth/session-store';
 
 @Component({
   selector: 'app-create-link-page',
@@ -21,7 +26,9 @@ import { buildPublicUrl } from './create-link-url';
 })
 export class CreateLinkPage {
   protected readonly destination = new FormControl('', { nonNullable: true });
+  protected readonly alias = new FormControl('', { nonNullable: true });
   protected readonly state = signal<JourneyState>({ phase: 'idle' });
+  protected readonly session = inject(SessionStore);
   private readonly api = inject(CreateLinkApi);
   private attempt = 0;
 
@@ -40,10 +47,12 @@ export class CreateLinkPage {
 
     const attempt = ++this.attempt;
     this.state.set({ phase: 'pending' });
-    this.api.create(value).subscribe({
+    const alias =
+      this.session.state() === 'active' && this.alias.value !== '' ? this.alias.value : undefined;
+    this.api.create(value, alias).subscribe({
       next: (response) => {
         if (attempt !== this.attempt) return;
-        const url = buildPublicUrl(response.code);
+        const url = safePublicUrl(response.publicUrl);
         if (!url) {
           this.state.set({ phase: 'error', message: GENERIC_CREATE_LINK_MESSAGE });
           this.focusRegion('error');
@@ -97,6 +106,20 @@ function messageFor(kind?: string): string {
       return COLLISION_EXHAUSTED_MESSAGE;
     case 'storage-unavailable':
       return STORAGE_UNAVAILABLE_MESSAGE;
+    case 'alias-authentication-required':
+    case 'alias-verified-owner-required':
+      return ALIAS_SIGN_IN_MESSAGE;
+    case 'alias-invalid-format':
+      return ALIAS_INVALID_MESSAGE;
+    case 'alias-structurally-forbidden':
+    case 'alias-reserved':
+      return ALIAS_FORBIDDEN_MESSAGE;
+    case 'alias-conflict':
+      return ALIAS_CONFLICT_MESSAGE;
+    case 'alias-persistence-unavailable':
+      return STORAGE_UNAVAILABLE_MESSAGE;
+    case 'alias-persistence-failure':
+      return GENERIC_CREATE_LINK_MESSAGE;
     default:
       return GENERIC_CREATE_LINK_MESSAGE;
   }

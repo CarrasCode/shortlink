@@ -24,6 +24,23 @@
         {{ state().phase === 'pending' ? 'Creating…' : 'Create link' }}
       </button>
     </div>
+    @if (session.state() === 'active') {
+      <div class="alias-field">
+        <label for="alias">Custom alias <span>(optional)</span></label>
+        <input
+          id="alias"
+          name="alias"
+          type="text"
+          [formControl]="alias"
+          autocomplete="off"
+          minlength="3"
+          maxlength="32"
+          pattern="[A-Za-z0-9](?:[A-Za-z0-9-]{1,30}[A-Za-z0-9])?"
+          aria-describedby="alias-help"
+        />
+        <p id="alias-help" class="help">3–32 letters, numbers, or hyphens; no spaces.</p>
+      </div>
+    }
     <p id="form-help" class="help">Your destination is validated by ShortLink’s backend.</p>
   </form>
 

@@ -52,6 +52,7 @@ free_port() { node -e "const net=require('node:net');const s=net.createServer();
 export POSTGRES_PORT="${E2E_POSTGRES_PORT:-$(free_port)}"
 export E2E_FRONTEND_PORT="${E2E_FRONTEND_PORT:-$(free_port)}"
 export E2E_BACKEND_PORT="${E2E_BACKEND_PORT:-$(free_port)}"
+export SHORTLINK_PUBLIC_ORIGIN="http://127.0.0.1:${E2E_FRONTEND_PORT}"
 [ "$POSTGRES_PORT" != 45739 ] && [ "$E2E_FRONTEND_PORT" != 45739 ] && [ "$E2E_BACKEND_PORT" != 45739 ] || { echo "refusing protected port 45739" >&2; exit 1; }
 export POSTGRES_DB="shortlink_e2e"
 export POSTGRES_USER="shortlink_e2e"

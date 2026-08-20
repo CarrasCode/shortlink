@@ -1,10 +1,13 @@
 export interface CreateLinkRequest {
   destination: string;
+  alias?: string;
 }
 
 export interface CreateLinkResponse {
   code: string;
   expiresAt: string;
+  alias: string | null;
+  publicUrl: string;
 }
 
 export interface ProblemDetails {
@@ -17,6 +20,14 @@ export type CreateLinkFailure =
   | { kind: 'invalid-destination' }
   | { kind: 'collision-exhausted' }
   | { kind: 'storage-unavailable' }
+  | { kind: 'alias-authentication-required' }
+  | { kind: 'alias-verified-owner-required' }
+  | { kind: 'alias-invalid-format' }
+  | { kind: 'alias-structurally-forbidden' }
+  | { kind: 'alias-reserved' }
+  | { kind: 'alias-conflict' }
+  | { kind: 'alias-persistence-unavailable' }
+  | { kind: 'alias-persistence-failure' }
   | { kind: 'generic' };
 
 export type JourneyState =

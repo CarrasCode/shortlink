@@ -10,10 +10,13 @@ test('creates, persists, and redirects an anonymous short link', async ({ page, 
   const destination = `https://example.com/articles/playwright-${Date.now()}?source=e2e`;
 
   await page.goto('/');
-  let creationBody: { code: string; expiresAt: string } | undefined;
+  let creationBody:
+    { code: string; expiresAt: string; alias: string | null; publicUrl: string } | undefined;
   let creationStatus = 0;
   let captureResponse!: () => void;
-  const responseCaptured = new Promise<void>((resolve) => { captureResponse = resolve; });
+  const responseCaptured = new Promise<void>((resolve) => {
+    captureResponse = resolve;
+  });
   await page.route(`${frontendUrl}/api/v1/links`, async (route) => {
     if (route.request().method() !== 'POST') {
       await route.continue();
@@ -21,7 +24,12 @@ test('creates, persists, and redirects an anonymous short link', async ({ page, 
     }
     const response = await route.fetch();
     creationStatus = response.status();
-    creationBody = (await response.json()) as { code: string; expiresAt: string };
+    creationBody = (await response.json()) as {
+      code: string;
+      expiresAt: string;
+      alias: string | null;
+      publicUrl: string;
+    };
     await route.fulfill({ response });
     captureResponse();
   });
@@ -38,8 +46,10 @@ test('creates, persists, and redirects an anonymous short link', async ({ page, 
   expect(body).toBeDefined();
   expect(body.code).toMatch(/^[A-Za-z0-9]{8}$/);
   expect(Number.isNaN(Date.parse(body.expiresAt))).toBe(false);
+  expect(body.alias).toBeNull();
 
-  const publicUrl = `${frontendUrl}/${body.code}`;
+  const publicUrl = body.publicUrl;
+  expect(publicUrl).toBe(`${frontendUrl}/${body.code}`);
   await expect(page.getByRole('link', { name: publicUrl })).toHaveAttribute('href', publicUrl);
   expect(readPersistedDestination(body.code)).toBe(destination);
 
@@ -55,7 +65,9 @@ test('shows the backend validation contract for an unsafe destination', async ({
   let validationStatus = 0;
   let validationBody: { code?: string } | undefined;
   let captureResponse!: () => void;
-  const responseCaptured = new Promise<void>((resolve) => { captureResponse = resolve; });
+  const responseCaptured = new Promise<void>((resolve) => {
+    captureResponse = resolve;
+  });
   await page.route(`${frontendUrl}/api/v1/links`, async (route) => {
     const response = await route.fetch();
     validationStatus = response.status();
@@ -70,6 +82,17 @@ test('shows the backend validation contract for an unsafe destination', async ({
   expect(validationStatus).toBe(400);
   expect(validationBody).toMatchObject({ code: 'INVALID_DESTINATION' });
   await expect(page.getByRole('alert')).toHaveText('That destination is not valid.');
+});
+
+test('hides malformed alias paths behind LINK_NOT_FOUND', async ({ request }) => {
+  for (const path of ['/r/not/one-segment', '/r/a%2Fb', '/r/a%5Cb']) {
+    const response = await request.get(`${backendUrl}${path}`, { maxRedirects: 0 });
+    expect(response.status(), path).toBe(404);
+    expect(await response.json(), path).toMatchObject({ code: 'LINK_NOT_FOUND' });
+  }
+
+  // A decoded NUL is rejected by Tomcat before application routing.
+  expect((await request.get(`${backendUrl}/r/a%00b`, { maxRedirects: 0 })).status()).toBe(400);
 });
 
 function readPersistedDestination(code: string): string {
