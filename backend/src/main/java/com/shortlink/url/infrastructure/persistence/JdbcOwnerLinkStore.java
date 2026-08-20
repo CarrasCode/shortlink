@@ -1,0 +1,26 @@
+package com.shortlink.url.infrastructure.persistence;
+
+import com.shortlink.url.application.*;
+import com.shortlink.url.domain.ShortLinkStatus;
+import java.sql.Timestamp; import java.time.Instant; import java.util.*;
+import org.springframework.jdbc.core.JdbcTemplate; import org.springframework.stereotype.Repository; import org.springframework.transaction.annotation.Transactional;
+import org.springframework.beans.factory.annotation.Autowired;
+
+@Repository
+public class JdbcOwnerLinkStore implements OwnerLinkStore {
+    private final JdbcTemplate jdbc; private final OwnerLinkCursorCodec cursors;
+    @Autowired public JdbcOwnerLinkStore(JdbcTemplate jdbc, OwnerLinkCursorCodec cursors) { this.jdbc = jdbc; this.cursors = cursors; }
+    @Override @Transactional(readOnly = true)
+    public OwnerLinkPage list(UUID owner, OwnerLinkFilter filter, int limit, OwnerLinkCursorCodec.Cursor after, Instant now) {
+        String eligibility = filter == OwnerLinkFilter.ACTIVE ? "expires_at > ? AND deleted_at IS NULL" : filter == OwnerLinkFilter.EXPIRED ? "expires_at <= ? AND deleted_at IS NULL" : "TRUE";
+        String anchor = after == null ? "" : " AND (created_at,id) < (?,?)";
+        String sql = "SELECT id,code,destination,created_at,expires_at,deleted_at,restore_until FROM short_links WHERE owner_id=? AND " + eligibility + anchor + " ORDER BY created_at DESC,id DESC LIMIT ?";
+        List<Object> args = new ArrayList<>(); args.add(owner); if (filter != OwnerLinkFilter.ALL) args.add(Timestamp.from(now)); if (after != null) { args.add(Timestamp.from(after.createdAt())); args.add(after.id()); } args.add(limit + 1);
+        record Row(UUID id,String code,String destination,Instant created,Instant expiry,Instant deleted,Instant restore) { }
+        List<Row> rows = jdbc.query(sql, (rs,n) -> new Row((UUID)rs.getObject(1),rs.getString(2),rs.getString(3),rs.getTimestamp(4).toInstant(),rs.getTimestamp(5).toInstant(),rs.getTimestamp(6)==null?null:rs.getTimestamp(6).toInstant(),rs.getTimestamp(7)==null?null:rs.getTimestamp(7).toInstant()), args.toArray());
+        String next=null; if (rows.size()>limit) { Row last=rows.get(limit-1); rows=new ArrayList<>(rows.subList(0,limit)); next=cursors.encode(owner,filter,limit,last.created,last.id); }
+        List<OwnerLinkView> views=rows.stream().map(r -> new OwnerLinkView(r.code,"/"+r.code,r.destination,r.created,r.expiry,r.deleted==null?(r.expiry.isAfter(now)?ShortLinkStatus.ACTIVE:ShortLinkStatus.EXPIRED):ShortLinkStatus.DELETED,r.deleted,r.restore)).toList(); return new OwnerLinkPage(views,next);
+    }
+    @Override @Transactional public boolean delete(UUID owner, String code, Instant now) { return jdbc.update("UPDATE short_links AS s SET deleted_at=stamp.deleted_at,restore_until=stamp.deleted_at + interval '30 days' FROM (SELECT clock_timestamp() AS deleted_at) stamp WHERE s.owner_id=? AND s.code=? AND s.deleted_at IS NULL", owner, code) == 1 || jdbc.queryForObject("SELECT count(*) FROM short_links WHERE owner_id=? AND code=? AND deleted_at IS NOT NULL", Integer.class, owner, code) > 0; }
+    @Override @Transactional public RestoreResult restore(UUID owner, String code, Instant now) { var row=jdbc.query("SELECT deleted_at,restore_until FROM short_links WHERE owner_id=? AND code=? FOR UPDATE", rs -> rs.next() ? new Object[]{rs.getTimestamp(1),rs.getTimestamp(2)} : null, owner, code); if (row == null) return RestoreResult.NOT_FOUND; if (row[0] == null) return RestoreResult.NOOP; if (!now.isBefore(((Timestamp)row[1]).toInstant())) return RestoreResult.EXPIRED; jdbc.update("UPDATE short_links SET deleted_at=NULL,restore_until=NULL WHERE owner_id=? AND code=? AND deleted_at IS NOT NULL", owner,code); return RestoreResult.RESTORED; }
+}

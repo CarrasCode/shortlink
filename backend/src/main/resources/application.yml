@@ -28,6 +28,7 @@ server:
 
 url:
   lifetime: ${URL_LIFETIME:30d}
+  cursor-secret: ${SHORTLINK_CURSOR_SECRET:}
 
 identity:
   email:

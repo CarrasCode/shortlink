@@ -1,0 +1,3 @@
+url:
+  lifetime: PT720H
+  cursor-secret: explicit-test-secret
