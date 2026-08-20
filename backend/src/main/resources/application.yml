@@ -28,6 +28,7 @@ server:
 
 url:
   lifetime: ${URL_LIFETIME:30d}
+  public-origin: ${SHORTLINK_PUBLIC_ORIGIN:https://shortlink.local}
   cursor-secret: ${SHORTLINK_CURSOR_SECRET:}
 
 identity:

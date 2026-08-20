@@ -14,6 +14,15 @@ public class TraceIdFilter extends OncePerRequestFilter {
     public static final String ATTRIBUTE = TraceIdFilter.class.getName() + ".traceId";
     public static final String HEADER = "X-Trace-Id";
 
+    public static String traceId(HttpServletRequest request) {
+        Object value = request.getAttribute(ATTRIBUTE);
+        return value == null ? "unknown" : value.toString();
+    }
+
+    public static String json(String value) {
+        return value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r");
+    }
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {

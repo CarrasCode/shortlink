@@ -2,6 +2,7 @@ package com.shortlink.url;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -57,6 +58,14 @@ class UrlControllerMockMvcTest {
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.code").value("Ab12cd34"));
         mvc.perform(get("/Ab12cd34")).andExpect(status().isFound())
                 .andExpect(header().string("Location", "https://example.com/a"));
+    }
+
+    @Test void authenticatedCreationStillAssignsCaller() throws Exception {
+        UUID owner=UUID.randomUUID(); creator=mock(CreateLinkService.class); resolver=mock(ResolveLinkService.class);
+        mvc=MockMvcBuilders.standaloneSetup(new UrlController(creator,resolver,()->Optional.of(owner))).build();
+        when(creator.create("https://example.com/a",owner)).thenReturn(new ShortLink(UUID.randomUUID(),"Ab12cd34","https://example.com/a",ShortLinkStatus.ACTIVE,Instant.now(),Instant.now().plusSeconds(60)));
+        mvc.perform(post("/api/v1/links").contentType("application/json").content("{\"destination\":\"https://example.com/a\"}"))
+                .andExpect(status().isCreated()); verify(creator).create("https://example.com/a",owner);
     }
 
     @Test

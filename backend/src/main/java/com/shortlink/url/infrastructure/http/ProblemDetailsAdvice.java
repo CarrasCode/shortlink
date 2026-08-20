@@ -5,6 +5,10 @@ import com.shortlink.url.application.InvalidDestinationException;
 import com.shortlink.url.application.LinkExpiredException;
 import com.shortlink.url.application.LinkNotFoundException;
 import com.shortlink.url.application.LinkStorageFailure;
+import com.shortlink.url.application.InvalidOwnerLinkQueryException;
+import com.shortlink.url.application.InvalidOwnerLinkCursorException;
+import com.shortlink.url.application.OwnerLinkNotFoundException;
+import com.shortlink.url.application.OwnerLinkRestoreExpiredException;
 import com.shortlink.url.infrastructure.observability.TraceIdFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
@@ -18,6 +22,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
 public class ProblemDetailsAdvice {
+    @ExceptionHandler({InvalidOwnerLinkQueryException.class,InvalidOwnerLinkCursorException.class}) ResponseEntity<ProblemDetail> ownerQuery(RuntimeException e,HttpServletRequest r) { return problem(HttpStatus.BAD_REQUEST,"INVALID_OWNER_LINK_QUERY","The request is invalid",r); }
+    @ExceptionHandler(OwnerLinkNotFoundException.class) ResponseEntity<ProblemDetail> ownerMissing(HttpServletRequest r) { return problem(HttpStatus.NOT_FOUND,"RESOURCE_NOT_FOUND","The request is invalid",r); }
+    @ExceptionHandler(OwnerLinkRestoreExpiredException.class) ResponseEntity<ProblemDetail> ownerExpired(HttpServletRequest r) { return problem(HttpStatus.GONE,"RESTORE_WINDOW_EXPIRED","The request is invalid",r); }
     @ExceptionHandler(InvalidDestinationException.class)
     ResponseEntity<ProblemDetail> invalid(InvalidDestinationException ex, HttpServletRequest request) {
         return problem(HttpStatus.BAD_REQUEST, "INVALID_DESTINATION", ex.getMessage(), request);
@@ -49,9 +56,8 @@ public class ProblemDetailsAdvice {
         body.setType(URI.create("urn:shortlink:problem:" + code.toLowerCase(java.util.Locale.ROOT)));
         body.setTitle(status.getReasonPhrase());
         body.setInstance(URI.create(request.getRequestURI()));
-        Object traceId = request.getAttribute(TraceIdFilter.ATTRIBUTE);
         body.setProperty("code", code);
-        body.setProperty("traceId", traceId == null ? "unknown" : traceId.toString());
+        body.setProperty("traceId", TraceIdFilter.traceId(request));
         return ResponseEntity.status(status).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(body);
     }
 }

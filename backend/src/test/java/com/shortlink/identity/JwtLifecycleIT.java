@@ -2,6 +2,7 @@ package com.shortlink.identity;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.shortlink.identity.application.EmailDelivery;
@@ -86,6 +87,11 @@ class JwtLifecycleIT {
         call("/logout",first,first.csrf.getValue()).andExpect(status().isNoContent());
         call("/refresh",sibling,sibling.csrf.getValue()).andExpect(status().isUnauthorized());
     }
+    @Test void managementSecurityProblemsCarryTraceIdsAndDoNotMutate() throws Exception {
+        assertProblem(mvc.perform(get("/api/v1/me")).andExpect(status().isUnauthorized()).andReturn(), 401, "AUTHENTICATION_REQUIRED");
+        assertProblem(mvc.perform(post("/api/v1/me/links/x/restore").cookie(new Cookie("SL_ACCESS","present"))).andExpect(status().isForbidden()).andReturn(), 403, "CSRF_INVALID");
+    }
+    private void assertProblem(MvcResult result, int status, String code) throws Exception { var body = new com.fasterxml.jackson.databind.ObjectMapper().readTree(result.getResponse().getContentAsString()); assertThat(body.path("status").asInt()).isEqualTo(status); assertThat(body.path("code").asText()).isEqualTo(code); assertThat(body.path("detail").asText()).isEqualTo("The request is invalid"); assertThat(body.path("traceId").asText()).isNotBlank(); }
     private Cookies login(String e,String p) throws Exception { return Cookies.of(call("/login",body("email",e,"password",p)).andExpect(status().isNoContent()).andReturn()); }
     private Cookies loginAt(String e,String p,String ip) throws Exception { return Cookies.of(mvc.perform(post("/api/v1/auth/login").with(r->{r.setRemoteAddr(ip);return r;}).contentType(MediaType.APPLICATION_JSON).content(new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(body("email",e,"password",p)))).andExpect(status().isNoContent()).andReturn()); }
     private Cookies refresh(Cookies c) throws Exception { return Cookies.of(call("/refresh",c,c.csrf.getValue()).andExpect(status().isNoContent()).andReturn()); }

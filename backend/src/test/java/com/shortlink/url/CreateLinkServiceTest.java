@@ -74,6 +74,6 @@ class CreateLinkServiceTest {
 
     private CreateLinkService service(ShortLinkStore store, com.shortlink.url.application.CodeGenerator generator) {
         return new CreateLinkService(new DestinationValidator(), generator, store, clock,
-                new UrlProperties(Duration.ofDays(30)));
+                new UrlProperties(Duration.ofDays(30), "https://shortlink.local"));
     }
 }
