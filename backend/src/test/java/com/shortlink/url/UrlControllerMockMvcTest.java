@@ -55,9 +55,78 @@ class UrlControllerMockMvcTest {
 
         mvc.perform(post("/api/v1/links").contentType("application/json")
                         .content(mapper.writeValueAsString(new CreateLinkRequest("https://example.com/a"))))
-                .andExpect(status().isCreated()).andExpect(jsonPath("$.code").value("Ab12cd34"));
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.code").value("Ab12cd34"))
+                .andExpect(jsonPath("$.alias").isEmpty())
+                .andExpect(jsonPath("$.publicUrl").value("https://shortlink.local/Ab12cd34"));
         mvc.perform(get("/Ab12cd34")).andExpect(status().isFound())
                 .andExpect(header().string("Location", "https://example.com/a"));
+    }
+
+    @Test
+    void requiresAVerifiedAuthenticatedOwnerAndReturnsAliasPublicContract() throws Exception {
+        UUID owner = UUID.randomUUID();
+        com.shortlink.caller.CallerContext unverified = new com.shortlink.caller.CallerContext() {
+            public Optional<UUID> callerId() { return Optional.of(owner); }
+            public boolean verified() { return false; }
+        };
+        mvc = MockMvcBuilders.standaloneSetup(new UrlController(creator, resolver, unverified))
+                .setControllerAdvice(new ProblemDetailsAdvice()).build();
+        mvc.perform(post("/api/v1/links").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"destination\":\"https://example.com\",\"alias\":\"My-Story\"}"))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ALIAS_VERIFIED_OWNER_REQUIRED"));
+
+        mvc = MockMvcBuilders.standaloneSetup(new UrlController(creator, resolver))
+                .setControllerAdvice(new ProblemDetailsAdvice()).build();
+        mvc.perform(post("/api/v1/links").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"destination\":\"https://example.com\",\"alias\":\"My-Story\"}"))
+                .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("ALIAS_AUTHENTICATION_REQUIRED"));
+
+        com.shortlink.caller.CallerContext verified = () -> Optional.of(owner);
+        mvc = MockMvcBuilders.standaloneSetup(new UrlController(creator, resolver, verified))
+                .setControllerAdvice(new ProblemDetailsAdvice()).build();
+        ShortLink aliasLink = new ShortLink(UUID.randomUUID(), "Ab12cd34", "https://example.com",
+                ShortLinkStatus.ACTIVE, Instant.now(), Instant.now().plusSeconds(60), owner, null, null,
+                "My-Story", "my-story");
+        when(creator.create("https://example.com", owner, "My-Story")).thenReturn(aliasLink);
+        mvc.perform(post("/api/v1/links").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"destination\":\"https://example.com\",\"alias\":\"My-Story\"}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.alias").value("My-Story"))
+                .andExpect(jsonPath("$.publicUrl").value("https://shortlink.local/r/My-Story"));
+    }
+
+    @Test
+    void resolvesAliasesCaseInsensitivelyAndHidesMalformedPaths() throws Exception {
+        ShortLink link = new ShortLink(UUID.randomUUID(), "Ab12cd34", "https://example.com", ShortLinkStatus.ACTIVE,
+                Instant.now(), Instant.now().plusSeconds(60));
+        when(resolver.resolveAlias("MY-Story")).thenReturn(link);
+        mvc.perform(get("/r/MY-Story")).andExpect(status().isFound())
+                .andExpect(header().string("Location", "https://example.com"));
+        mvc.perform(get("/r/a/b")).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("LINK_NOT_FOUND"));
+    }
+
+    @Test
+    void mapsStableAliasFailuresWithoutLeakingDetails() throws Exception {
+        record Failure(RuntimeException exception, int status, String code) { }
+        UUID owner = UUID.randomUUID();
+        for (Failure failure : java.util.List.of(
+                new Failure(new com.shortlink.url.application.AliasInvalidFormatException(), 400, "ALIAS_INVALID_FORMAT"),
+                new Failure(new com.shortlink.url.application.AliasStructurallyForbiddenException(), 422, "ALIAS_STRUCTURALLY_FORBIDDEN"),
+                new Failure(new com.shortlink.url.application.AliasCanonicalConflictException(), 409, "ALIAS_CANONICAL_CONFLICT"),
+                new Failure(new com.shortlink.url.application.AliasPersistenceUnavailableException(new RuntimeException("secret")), 503, "ALIAS_PERSISTENCE_UNAVAILABLE"),
+                new Failure(new com.shortlink.url.application.AliasPersistenceFailureException(new RuntimeException("secret")), 500, "ALIAS_PERSISTENCE_FAILURE"))) {
+            creator = mock(CreateLinkService.class);
+            resolver = mock(ResolveLinkService.class);
+            when(creator.create("https://example.com", owner, "bad")).thenThrow(failure.exception());
+            mvc = MockMvcBuilders.standaloneSetup(new UrlController(creator, resolver, () -> Optional.of(owner)))
+                    .setControllerAdvice(new ProblemDetailsAdvice()).build();
+            mvc.perform(post("/api/v1/links").contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"destination\":\"https://example.com\",\"alias\":\"bad\"}"))
+                    .andExpect(status().is(failure.status()))
+                    .andExpect(jsonPath("$.code").value(failure.code()))
+                    .andExpect(jsonPath("$.detail").value("The request is invalid"))
+                    .andExpect(jsonPath("$.traceId").isNotEmpty());
+        }
     }
 
     @Test void authenticatedCreationStillAssignsCaller() throws Exception {

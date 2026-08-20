@@ -5,15 +5,22 @@ import java.util.UUID;
 
 public record ShortLink(UUID id, String code, String destination, ShortLinkStatus status,
                         Instant createdAt, Instant expiresAt, UUID ownerId,
-                        Instant deletedAt, Instant restoreUntil) {
+                        Instant deletedAt, Instant restoreUntil,
+                        String aliasDisplay, String aliasCanonical) {
     public ShortLink(UUID id, String code, String destination, ShortLinkStatus status,
                      Instant createdAt, Instant expiresAt) {
-        this(id, code, destination, status, createdAt, expiresAt, null);
+        this(id, code, destination, status, createdAt, expiresAt, null, null, null, null, null);
     }
 
     public ShortLink(UUID id, String code, String destination, ShortLinkStatus status,
                      Instant createdAt, Instant expiresAt, UUID ownerId) {
-        this(id, code, destination, status, createdAt, expiresAt, ownerId, null, null);
+        this(id, code, destination, status, createdAt, expiresAt, ownerId, null, null, null, null);
+    }
+
+    public ShortLink(UUID id, String code, String destination, ShortLinkStatus status,
+                     Instant createdAt, Instant expiresAt, UUID ownerId,
+                     Instant deletedAt, Instant restoreUntil) {
+        this(id, code, destination, status, createdAt, expiresAt, ownerId, deletedAt, restoreUntil, null, null);
     }
 
     public ShortLinkStatus lifecycleStatus(Instant now) {

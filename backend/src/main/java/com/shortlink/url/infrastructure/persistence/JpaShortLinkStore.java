@@ -1,21 +1,23 @@
 package com.shortlink.url.infrastructure.persistence;
 
-import com.shortlink.url.application.CodeCollision;
-import com.shortlink.url.application.LinkStorageFailure;
-import com.shortlink.url.application.ShortLinkStore;
+import com.shortlink.url.application.*;
 import com.shortlink.url.domain.ShortLink;
 import java.sql.SQLException;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.TransientDataAccessException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class JpaShortLinkStore implements ShortLinkStore {
-    private static final String CONSTRAINT = "uk_short_links_code";
+    private static final String CODE_CONSTRAINT = "uk_short_links_code";
+    private static final String GENERATED_CONSTRAINT = "uk_short_link_generated_canonical";
+    private static final String ALIAS_CONSTRAINT = "uk_short_link_alias_canonical";
     private static final Pattern UNIQUE_CONSTRAINT = Pattern.compile("unique constraint \\\"([^\\\"]+)\\\"");
     private final ShortLinkJpaRepository repository;
 
@@ -28,9 +30,18 @@ public class JpaShortLinkStore implements ShortLinkStore {
     public ShortLink insert(ShortLink link) {
         try {
             return repository.saveAndFlush(new ShortLinkEntity(link)).toDomain();
-        } catch (DataIntegrityViolationException failure) {
-            if (isCodeCollision(failure)) {
+        } catch (org.springframework.dao.DataAccessException failure) {
+            String constraint = uniqueConstraint(failure);
+            if (CODE_CONSTRAINT.equals(constraint) || GENERATED_CONSTRAINT.equals(constraint)) {
                 throw new CodeCollision();
+            }
+            if (ALIAS_CONSTRAINT.equals(constraint)) throw new AliasCanonicalConflictException();
+            if (link.aliasCanonical() != null) {
+                if (failure instanceof TransientDataAccessException
+                        || failure instanceof DataAccessResourceFailureException) {
+                    throw new AliasPersistenceUnavailableException(failure);
+                }
+                throw new AliasPersistenceFailureException(failure);
             }
             throw new LinkStorageFailure(failure);
         }
@@ -42,20 +53,20 @@ public class JpaShortLinkStore implements ShortLinkStore {
         return repository.findByCode(code).map(ShortLinkEntity::toDomain);
     }
 
-    private boolean isCodeCollision(Throwable failure) {
-        for (Throwable current = failure; current != null; current = current.getCause()) {
-            if (current instanceof SQLException sql
-                    && "23505".equals(sql.getSQLState())
-                    && reportsConstraint(sql.getMessage())) {
-                return true;
-            }
-        }
-        return false;
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<ShortLink> findByAliasCanonical(String canonicalAlias) {
+        return repository.findByAliasCanonical(canonicalAlias).map(ShortLinkEntity::toDomain);
     }
 
-    private boolean reportsConstraint(String message) {
-        if (message == null) return false;
-        Matcher matcher = UNIQUE_CONSTRAINT.matcher(message);
-        return matcher.find() && CONSTRAINT.equals(matcher.group(1));
+    private String uniqueConstraint(Throwable failure) {
+        for (Throwable current = failure; current != null; current = current.getCause()) {
+            if (current instanceof SQLException sql
+                    && "23505".equals(sql.getSQLState())) {
+                Matcher matcher = UNIQUE_CONSTRAINT.matcher(sql.getMessage() == null ? "" : sql.getMessage());
+                if (matcher.find()) return matcher.group(1);
+            }
+        }
+        return null;
     }
 }

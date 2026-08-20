@@ -9,6 +9,14 @@ import com.shortlink.url.application.InvalidOwnerLinkQueryException;
 import com.shortlink.url.application.InvalidOwnerLinkCursorException;
 import com.shortlink.url.application.OwnerLinkNotFoundException;
 import com.shortlink.url.application.OwnerLinkRestoreExpiredException;
+import com.shortlink.url.application.AliasAuthenticationRequiredException;
+import com.shortlink.url.application.AliasVerifiedOwnerRequiredException;
+import com.shortlink.url.application.AliasInvalidFormatException;
+import com.shortlink.url.application.AliasStructurallyForbiddenException;
+import com.shortlink.url.application.AliasReservedException;
+import com.shortlink.url.application.AliasCanonicalConflictException;
+import com.shortlink.url.application.AliasPersistenceUnavailableException;
+import com.shortlink.url.application.AliasPersistenceFailureException;
 import com.shortlink.url.infrastructure.observability.TraceIdFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
@@ -22,6 +30,14 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
 public class ProblemDetailsAdvice {
+    @ExceptionHandler(AliasAuthenticationRequiredException.class) ResponseEntity<ProblemDetail> aliasAuthentication(HttpServletRequest r) { return problem(HttpStatus.UNAUTHORIZED,"ALIAS_AUTHENTICATION_REQUIRED","The request is invalid",r); }
+    @ExceptionHandler(AliasVerifiedOwnerRequiredException.class) ResponseEntity<ProblemDetail> aliasVerifiedOwner(HttpServletRequest r) { return problem(HttpStatus.FORBIDDEN,"ALIAS_VERIFIED_OWNER_REQUIRED","The request is invalid",r); }
+    @ExceptionHandler(AliasInvalidFormatException.class) ResponseEntity<ProblemDetail> aliasFormat(HttpServletRequest r) { return problem(HttpStatus.BAD_REQUEST,"ALIAS_INVALID_FORMAT","The request is invalid",r); }
+    @ExceptionHandler(AliasStructurallyForbiddenException.class) ResponseEntity<ProblemDetail> aliasStructure(HttpServletRequest r) { return problem(HttpStatus.UNPROCESSABLE_ENTITY,"ALIAS_STRUCTURALLY_FORBIDDEN","The request is invalid",r); }
+    @ExceptionHandler(AliasReservedException.class) ResponseEntity<ProblemDetail> aliasReserved(HttpServletRequest r) { return problem(HttpStatus.UNPROCESSABLE_ENTITY,"ALIAS_RESERVED","The request is invalid",r); }
+    @ExceptionHandler(AliasCanonicalConflictException.class) ResponseEntity<ProblemDetail> aliasConflict(HttpServletRequest r) { return problem(HttpStatus.CONFLICT,"ALIAS_CANONICAL_CONFLICT","The request is invalid",r); }
+    @ExceptionHandler(AliasPersistenceUnavailableException.class) ResponseEntity<ProblemDetail> aliasUnavailable(HttpServletRequest r) { return problem(HttpStatus.SERVICE_UNAVAILABLE,"ALIAS_PERSISTENCE_UNAVAILABLE","The request is invalid",r); }
+    @ExceptionHandler(AliasPersistenceFailureException.class) ResponseEntity<ProblemDetail> aliasFailure(HttpServletRequest r) { return problem(HttpStatus.INTERNAL_SERVER_ERROR,"ALIAS_PERSISTENCE_FAILURE","The request is invalid",r); }
     @ExceptionHandler({InvalidOwnerLinkQueryException.class,InvalidOwnerLinkCursorException.class}) ResponseEntity<ProblemDetail> ownerQuery(RuntimeException e,HttpServletRequest r) { return problem(HttpStatus.BAD_REQUEST,"INVALID_OWNER_LINK_QUERY","The request is invalid",r); }
     @ExceptionHandler(OwnerLinkNotFoundException.class) ResponseEntity<ProblemDetail> ownerMissing(HttpServletRequest r) { return problem(HttpStatus.NOT_FOUND,"RESOURCE_NOT_FOUND","The request is invalid",r); }
     @ExceptionHandler(OwnerLinkRestoreExpiredException.class) ResponseEntity<ProblemDetail> ownerExpired(HttpServletRequest r) { return problem(HttpStatus.GONE,"RESTORE_WINDOW_EXPIRED","The request is invalid",r); }

@@ -21,6 +21,7 @@ public class IdentityRepository {
     }
     public UUID user(String email) { return jdbc.query("SELECT id FROM users WHERE email=?", rs -> rs.next() ? (UUID) rs.getObject(1) : null, email); }
     public boolean verified(String email) { return Boolean.TRUE.equals(jdbc.query("SELECT verified_at IS NOT NULL FROM users WHERE email=?", rs -> rs.next() && rs.getBoolean(1), email)); }
+    public boolean verified(UUID user) { return Boolean.TRUE.equals(jdbc.query("SELECT verified_at IS NOT NULL FROM users WHERE id=?", rs -> rs.next() && rs.getBoolean(1), user)); }
     public IdentityService.Profile profile(UUID user) { return jdbc.query("SELECT email,verified_at IS NOT NULL FROM users WHERE id=?", rs -> rs.next() ? new IdentityService.Profile(rs.getString(1),rs.getBoolean(2)) : null, user); }
     public UserCredentials credentials(String email) {
         return jdbc.query("SELECT id,password_hash,verified_at,auth_epoch FROM users WHERE email=?", rs -> rs.next()

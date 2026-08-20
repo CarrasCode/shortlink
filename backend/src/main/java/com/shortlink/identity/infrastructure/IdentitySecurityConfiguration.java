@@ -21,14 +21,27 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 @Configuration
 @EnableConfigurationProperties({JwtProperties.class, AbuseProperties.class})
 public class IdentitySecurityConfiguration {
+    @Bean WebSecurityCustomizer rejectedAliasPaths() {
+        return web -> web.requestRejectedHandler((request, response, rejected) -> {
+            if (request.getRequestURI().startsWith("/r/")) {
+                response.setStatus(404);
+                response.setContentType("application/problem+json");
+                response.getWriter().write("{\"type\":\"urn:shortlink:problem:link_not_found\",\"title\":\"Not Found\",\"status\":404,\"detail\":\"Link not found\",\"code\":\"LINK_NOT_FOUND\",\"traceId\":\""+TraceIdFilter.json(TraceIdFilter.traceId(request))+"\"}");
+                return;
+            }
+            response.sendError(400);
+        });
+    }
+
     @Bean SecurityFilterChain security(HttpSecurity http, AuthenticationService auth, IdentityRepository repository, JwtProperties properties) throws Exception {
         http.csrf(c -> c.disable()).exceptionHandling(e -> e.authenticationEntryPoint((req,res,ex) -> { res.setStatus(401); res.setContentType("application/problem+json"); res.getWriter().write("{\"code\":\"AUTHENTICATION_REQUIRED\",\"status\":401,\"detail\":\"The request is invalid\",\"traceId\":\""+TraceIdFilter.json(TraceIdFilter.traceId(req))+"\"}"); })).sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .authorizeHttpRequests(a -> a.requestMatchers("/api/v1/auth/**","/api/v1/links","/actuator/**","/", "/*").permitAll().anyRequest().authenticated())
+            .authorizeHttpRequests(a -> a.requestMatchers("/api/v1/auth/**","/api/v1/links","/actuator/**","/r/**","/", "/*").permitAll().anyRequest().authenticated())
             .addFilterBefore(new CsrfCookieFilter(), UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(new AccessCookieFilter(auth,repository), UsernamePasswordAuthenticationFilter.class);
         return http.build();

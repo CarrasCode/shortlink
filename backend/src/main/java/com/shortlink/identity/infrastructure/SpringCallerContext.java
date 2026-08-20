@@ -8,10 +8,21 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class SpringCallerContext implements CallerContext {
+    private final IdentityRepository repository;
+
+    public SpringCallerContext(IdentityRepository repository) {
+        this.repository = repository;
+    }
+
     @Override
     public Optional<UUID> callerId() {
         Object principal = SecurityContextHolder.getContext().getAuthentication() == null
                 ? null : SecurityContextHolder.getContext().getAuthentication().getPrincipal();
         return principal instanceof UUID id ? Optional.of(id) : Optional.empty();
+    }
+
+    @Override
+    public boolean verified() {
+        return callerId().map(repository::verified).orElse(false);
     }
 }

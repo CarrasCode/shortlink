@@ -16,7 +16,15 @@ public class ResolveLinkService {
     }
 
     public ShortLink resolve(String code) {
-        ShortLink link = store.findByCode(code).orElseThrow(LinkNotFoundException::new);
+        return requireActive(store.findByCode(code).orElseThrow(LinkNotFoundException::new));
+    }
+
+    public ShortLink resolveAlias(String alias) {
+        String canonical = AliasPolicy.canonicalForResolution(alias).orElseThrow(LinkNotFoundException::new);
+        return requireActive(store.findByAliasCanonical(canonical).orElseThrow(LinkNotFoundException::new));
+    }
+
+    private ShortLink requireActive(ShortLink link) {
         ShortLinkStatus lifecycleStatus = link.lifecycleStatus(clock.instant());
         if (lifecycleStatus == ShortLinkStatus.DELETED) {
             throw new LinkNotFoundException();

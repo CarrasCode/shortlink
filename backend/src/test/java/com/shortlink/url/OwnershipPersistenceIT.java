@@ -58,6 +58,10 @@ class OwnershipPersistenceIT {
         String anonymous = "https://example.com/anonymous-" + System.nanoTime();
         MvcResult anonymousResult = create(anonymous).andExpect(status().isCreated()).andReturn();
         assertThat(jdbc.queryForObject("select owner_id from short_links where destination = ?", java.util.UUID.class, anonymous)).isNull();
+        mvc.perform(post("/api/v1/links").contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("destination", "https://example.com/rejected-alias", "alias", "No-Owner"))))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("ALIAS_AUTHENTICATION_REQUIRED"));
 
         String email = "owner-" + System.nanoTime() + "@example.com";
         mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
@@ -76,6 +80,13 @@ class OwnershipPersistenceIT {
         create(owned, access, csrf).andExpect(status().isCreated());
         java.util.UUID owner = jdbc.queryForObject("select id from users where email = ?", java.util.UUID.class, email);
         assertThat(jdbc.queryForObject("select owner_id from short_links where destination = ?", java.util.UUID.class, owned)).isEqualTo(owner);
+        String aliased = "https://example.com/aliased-" + System.nanoTime();
+        createAlias(aliased, "Owner-Story", access, csrf)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.alias").value("Owner-Story"))
+                .andExpect(jsonPath("$.publicUrl").value("https://shortlink.local/r/Owner-Story"));
+        assertThat(jdbc.queryForObject("select owner_id from short_links where alias_canonical='owner-story'", UUID.class))
+                .isEqualTo(owner);
 
         MvcResult repeatedA = create("https://example.com/repeated").andExpect(status().isCreated()).andReturn();
         MvcResult repeatedB = create("https://example.com/repeated").andExpect(status().isCreated()).andReturn();
@@ -152,6 +163,13 @@ class OwnershipPersistenceIT {
     private org.springframework.test.web.servlet.ResultActions create(String destination, Cookie... cookies) throws Exception {
         var request = post("/api/v1/links").contentType(MediaType.APPLICATION_JSON)
                 .content(json(Map.of("destination", destination)));
+        if (cookies.length > 0) request.cookie(cookies);
+        for (Cookie cookie : cookies) if ("XSRF-TOKEN".equals(cookie.getName())) request.header("X-XSRF-TOKEN", cookie.getValue());
+        return mvc.perform(request);
+    }
+    private org.springframework.test.web.servlet.ResultActions createAlias(String destination, String alias, Cookie... cookies) throws Exception {
+        var request = post("/api/v1/links").contentType(MediaType.APPLICATION_JSON)
+                .content(json(Map.of("destination", destination, "alias", alias)));
         if (cookies.length > 0) request.cookie(cookies);
         for (Cookie cookie : cookies) if ("XSRF-TOKEN".equals(cookie.getName())) request.header("X-XSRF-TOKEN", cookie.getValue());
         return mvc.perform(request);

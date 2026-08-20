@@ -72,6 +72,21 @@ class CreateLinkServiceTest {
         assertThat(owned.ownerId()).isEqualTo(owner);
     }
 
+    @Test
+    void preservesAliasDisplayAndBuildsLowercaseCanonicalIdentityWithoutTrimming() {
+        ShortLinkStore store = mock(ShortLinkStore.class);
+        when(store.insert(org.mockito.ArgumentMatchers.any(ShortLink.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        CreateLinkService service = service(store, () -> "Ab12cd34");
+
+        ShortLink link = service.create("https://example.com/owned", UUID.randomUUID(), "My-Story");
+
+        assertThat(link.aliasDisplay()).isEqualTo("My-Story");
+        assertThat(link.aliasCanonical()).isEqualTo("my-story");
+        assertThatThrownBy(() -> service.create("https://example.com", UUID.randomUUID(), " My-Story"))
+                .isInstanceOf(com.shortlink.url.application.AliasInvalidFormatException.class);
+    }
+
     private CreateLinkService service(ShortLinkStore store, com.shortlink.url.application.CodeGenerator generator) {
         return new CreateLinkService(new DestinationValidator(), generator, store, clock,
                 new UrlProperties(Duration.ofDays(30), "https://shortlink.local"));

@@ -19,8 +19,8 @@ class OwnerLinkControllerTest {
     @BeforeEach void setUp() { service=mock(OwnerLinkManagementService.class); CallerContext c=()->Optional.of(owner); mvc=MockMvcBuilders.standaloneSetup(new OwnerLinkController(service,c)).setControllerAdvice(new ProblemDetailsAdvice()).build(); }
     @Test void listsExactPublicFields() throws Exception {
         Instant t=Instant.parse("2026-01-01T00:00:00Z");
-        when(service.list(owner,"active",20,null)).thenReturn(new OwnerLinkPage(List.of(new OwnerLinkView("Ab12","https://shortlink.local/Ab12","https://example.com",t,t.plusSeconds(60),ShortLinkStatus.ACTIVE,null,null)),"next"));
-        mvc.perform(get("/api/v1/me/links").param("filter","active")).andExpect(status().isOk()).andExpect(jsonPath("$.items[0].shortUrl").value("https://shortlink.local/Ab12")).andExpect(jsonPath("$.items[0].ownerId").doesNotExist()).andExpect(jsonPath("$.nextCursor").value("next"));
+        when(service.list(owner,"active",20,null)).thenReturn(new OwnerLinkPage(List.of(new OwnerLinkView("Ab12","My-Story","https://shortlink.local/r/My-Story","https://example.com",t,t.plusSeconds(60),ShortLinkStatus.ACTIVE,null,null)),"next"));
+        mvc.perform(get("/api/v1/me/links").param("filter","active")).andExpect(status().isOk()).andExpect(jsonPath("$.items[0].alias").value("My-Story")).andExpect(jsonPath("$.items[0].shortUrl").value("https://shortlink.local/r/My-Story")).andExpect(jsonPath("$.items[0].ownerId").doesNotExist()).andExpect(jsonPath("$.nextCursor").value("next"));
     }
     @Test void mapsQueryAndLifecycleErrors() throws Exception {
         doThrow(new InvalidOwnerLinkQueryException()).when(service).list(owner,"bad",20,null); mvc.perform(get("/api/v1/me/links").param("filter","bad")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_OWNER_LINK_QUERY"));
