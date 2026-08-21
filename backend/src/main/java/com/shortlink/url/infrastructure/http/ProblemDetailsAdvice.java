@@ -17,6 +17,8 @@ import com.shortlink.url.application.AliasReservedException;
 import com.shortlink.url.application.AliasCanonicalConflictException;
 import com.shortlink.url.application.AliasPersistenceUnavailableException;
 import com.shortlink.url.application.AliasPersistenceFailureException;
+import com.shortlink.analytics.AnalyticsNotFoundException;
+import com.shortlink.analytics.AnalyticsReadUnavailableException;
 import com.shortlink.url.infrastructure.observability.TraceIdFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
@@ -30,6 +32,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
 public class ProblemDetailsAdvice {
+    @ExceptionHandler(AnalyticsNotFoundException.class) ResponseEntity<ProblemDetail> analyticsMissing(HttpServletRequest r) { return problem(HttpStatus.NOT_FOUND,"RESOURCE_NOT_FOUND","The request is invalid",r); }
+    @ExceptionHandler(AnalyticsReadUnavailableException.class) ResponseEntity<ProblemDetail> analyticsUnavailable(HttpServletRequest r) { return problem(HttpStatus.SERVICE_UNAVAILABLE,"ANALYTICS_UNAVAILABLE","The request is invalid",r); }
     @ExceptionHandler(AliasAuthenticationRequiredException.class) ResponseEntity<ProblemDetail> aliasAuthentication(HttpServletRequest r) { return problem(HttpStatus.UNAUTHORIZED,"ALIAS_AUTHENTICATION_REQUIRED","The request is invalid",r); }
     @ExceptionHandler(AliasVerifiedOwnerRequiredException.class) ResponseEntity<ProblemDetail> aliasVerifiedOwner(HttpServletRequest r) { return problem(HttpStatus.FORBIDDEN,"ALIAS_VERIFIED_OWNER_REQUIRED","The request is invalid",r); }
     @ExceptionHandler(AliasInvalidFormatException.class) ResponseEntity<ProblemDetail> aliasFormat(HttpServletRequest r) { return problem(HttpStatus.BAD_REQUEST,"ALIAS_INVALID_FORMAT","The request is invalid",r); }

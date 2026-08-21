@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
+import java.time.Instant;
 import java.util.UUID;
 
 @Repository
@@ -12,6 +13,16 @@ public class JdbcAnalyticsAggregateStore implements AnalyticsAggregateStore, Ana
 
     public JdbcAnalyticsAggregateStore(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AnalyticsReadSnapshot read(UUID linkId, LocalDate firstDay, LocalDate lastDay) {
+        var rows = jdbc.query("SELECT observed_on,country_code,bot_label,total_count FROM link_analytics_daily WHERE link_id=? AND observed_on BETWEEN ? AND ?",
+                (rs,n) -> new AnalyticsDailyRow(rs.getDate(1).toLocalDate(),rs.getString(2),rs.getString(3),rs.getLong(4)), linkId,firstDay,lastDay);
+        Instant asOf=jdbc.query("SELECT max(updated_at) FROM link_analytics_daily WHERE link_id=? AND observed_on BETWEEN ? AND ?",
+                rs -> rs.next() ? rs.getTimestamp(1) == null ? null : rs.getTimestamp(1).toInstant() : null,linkId,firstDay,lastDay);
+        return new AnalyticsReadSnapshot(lifetimeTotal(linkId),rows,asOf);
     }
 
     @Override
@@ -29,7 +40,7 @@ public class JdbcAnalyticsAggregateStore implements AnalyticsAggregateStore, Ana
                 SELECT l.id, ?, ?, ?, 1 FROM short_links l JOIN users u ON u.id = l.owner_id
                 WHERE l.id=? AND l.owner_id=? AND u.verified_at IS NOT NULL
                 ON CONFLICT (link_id, observed_on, country_code, bot_label)
-                DO UPDATE SET total_count = link_analytics_daily.total_count + 1
+                DO UPDATE SET total_count = link_analytics_daily.total_count + 1, updated_at=CURRENT_TIMESTAMP
                 """, observation.utcDay(), observation.countryCode(), observation.botLabel(),
                 observation.linkId(), observation.ownerId());
         return true;
