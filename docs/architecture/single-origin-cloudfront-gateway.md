@@ -108,6 +108,17 @@ Rollback first returns DNS to the previous known-good target when public traffic
 - Container image publication, VPS deployment, health checks, rollback automation, and PostgreSQL backups.
 - Redirect caching and invalidation only after link lifecycle semantics are defined.
 
+## Analytics Release Gates
+
+The delivered analytics application is privacy-minimized and owner-only, but it is not production or country enabled. Release must remain blocked until every applicable gate below has an owner and passing evidence:
+
+- **Transparency and legal:** EU/EEA notice explains observed active `302` responses (not destination visits), owner-only visibility, twelve-month daily UTC detail and lifetime total, transient IP/User-Agent processing, `Other`/`Unknown`, binary bot labels, no raw metadata/cookies/identifiers, and at-most-once loss. Legal/privacy validation, legal basis, consent posture, and account-deletion treatment are documented; approval is not claimed here.
+- **GeoIP:** provider, license, database update cadence, freshness alarm, and operational owner are documented before country enablement. Missing, invalid, unmapped, or untrusted source data remains `Unknown`.
+- **Origin trust:** origin protection, maintained CloudFront ranges, Caddy header normalization, and Spring trusted-peer configuration are deployed and reviewed. Direct-origin denial, spoofed headers, stale ranges, and malformed or multi-hop proxy chains have passing RED-to-GREEN evidence. CloudFront/Caddy implementation remains a separate blocked work unit because no deployment files or owner exist in this repository.
+- **Operations:** retention purge, twelve-month boundary, aggregate freshness, queue drops, write failures, unknown-country counts, and recovery alarms are monitored without recording raw IP/User-Agent values. The system must not claim lossless analytics.
+
+Until these gates pass, keep country analytics disabled and do not claim legal approval, external infrastructure delivery, public deployment, or remote publication. Analytics failure must continue to leave the public redirect unchanged.
+
 ## Next Concrete Action
 
 Design one separately authorized infrastructure slice that turns the behavior table and origin trust boundaries into reviewable deployment configuration without provisioning or changing DNS during design.

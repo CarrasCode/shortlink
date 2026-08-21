@@ -1,6 +1,6 @@
 # ShortLink Product And Technical Brief
 
-This document is the canonical summary of confirmed project direction reconstructed from repository planning evidence and approved product direction. It is not a verbatim copy of an originating prompt. The completed backend foundation boundary is recorded in the [backend foundation OpenSpec change](../../openspec/changes/bootstrap-backend-foundation/proposal.md); the completed `url-creation-redirect`, `angular-create-link-journey`, `add-user-identity-and-link-ownership`, `add-angular-authentication-journey`, and `add-owner-link-management` verticals are archived in Engram. Custom aliases are implemented in the local three-commit chain ending at `4284da5`.
+This document is the canonical summary of confirmed project direction reconstructed from repository planning evidence and approved product direction. It is not a verbatim copy of an originating prompt. The completed backend foundation boundary is recorded in the [backend foundation OpenSpec change](../../openspec/changes/bootstrap-backend-foundation/proposal.md); the completed `url-creation-redirect`, `angular-create-link-journey`, `add-user-identity-and-link-ownership`, `add-angular-authentication-journey`, and `add-owner-link-management` verticals are archived in Engram. Custom aliases are implemented in the local three-commit chain ending at `4284da5`; analytics application behavior is implemented in the local chain ending at `168bd9d`.
 
 ## Confirmed Goals
 
@@ -15,11 +15,13 @@ The repository contains a verified backend foundation under `backend/`: Java 21,
 
 The completed Angular vertical provides the root create-link journey with trimmed submission, duplicate-request protection, safe error mapping, current-origin result construction, copy feedback and fallback, responsive accessible completion states, a relative API call, and a development proxy to the backend. Focused frontend tests run with the production build in frontend CI. Commit `b817e7d` added repository-owned Playwright evidence that exercises the full stack in a real browser and runs in dedicated CI.
 
-Local `main` now ends at `4284da5 feat(frontend-owner-links): show alias lifecycle`. The backend provides normalized unique email registration, mandatory verification and resend, recovery/reset, verified login, JWT access and refresh tokens in HttpOnly cookies, CSRF protection, refresh rotation and reuse detection, global logout/recovery revocation, PostgreSQL-backed abuse controls, and generic Problem Details with `traceId`. Anonymous creation is preserved; authenticated creation stores the owner UUID, historical links remain unowned and unclaimable, and public redirects remain anonymous.
+Local `main` now ends at `168bd9d feat(frontend-owner-links): show link analytics`, following the local analytics chain. The backend provides normalized unique email registration, mandatory verification and resend, recovery/reset, verified login, JWT access and refresh tokens in HttpOnly cookies, CSRF protection, refresh rotation and reuse detection, global logout/recovery revocation, PostgreSQL-backed abuse controls, and generic Problem Details with `traceId`. Anonymous creation is preserved; authenticated creation stores the owner UUID, historical links remain unowned and unclaimable, and public redirects remain anonymous.
 
 Angular now provides registration, login, manual verification token entry, resend, recovery, manual reset token entry, session bootstrap, cross-tab session synchronization, security/revocation transition, bounded confirmed or degraded logout, and an authenticated owner dashboard. The browser-visible session remains binary, `anonymous | active`; `/api/v1/me` supplies only the verified email needed by the dashboard. Verified owners can optionally create aliases of 3-32 ASCII letters, digits, or hyphens, starting and ending with a letter or digit. Alias identity is case-insensitive while the submitted display form is preserved. Aliases resolve at `/r/{alias}`, appear in owner inventory, and follow the existing delete, restore, and expiry lifecycle. They cannot be changed or reused after reservation. Access and refresh cookies remain HttpOnly, XSRF protects mutations, and JWTs and tokens are not persisted in browser storage. Anonymous creation and exact eight-character root-code redirects remain intact. Full-stack Playwright uses ephemeral JWT keys and isolated test email-log delivery; production SES delivery is not implemented. No coverage tooling or percentage threshold is configured.
 
 The production topology is approved but not implemented: CloudFront will be the single public gateway at `https://curtu.link`, with private S3 serving Angular and ordered dynamic behaviors forwarding API, `/r/**` alias, and exact eight-character root-code traffic to Spring Boot on the existing VPS through Caddy. The identity, authentication, owner-management, and custom-alias delivery commits are local; no Git remote is configured, and no push, remote PR, public availability, or shipment is claimed.
+
+Link analytics is implemented for verified owners. It counts observed active `302` responses, not destination visits, and excludes unowned links and all non-`302` outcomes. One aggregate history is shared by a generated code and its alias. Owners receive daily UTC detail for the retained twelve-month window and a cumulative lifetime total, including retained inactive histories. Country output uses `Other` for named-country totals below five and explicit `Unknown`; bot output is binary (`BOT_IDENTIFIED` or `NOT_IDENTIFIED_AS_BOT`) and does not infer human activity. IP and User-Agent are transient; raw metadata, cookies, cross-request identifiers, and third-party IP sharing are prohibited. The asynchronous path is at-most-once: drops and write failures may lose analytics but never change the public redirect.
 
 ## Planned Technology
 
@@ -33,7 +35,7 @@ The production topology is approved but not implemented: CloudFront will be the 
 | Client | Angular | Foundation, anonymous generated-link creation, verified-owner alias creation, binary-session authentication, minimal verified-email profile, and alias-aware owner dashboard implemented and verified |
 | Local environment | Docker Compose | PostgreSQL 16 service and readiness implemented and verified |
 | API contract | OpenAPI | Planned; not implemented |
-| Testing | JUnit 5, Mockito, Testcontainers, ArchUnit, Vitest, Playwright | Backend verification, focused frontend tests, and repository-owned full-stack browser E2E cover custom aliases; no coverage tooling or threshold is configured |
+| Testing | JUnit 5, Mockito, Testcontainers, ArchUnit, Vitest, Playwright | Backend verification, focused frontend tests, and repository-owned full-stack browser E2E cover custom aliases and owner analytics; no coverage tooling or threshold is configured |
 | Delivery | GitHub Actions | Backend, frontend, and full-stack E2E CI implemented |
 | Production topology | Single `curtu.link` CloudFront gateway with private S3 static origin and VPS custom origin; Spring Boot and PostgreSQL remain on the VPS | Approved direction; deployment not implemented |
 
@@ -47,7 +49,7 @@ Exact dependency versions and executable contracts belong in the relevant OpenSp
 - The Angular anonymous create-link, authentication, and owner-management journeys are implemented. The profile boundary exposes only verified email; broader account/profile editing remains planned.
 - Owner-scoped listing uses signed keyset cursors and supports reversible logical deletion with a database-enforced 30-day restore window. Historical links remain unowned and non-administrable.
 - Verified owners can create immutable custom aliases at `/r/{alias}`. Alias canonical identity is case-insensitive, reservations are never reused, and owner inventory and lifecycle actions expose the preserved display form.
-- Destination editing, custom expiry, lifecycle policies beyond the current restore window, analytics, administration/roles, production email, caching, messaging, integrations, and API documentation remain planned capability areas.
+- Destination editing, custom expiry, lifecycle policies beyond the current restore window, administration/roles, production email, caching, messaging, integrations, and API documentation remain planned capability areas. Analytics application behavior is delivered; production release and country enablement remain gated.
 - Repository-owned, CI-backed Playwright verification covers authentication, anonymous creation, custom aliases, and owner management across the full stack.
 - Focused frontend tests, frontend CI, and full-stack E2E are the accepted current evidence; no coverage tooling or threshold is configured.
 
@@ -94,8 +96,9 @@ Generated short codes remain exactly eight Base62 characters, and root routing r
 9. Complete the Angular registration, login, verification, recovery, session, security-transition, and logout journey. Completed through local commit `ff7b89f`, independently verified with PASS WITH WARNINGS, and archived in Engram at #4190.
 10. Implement owner link management and listing as a separate bounded vertical. Completed through local commit `6b97f21`, independently verified with PASS WITH WARNINGS, and archived in Engram at #4274.
 11. Implement verified-owner custom aliases and reconcile single-origin routing. Completed in local commits `d0b1b5d`, `8d2c69b`, and `4284da5`.
-12. Deliver analytics/statistics, then administration/roles, with explicit privacy, retention, moderation, and audit rules.
-13. Design and implement infrastructure and product deployment through bounded slices that preserve the approved single-origin topology.
+12. Deliver analytics/statistics with explicit privacy, retention, moderation, and audit boundaries. Application behavior is complete locally in `a5ca2bd`, `fab3992`, `0c4abbc`, and `168bd9d`; release gates remain open work.
+13. Resolve gateway trust, GeoIP ownership/licensing, legal/privacy validation, retention/purge monitoring, and country enablement safeguards before production analytics.
+14. Design and implement infrastructure and product deployment through bounded slices that preserve the approved single-origin topology.
 
 Introduce Redis caching, Kafka events, or production email infrastructure only with a bounded vertical that consumes it. Do not add speculative infrastructure ahead of behavior.
 
@@ -118,7 +121,7 @@ Record these as decision gaps in future OpenSpec work; do not silently choose de
 - Account/profile behavior beyond the delivered binary `anonymous | active` session and minimal verified-email `/api/v1/me` response.
 - Owner behavior beyond delivered listing, filtering, pagination, logical deletion, and restoration: destination editing, search, and any future claiming policy. Historical links are currently unowned and unclaimable.
 - Custom expiration and lifecycle semantics beyond immutable aliases and the delivered 30-day restore window. Fixed configurable expiry and public `404`/`410` behavior already exist.
-- Analytics scope, retention, consent, and privacy expectations.
+- Analytics production gates: EU/EEA transparency and legal/privacy validation; legal basis, consent posture, and account-deletion treatment; GeoIP provider/license/update owner; origin protection; maintained CloudFront ranges; Caddy normalization; Spring trusted-peer configuration; direct-origin, spoofed-header, and malformed proxy-chain RED evidence; retention/purge and freshness monitoring. These are release conditions, not claims of approval or enablement.
 - Redis caching boundaries, invalidation, degraded behavior, and rate-limiting policy.
 - Kafka event contracts, delivery guarantees, consumers, and external integrations.
 - Public API error evolution, versioning, and OpenAPI publication policy.
