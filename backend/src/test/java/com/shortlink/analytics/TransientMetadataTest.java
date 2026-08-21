@@ -1,8 +1,13 @@
 package com.shortlink.analytics;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
-import java.util.Set;
+import com.shortlink.gateway.TrustedCaddyClientIpResolver;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class TransientMetadataTest {
@@ -17,13 +22,25 @@ class TransientMetadataTest {
     }
 
     @Test
-    void acceptsClientIpOnlyFromTrustedPeersAndRemainsUnknownWhenDisabledOrUnavailable() {
-        TransientCountryResolver resolver = new TransientCountryResolver(true, Set.of("10.0.0.5"));
+    void delegatesEnabledCountryResolutionToTrustBoundaryAndRemainsUnknownWithoutGeoIp() {
+        TrustedCaddyClientIpResolver clientIps = mock(TrustedCaddyClientIpResolver.class);
+        when(clientIps.resolve("10.0.0.5", "203.0.113.10"))
+                .thenReturn(Optional.of("203.0.113.10"));
+        when(clientIps.resolve("10.0.0.5", "not-an-ip")).thenReturn(Optional.empty());
+        TransientCountryResolver resolver = new TransientCountryResolver(true, clientIps);
 
         assertThat(resolver.resolve("10.0.0.5", "203.0.113.10")).isEqualTo("ZZ");
         assertThat(resolver.resolve("10.0.0.5", "not-an-ip")).isEqualTo("ZZ");
-        assertThat(resolver.resolve("192.0.2.1", "203.0.113.10")).isEqualTo("ZZ");
-        assertThat(new TransientCountryResolver(false, Set.of("10.0.0.5"))
-                .resolve("10.0.0.5", "203.0.113.10")).isEqualTo("ZZ");
+        verify(clientIps).resolve("10.0.0.5", "203.0.113.10");
+        verify(clientIps).resolve("10.0.0.5", "not-an-ip");
+    }
+
+    @Test
+    void disabledCountryResolutionRemainsUnknownWithoutConsultingTrustBoundary() {
+        TrustedCaddyClientIpResolver clientIps = mock(TrustedCaddyClientIpResolver.class);
+        TransientCountryResolver resolver = new TransientCountryResolver(false, clientIps);
+
+        assertThat(resolver.resolve("10.0.0.5", "203.0.113.10")).isEqualTo("ZZ");
+        verifyNoInteractions(clientIps);
     }
 }
