@@ -162,4 +162,61 @@ describe('owner dashboard', () => {
     fixture.detectChanges();
     expect(page().textContent).toContain('Ab12cd34');
   });
+
+  it('loads and presents observed redirect analytics without human-traffic claims', () => {
+    http.expectOne('/api/v1/me').flush(data);
+    http
+      .expectOne('/api/v1/me/links?filter=active&limit=20')
+      .flush({ items: [link], nextCursor: null });
+    fixture.detectChanges();
+    page().querySelector('[data-action="analytics"]')?.dispatchEvent(new Event('click'));
+    fixture.detectChanges();
+    expect(page().textContent).toContain('Loading analytics');
+    http.expectOne('/api/v1/me/links/Ab12cd34/analytics').flush({
+      lifetimeTotal: 7,
+      daily: [
+        { date: '2026-01-01', count: 3 },
+        { date: '2026-01-02', count: 0 },
+      ],
+      countries: { US: 5, Other: 2, Unknown: 1 },
+      botTotals: { BOT_IDENTIFIED: 2, NOT_IDENTIFIED_AS_BOT: 5 },
+      retentionStart: '2025-01-02',
+      dataAsOf: '2026-01-02T00:00:00Z',
+      stale: false,
+    });
+    fixture.detectChanges();
+    expect(page().textContent).toContain('7 observed active redirects');
+    expect(page().textContent).toContain('US');
+    expect(page().textContent).toContain('Other');
+    expect(page().textContent).toContain('Unknown');
+    expect(page().textContent).toContain('BOT_IDENTIFIED');
+    expect(page().textContent).toContain('not destination visits');
+    expect(page().textContent).toContain('do not identify human traffic');
+  });
+
+  it('announces stale and unavailable analytics states', () => {
+    http.expectOne('/api/v1/me').flush(data);
+    http
+      .expectOne('/api/v1/me/links?filter=active&limit=20')
+      .flush({ items: [link], nextCursor: null });
+    fixture.detectChanges();
+    page().querySelector('[data-action="analytics"]')?.dispatchEvent(new Event('click'));
+    http.expectOne('/api/v1/me/links/Ab12cd34/analytics').flush({
+      lifetimeTotal: 0,
+      daily: [],
+      countries: {},
+      botTotals: { BOT_IDENTIFIED: 0, NOT_IDENTIFIED_AS_BOT: 0 },
+      retentionStart: '2025-01-02',
+      dataAsOf: '2025-01-02T00:00:00Z',
+      stale: true,
+    });
+    fixture.detectChanges();
+    expect(page().textContent).toContain('Data may be stale');
+    page().querySelector('[data-action="analytics"]')?.dispatchEvent(new Event('click'));
+    http
+      .expectOne('/api/v1/me/links/Ab12cd34/analytics')
+      .flush({}, { status: 503, statusText: 'Unavailable' });
+    fixture.detectChanges();
+    expect(page().textContent).toContain('Analytics are temporarily unavailable');
+  });
 });

@@ -26,12 +26,39 @@ test('manages owned links through the verified owner journey', async ({
 
   const active = await createLink(page, 'active-owner', 'My-Story');
   const expired = await createLink(page, 'expired-owner');
+  const redirect = await request.get(`${backendUrl}/${active.code}`, { maxRedirects: 0 });
+  expect(redirect.status()).toBe(302);
+  await expect
+    .poll(async () => {
+      const response = await page.request.get(
+        `${backendUrl}/api/v1/me/links/${active.code}/analytics`,
+      );
+      return response.ok() ? (await response.json()).lifetimeTotal : -1;
+    })
+    .toBeGreaterThan(0);
   expire(expired.code);
 
   await page.goto('/dashboard');
   await expect(page.getByText(`${active.code} — ACTIVE`)).toBeVisible();
   await expect(page.getByText('My-Story', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: `${frontendUrl}/r/My-Story` })).toBeVisible();
+  await page.getByRole('button', { name: 'Show analytics' }).click();
+  await expect(page.getByRole('heading', { name: 'Observed redirect analytics' })).toBeVisible();
+  await expect(page.getByText(/observed active redirects \(302 responses\)/)).toBeVisible();
+  await expect(page.getByText('NOT_IDENTIFIED_AS_BOT')).toBeVisible();
+  await expect(page.getByText(/not destination visits/)).toBeVisible();
+  expect(
+    (await page.context().cookies()).filter(
+      ({ name }) => name.startsWith('analytics') || name.startsWith('_ga'),
+    ),
+  ).toHaveLength(0);
+  await page.route(
+    `${frontendUrl}/api/v1/me/links/${active.code}/analytics`,
+    (route) => route.fulfill({ status: 503, contentType: 'application/problem+json', body: '{}' }),
+    { times: 1 },
+  );
+  await page.getByRole('button', { name: 'Show analytics' }).click();
+  await expect(page.getByRole('alert')).toContainText('Analytics are temporarily unavailable');
   await page.getByLabel('Show links').selectOption('expired');
   await expect(page.getByText(`${expired.code} — EXPIRED`)).toBeVisible();
   await expect(page.getByText(active.code)).toHaveCount(0);
@@ -53,6 +80,8 @@ test('manages owned links through the verified owner journey', async ({
   await page.locator('button[data-action="restore"]').click();
   await expect(page.locator('p.live')).toContainText('Link restored.');
   await expect(page.locator('#dashboard-title')).toBeFocused();
+  await activeRow.getByRole('button', { name: 'Show analytics', exact: true }).click();
+  await expect(page.getByText(/observed active redirects \(302 responses\)/)).toBeVisible();
   const restored = await request.get(`${backendUrl}/r/MY-STORY`, { maxRedirects: 0 });
   expect(restored.status()).toBe(302);
   expect(restored.headers()['location']).toBe(`https://example.com/active-owner`);
@@ -63,6 +92,9 @@ test('manages owned links through the verified owner journey', async ({
   await other.goto('/dashboard');
   await expect(other.getByText(`Verified email: ${otherEmail}`)).toBeVisible();
   await expect(other.getByText(active.code)).toHaveCount(0);
+  expect(
+    (await other.request.get(`${backendUrl}/api/v1/me/links/${active.code}/analytics`)).status(),
+  ).toBe(404);
   expect((await other.request.get(`${backendUrl}/api/v1/me/links?filter=all`)).status()).toBe(200);
   expect(
     await (await other.request.get(`${backendUrl}/api/v1/me/links?filter=all`)).text(),

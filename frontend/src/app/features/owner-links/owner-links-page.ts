@@ -87,6 +87,66 @@ import { OwnerLinksStore } from './owner-links-store';
               Delete
             </button>
           }
+          <button type="button" data-action="analytics" (click)="store.showAnalytics(link.code)">
+            Show analytics
+          </button>
+          @if (store.analyticsCode() === link.code) {
+            <section class="analytics" aria-labelledby="analytics-title">
+              <h3 id="analytics-title">Observed redirect analytics</h3>
+              @if (store.analyticsState(); as state) {
+                @if (state.phase === 'loading') {
+                  <p role="status">Loading analytics…</p>
+                }
+                @if (state.phase === 'error') {
+                  <p role="alert">Analytics are temporarily unavailable. Try again later.</p>
+                }
+                @if (state.phase === 'ready') {
+                  @let analytics = state.data;
+                  @if (analytics.stale) {
+                    <p class="stale" role="status">
+                      Data may be stale; it was last updated {{ formatDate(analytics.dataAsOf) }}.
+                    </p>
+                  }
+                  <p class="total">
+                    <strong
+                      >{{ analytics.lifetimeTotal }} observed active redirects (302
+                      responses)</strong
+                    >
+                  </p>
+                  @if (analytics.lifetimeTotal === 0) {
+                    <p>No observed active redirects in the retained period.</p>
+                  }
+                  <h4>Daily UTC trend</h4>
+                  <ul class="trend">
+                    @for (day of analytics.daily; track day.date) {
+                      <li>
+                        <span>{{ day.date }}</span
+                        ><strong>{{ day.count }}</strong>
+                      </li>
+                    }
+                  </ul>
+                  <h4>Countries</h4>
+                  <dl>
+                    @for (country of analytics.countries | keyvalue; track country.key) {
+                      <dt>{{ country.key }}</dt>
+                      <dd>{{ country.value }}</dd>
+                    }
+                  </dl>
+                  <h4>Bot classification</h4>
+                  <dl>
+                    @for (bot of analytics.botTotals | keyvalue; track bot.key) {
+                      <dt>{{ bot.key }}</dt>
+                      <dd>{{ bot.value }}</dd>
+                    }
+                  </dl>
+                  <p class="note">
+                    These are observed active redirects, not destination visits. Bot labels do not
+                    identify human traffic.
+                  </p>
+                }
+              }
+            </section>
+          }
         </li>
       }
     </ul>
@@ -148,6 +208,35 @@ import { OwnerLinksStore } from './owner-links-store';
       }
       .live {
         min-height: 1.5rem;
+      }
+      .analytics {
+        margin-top: 1rem;
+        padding: 1rem;
+        border: 2px solid #d4532f;
+        background: #f8eadf;
+      }
+      .analytics h3,
+      .analytics h4 {
+        margin-block: 0.8rem 0.3rem;
+      }
+      .trend {
+        max-height: 12rem;
+        overflow: auto;
+        padding: 0;
+        list-style: none;
+      }
+      .trend li {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.3rem 0.5rem;
+        border: 0;
+        background: transparent;
+      }
+      .analytics dl {
+        margin: 0;
+      }
+      .note {
+        font-size: 0.9rem;
       }
       .confirm {
         padding: 1rem;

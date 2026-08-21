@@ -1,23 +1,117 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { SessionStore } from '../auth/session-store';
-import { OwnerLinksApi, Filter, Link, Profile } from './owner-links-api';
+import { Analytics, OwnerLinksApi, Filter, Link, Profile } from './owner-links-api';
+
+export type AnalyticsState =
+  { phase: 'loading' } | { phase: 'ready'; data: Analytics } | { phase: 'error' };
 
 @Injectable()
 export class OwnerLinksStore {
-  readonly filter = signal<Filter>('active'); readonly items = signal<Link[]>([]); readonly next = signal<string|null>(null); readonly profile = signal<Profile|null>(null);
-  readonly phase = signal<'loading'|'ready'|'empty'|'error'|'confirming'|'mutating'>('loading'); readonly message = signal('');
-  readonly canPrevious = computed(() => this.historyDepth() > 1); readonly mutationRevision = signal(0);
+  readonly filter = signal<Filter>('active');
+  readonly items = signal<Link[]>([]);
+  readonly next = signal<string | null>(null);
+  readonly profile = signal<Profile | null>(null);
+  readonly phase = signal<'loading' | 'ready' | 'empty' | 'error' | 'confirming' | 'mutating'>(
+    'loading',
+  );
+  readonly message = signal('');
+  readonly analyticsCode = signal<string | null>(null);
+  readonly analyticsState = signal<AnalyticsState | null>(null);
+  readonly canPrevious = computed(() => this.historyDepth() > 1);
+  readonly mutationRevision = signal(0);
   private readonly historyDepth = signal(1);
-  private history: (string|undefined)[] = [undefined]; private api = inject(OwnerLinksApi); private router = inject(Router); private session = inject(SessionStore);
-  load(filter=this.filter(), cursor?:string): void { this.filter.set(filter); this.phase.set('loading'); this.api.list(filter, cursor).subscribe({ next:p=>{this.items.set(p.items);this.next.set(p.nextCursor);this.phase.set(p.items.length?'ready':'empty');}, error:e=>this.fail(e) }); }
-  start(code:string): void { this.message.set(code); this.phase.set('confirming'); }
-  cancel(): void { this.phase.set(this.items().length?'ready':'empty'); }
-  delete(code:string): void { this.phase.set('mutating'); this.api.delete(code).subscribe({next:()=>{this.message.set('Link deleted.');this.mutationRevision.update(v=>v+1);this.load(this.filter());},error:e=>this.fail(e)}); }
-  restore(code:string): void { this.phase.set('mutating'); this.api.restore(code).subscribe({next:()=>{this.message.set('Link restored.');this.mutationRevision.update(v=>v+1);this.load(this.filter());},error:e=>this.fail(e)}); }
-  filterTo(filter:Filter): void { this.history=[undefined]; this.historyDepth.set(1); this.load(filter); }
-  nextPage(): void { const c=this.next(); if(c){this.history.push(c);this.historyDepth.set(this.history.length);this.load(this.filter(),c);} }
-  previousPage(): void { if(this.canPrevious()){this.history.pop();this.historyDepth.set(this.history.length);this.load(this.filter(), this.history.at(-1));} }
-  boot(): void { this.api.profile().subscribe({next:p=>{this.profile.set(p);this.load();},error:e=>this.fail(e)}); }
-  private fail(e:{status?:number}): void { if(e.status===401){this.session.markAnonymous('security');this.router.navigateByUrl('/app/login',{replaceUrl:true});return;} this.message.set('We could not load your links. Please try again.');this.phase.set('error'); }
+  private history: (string | undefined)[] = [undefined];
+  private api = inject(OwnerLinksApi);
+  private router = inject(Router);
+  private session = inject(SessionStore);
+  load(filter = this.filter(), cursor?: string): void {
+    this.filter.set(filter);
+    this.phase.set('loading');
+    this.api.list(filter, cursor).subscribe({
+      next: (p) => {
+        this.items.set(p.items);
+        this.next.set(p.nextCursor);
+        this.phase.set(p.items.length ? 'ready' : 'empty');
+      },
+      error: (e) => this.fail(e),
+    });
+  }
+  start(code: string): void {
+    this.message.set(code);
+    this.phase.set('confirming');
+  }
+  cancel(): void {
+    this.phase.set(this.items().length ? 'ready' : 'empty');
+  }
+  delete(code: string): void {
+    this.phase.set('mutating');
+    this.api.delete(code).subscribe({
+      next: () => {
+        this.message.set('Link deleted.');
+        this.mutationRevision.update((v) => v + 1);
+        this.load(this.filter());
+      },
+      error: (e) => this.fail(e),
+    });
+  }
+  restore(code: string): void {
+    this.phase.set('mutating');
+    this.api.restore(code).subscribe({
+      next: () => {
+        this.message.set('Link restored.');
+        this.mutationRevision.update((v) => v + 1);
+        this.load(this.filter());
+      },
+      error: (e) => this.fail(e),
+    });
+  }
+  showAnalytics(code: string): void {
+    this.analyticsCode.set(code);
+    this.analyticsState.set({ phase: 'loading' });
+    this.api
+      .analytics(code)
+      .subscribe({
+        next: (data) => this.analyticsState.set({ phase: 'ready', data }),
+        error: () => this.analyticsState.set({ phase: 'error' }),
+      });
+  }
+  filterTo(filter: Filter): void {
+    this.history = [undefined];
+    this.historyDepth.set(1);
+    this.load(filter);
+  }
+  nextPage(): void {
+    const c = this.next();
+    if (c) {
+      this.history.push(c);
+      this.historyDepth.set(this.history.length);
+      this.load(this.filter(), c);
+    }
+  }
+  previousPage(): void {
+    if (this.canPrevious()) {
+      this.history.pop();
+      this.historyDepth.set(this.history.length);
+      this.load(this.filter(), this.history.at(-1));
+    }
+  }
+  boot(): void {
+    this.api.profile().subscribe({
+      next: (p) => {
+        this.profile.set(p);
+        this.load();
+      },
+      error: (e) => this.fail(e),
+    });
+  }
+  private fail(e: { status?: number }): void {
+    if (e.status === 401) {
+      this.session.markAnonymous('security');
+      this.router.navigateByUrl('/app/login', { replaceUrl: true });
+      return;
+    }
+    this.message.set('We could not load your links. Please try again.');
+    this.phase.set('error');
+  }
 }

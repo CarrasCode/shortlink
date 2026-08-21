@@ -16,6 +16,15 @@ export type Link = {
 };
 export type Page = { items: Link[]; nextCursor: string | null };
 export type Profile = { email: string; emailVerified: true };
+export type Analytics = {
+  lifetimeTotal: number;
+  daily: { date: string; count: number }[];
+  countries: Record<string, number>;
+  botTotals: Record<string, number>;
+  retentionStart: string;
+  dataAsOf: string;
+  stale: boolean;
+};
 
 @Injectable({ providedIn: 'root' })
 export class OwnerLinksApi {
@@ -33,5 +42,8 @@ export class OwnerLinksApi {
   }
   restore(code: string): Observable<void> {
     return this.http.post<void>(`/api/v1/me/links/${code}/restore`, {});
+  }
+  analytics(code: string): Observable<Analytics> {
+    return this.http.get<Analytics>(`/api/v1/me/links/${code}/analytics`);
   }
 }
