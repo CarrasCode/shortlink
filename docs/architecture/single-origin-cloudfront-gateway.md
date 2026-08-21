@@ -2,7 +2,7 @@
 
 This design replaces the split-origin candidate with one browser-visible production origin: `https://curtu.link`. CloudFront is the public gateway, private S3 serves Angular and static content, and ordered dynamic behaviors forward API, alias, and generated short-code requests to the VPS through Caddy.
 
-Status: approved design only. The existing relative API call and current-origin public-link construction are already topology-compatible and verified product behavior. No AWS resource, VPS route, DNS record, certificate, or public deployment exists from this design.
+Status: approved production design with a locally delivered Spring trusted-peer primitive. The existing relative API call and current-origin public-link construction are topology-compatible and verified product behavior. No AWS resource, production Caddy route, VPS firewall change, DNS record, certificate, or public deployment exists from this design.
 
 ## Outcome
 
@@ -70,6 +70,8 @@ The VPS custom origin uses HTTPS to Caddy through a certificate-valid origin hos
 
 Caddy forwards `/api/**`, `/r/**`, and root short-code requests unchanged to Spring Boot on a loopback, private, or container-only listener. PostgreSQL remains private and authoritative. Caddy never owns identifier-to-destination mappings.
 
+The local Spring boundary accepts one normalized IPv4 or IPv6 client address only when the direct peer is configured as trusted Caddy. It fails closed for untrusted peers and malformed, hostname, multi-hop, or zone-scoped values. An isolated fixed-topology Caddy-to-Spring harness passed 8/8 exact scenarios, including spoofed left-most `X-Forwarded-For`, trusted multi-hop and malformed-chain behavior, and direct backend bypass rejection. Caddy may select a valid token from a malformed chain or fall back to its immediate peer; the Spring boundary receives and validates one literal, so this evidence does not claim malformed `X-Forwarded-For` returns HTTP `400`.
+
 ## Failure Blast Radius
 
 | Failure                                              | Expected impact                                                                  |
@@ -114,11 +116,11 @@ The delivered analytics application is privacy-minimized and owner-only, but it 
 
 - **Transparency and legal:** EU/EEA notice explains observed active `302` responses (not destination visits), owner-only visibility, twelve-month daily UTC detail and lifetime total, transient IP/User-Agent processing, `Other`/`Unknown`, binary bot labels, no raw metadata/cookies/identifiers, and at-most-once loss. Legal/privacy validation, legal basis, consent posture, and account-deletion treatment are documented; approval is not claimed here.
 - **GeoIP:** provider, license, database update cadence, freshness alarm, and operational owner are documented before country enablement. Missing, invalid, unmapped, or untrusted source data remains `Unknown`.
-- **Origin trust:** origin protection, maintained CloudFront ranges, Caddy header normalization, and Spring trusted-peer configuration are deployed and reviewed. Direct-origin denial, spoofed headers, stale ranges, and malformed or multi-hop proxy chains have passing RED-to-GREEN evidence. CloudFront/Caddy implementation remains a separate blocked work unit because no deployment files or owner exist in this repository.
+- **Origin trust:** the Spring trusted-peer primitive and isolated local Caddy-to-Spring evidence are delivered. Production remains blocked until an assigned ingress owner deploys origin protection, maintained CloudFront ranges, Caddy normalization, TLS, firewall controls, and direct-origin denial, then obtains deployment-level spoof, stale-range, and proxy-chain evidence. No production CloudFront/Caddy implementation exists in this repository.
 - **Operations:** retention purge, twelve-month boundary, aggregate freshness, queue drops, write failures, unknown-country counts, and recovery alarms are monitored without recording raw IP/User-Agent values. The system must not claim lossless analytics.
 
 Until these gates pass, keep country analytics disabled and do not claim legal approval, external infrastructure delivery, public deployment, or remote publication. Analytics failure must continue to leave the public redirect unchanged.
 
 ## Next Concrete Action
 
-Design one separately authorized infrastructure slice that turns the behavior table and origin trust boundaries into reviewable deployment configuration without provisioning or changing DNS during design.
+Assign production ingress ownership, then implement deployed CloudFront/Caddy origin controls, maintained ranges, TLS, firewall and direct-origin denial. Complete the remaining privacy and operations gates before country enablement or production release.
