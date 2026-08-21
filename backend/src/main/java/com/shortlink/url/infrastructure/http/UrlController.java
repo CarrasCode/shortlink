@@ -7,6 +7,7 @@ import com.shortlink.url.application.AliasVerifiedOwnerRequiredException;
 import com.shortlink.caller.CallerContext;
 import com.shortlink.url.domain.ShortLink;
 import com.shortlink.url.infrastructure.configuration.UrlProperties;
+import com.shortlink.analytics.AnalyticsObserver;
 import java.time.Duration;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.servlet.http.HttpServletRequest;
 
 @RestController
 @RequestMapping
@@ -24,14 +26,21 @@ public class UrlController {
     private final ResolveLinkService resolver;
     private final CallerContext caller;
     private final UrlProperties properties;
+    private final AnalyticsObserver observer;
 
     @Autowired
     public UrlController(CreateLinkService creator, ResolveLinkService resolver, CallerContext caller,
-                         UrlProperties properties) {
+                         UrlProperties properties, AnalyticsObserver observer) {
         this.creator = creator;
         this.resolver = resolver;
         this.caller = caller;
         this.properties = properties;
+        this.observer = observer;
+    }
+
+    public UrlController(CreateLinkService creator, ResolveLinkService resolver, CallerContext caller,
+                         UrlProperties properties) {
+        this(creator, resolver, caller, properties, (link, peer, userAgent, clientIp) -> { });
     }
 
     public UrlController(CreateLinkService creator, ResolveLinkService resolver, CallerContext caller) {
@@ -58,15 +67,28 @@ public class UrlController {
     }
 
     @GetMapping("/{code}")
-    public ResponseEntity<Void> redirect(@PathVariable String code) {
+    public ResponseEntity<Void> redirect(@PathVariable String code, HttpServletRequest request) {
         ShortLink link = resolver.resolve(code);
-        return ResponseEntity.status(302).location(java.net.URI.create(link.destination())).build();
+        ResponseEntity<Void> response = ResponseEntity.status(302).location(java.net.URI.create(link.destination())).build();
+        observe(link, request);
+        return response;
     }
 
     @GetMapping("/r/{alias}")
-    public ResponseEntity<Void> redirectAlias(@PathVariable String alias) {
+    public ResponseEntity<Void> redirectAlias(@PathVariable String alias, HttpServletRequest request) {
         ShortLink link = resolver.resolveAlias(alias);
-        return ResponseEntity.status(302).location(java.net.URI.create(link.destination())).build();
+        ResponseEntity<Void> response = ResponseEntity.status(302).location(java.net.URI.create(link.destination())).build();
+        observe(link, request);
+        return response;
+    }
+
+    private void observe(ShortLink link, HttpServletRequest request) {
+        try {
+            observer.offer(link, request.getRemoteAddr(), request.getHeader("User-Agent"),
+                    request.getHeader("X-ShortLink-Client-IP"));
+        } catch (RuntimeException ignored) {
+            // Analytics is strictly best effort and cannot affect the public redirect.
+        }
     }
 
     @GetMapping("/r/**")

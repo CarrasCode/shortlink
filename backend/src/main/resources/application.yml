@@ -31,6 +31,11 @@ url:
   public-origin: ${SHORTLINK_PUBLIC_ORIGIN:https://shortlink.local}
   cursor-secret: ${SHORTLINK_CURSOR_SECRET:}
 
+analytics:
+  country:
+    enabled: ${ANALYTICS_COUNTRY_ENABLED:false}
+    trusted-caddy-peers: ${ANALYTICS_CADDY_TRUSTED_PEERS:}
+
 identity:
   email:
     mode: ${IDENTITY_EMAIL_MODE:log}

@@ -22,6 +22,7 @@ import com.shortlink.url.domain.ShortLinkStatus;
 import com.shortlink.url.infrastructure.http.CreateLinkRequest;
 import com.shortlink.url.infrastructure.http.ProblemDetailsAdvice;
 import com.shortlink.url.infrastructure.http.UrlController;
+import com.shortlink.analytics.AnalyticsObserver;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -173,5 +174,31 @@ class UrlControllerMockMvcTest {
 
         mvc.perform(get("/Ab12cd34")).andExpect(status().isFound());
         mvc.perform(get("/ab12cd34")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void observesGeneratedAndAlias302WithoutChangingRedirectOnObserverFailure() throws Exception {
+        AnalyticsObserver observer = mock(AnalyticsObserver.class);
+        UUID owner = UUID.randomUUID();
+        ShortLink link = new ShortLink(UUID.randomUUID(), "Ab12cd34", "https://example.com",
+                ShortLinkStatus.ACTIVE, Instant.now(), Instant.now().plusSeconds(60), owner, null, null,
+                "My-Story", "my-story");
+        when(resolver.resolve("Ab12cd34")).thenReturn(link);
+        when(resolver.resolveAlias("My-Story")).thenReturn(link);
+        org.mockito.Mockito.doThrow(new RuntimeException("observer unavailable")).when(observer)
+                .offer(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+        mvc = MockMvcBuilders.standaloneSetup(new UrlController(creator, resolver, () -> Optional.of(owner),
+                        new com.shortlink.url.infrastructure.configuration.UrlProperties(
+                                java.time.Duration.ofDays(30), "https://shortlink.local"), observer))
+                .setControllerAdvice(new ProblemDetailsAdvice()).build();
+
+        mvc.perform(get("/Ab12cd34")).andExpect(status().isFound())
+                .andExpect(header().string("Location", "https://example.com"));
+        mvc.perform(get("/r/My-Story")).andExpect(status().isFound())
+                .andExpect(header().string("Location", "https://example.com"));
+        verify(observer, org.mockito.Mockito.times(2)).offer(org.mockito.ArgumentMatchers.same(link),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any());
     }
 }
