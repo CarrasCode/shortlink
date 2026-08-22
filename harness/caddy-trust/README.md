@@ -71,4 +71,4 @@ docker compose \
 
 ## Non-Claims
 
-This harness is local boundary evidence only. The fixture exists under `src/test/java`; it adds no production endpoint and does not enter the production artifact. Running this script does not automatically execute or support a claim that Maven `*IT` tests passed. It does not test or approve production CloudFront behavior, direct-origin denial, TLS, GeoIP resolution, deployment configuration, public availability, privacy compliance, or legal approval.
+This harness is local boundary evidence only. The fixture exists under `src/test/java`; it adds no production endpoint and does not enter the production artifact. Running this script does not automatically execute or support a claim that Maven `*IT` tests passed. It does not test or approve shared-Caddy deployment, direct-backend denial, TLS, GeoIP resolution, public availability, privacy compliance, or legal approval.

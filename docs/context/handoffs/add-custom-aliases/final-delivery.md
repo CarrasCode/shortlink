@@ -22,7 +22,7 @@ Deliver custom aliases for verified owners without changing anonymous creation o
 - Agent contract: [`AGENTS.md`](../../../../AGENTS.md)
 - Context guide: [`docs/context/README.md`](../../README.md)
 - Product direction: [`Current Evidence`](../../../product/shortlink-product-brief.md#current-evidence) and [`Delivery Sequence`](../../../product/shortlink-product-brief.md#delivery-sequence)
-- Approved topology: [`Single-Origin CloudFront Gateway`](../../../architecture/single-origin-cloudfront-gateway.md)
+- Approved topology: [`VPS-Only Caddy Gateway`](../../../architecture/single-origin-cloudfront-gateway.md)
 - Relevant implementation evidence: `backend/src/main/resources/db/migration/V5__add_custom_aliases.sql`, `backend/src/main/java/com/shortlink/url/application/AliasPolicy.java`, `backend/src/main/java/com/shortlink/url/infrastructure/http/UrlController.java`, `backend/src/test/java/com/shortlink/url/AliasPersistenceIT.java`, `frontend/src/app/features/create-link/`, `frontend/src/app/features/owner-links/`, and `frontend/e2e/owner-management.spec.ts`
 
 ## Acceptance Criteria
@@ -55,7 +55,7 @@ No credential was committed. The E2E cursor secret existed only in the verificat
 - Confirmed: the submitted display form is preserved, but uniqueness and resolution use lowercase canonical identity across aliases and generated codes.
 - Confirmed: PostgreSQL reservations and alias tombstones are immutable; deletion and expiry do not release an identifier.
 - Confirmed: `/r/{alias}` isolates variable-length aliases from exact eight-character root-code routing and `/app/**` Angular routes.
-- Confirmed: the approved CloudFront topology adds an ordered `/r/*` VPS behavior before root-code and static fallback behavior; no infrastructure was deployed.
+- Confirmed: the approved VPS-only topology reserves `/r/**` for aliases behind shared Caddy; no infrastructure was deployed by this change.
 
 ## Risks
 

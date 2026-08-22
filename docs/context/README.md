@@ -87,19 +87,19 @@ Before ending a task context:
 |---|---|---|
 | Project/product direction | Documented | [Product brief](../product/shortlink-product-brief.md) |
 | Backend foundation | Formally verified; archived in Engram | [Current pointer](CURRENT.md) |
-| Build & Maven Wrapper Foundation (Delivery 1) | Integrated into `main` at `bd21de3` | [Build & Maven Wrapper Foundation handoff](handoffs/bootstrap-backend-foundation/build-maven-wrapper-foundation.md) |
-| Runtime & PostgreSQL Foundation (Delivery 2) | Integrated into `main` at `4d0f568` | [Runtime & PostgreSQL Foundation handoff](handoffs/bootstrap-backend-foundation/runtime-postgresql-foundation.md) |
+| Build & Maven Wrapper Foundation (Delivery 1) | Integrated and verified; local lineage is retained in the handoff | [Build & Maven Wrapper Foundation handoff](handoffs/bootstrap-backend-foundation/build-maven-wrapper-foundation.md) |
+| Runtime & PostgreSQL Foundation (Delivery 2) | Integrated and verified; local lineage is retained in the handoff | [Runtime & PostgreSQL Foundation handoff](handoffs/bootstrap-backend-foundation/runtime-postgresql-foundation.md) |
 | Failure Hardening & Final Verification (Delivery 3) | Completed; PASS WITH WARNINGS | [Failure Hardening & Final Verification handoff](handoffs/bootstrap-backend-foundation/failure-hardening-final-verification.md) |
 | URL creation and public redirect | Completed; PASS WITH WARNINGS; archived in Engram | [Current pointer](CURRENT.md) |
 | Backend CI | Implemented for backend and root Compose verification | [Current pointer](CURRENT.md) |
 | Angular foundation | Implemented under `frontend/` | [Current pointer](CURRENT.md) |
 | Frontend CI | Implemented for Angular tests and production builds | [Current pointer](CURRENT.md) |
-| Angular create-link journey | Completed; PASS WITH WARNINGS; archived in Engram and committed through `7409570` | [Current pointer](CURRENT.md) |
-| Full-stack browser E2E | Repository-owned Playwright journey implemented and CI-backed in `b817e7d` | [Current pointer](CURRENT.md) |
+| Angular create-link journey | Completed; PASS WITH WARNINGS; archived in Engram | [Current pointer](CURRENT.md) |
+| Full-stack browser E2E | Repository-owned Playwright journey implemented and CI-backed | [Current pointer](CURRENT.md) |
 | Frontend verification scope | Focused tests, frontend CI, and full-stack E2E are accepted; coverage measurement is intentionally not planned | [Current evidence](../product/shortlink-product-brief.md#current-evidence) |
-| Single-origin production gateway | Application-compatible design and local Spring trusted-peer primitive delivered; CloudFront/S3/VPS/Caddy deployment remains unimplemented | [Single-origin CloudFront gateway](../architecture/single-origin-cloudfront-gateway.md) |
-| Owner link management | Completed; PASS WITH WARNINGS; archived in Engram at #4274 and committed through `6b97f21` | [Completed delivery handoff](handoffs/add-owner-link-management/final-delivery.md) |
-| Custom aliases | Completed and verified locally in commits `d0b1b5d`, `8d2c69b`, and `4284da5`; no receipt approval or remote publication claimed | [Completed delivery handoff](handoffs/add-custom-aliases/final-delivery.md) |
+| VPS-only production gateway | PR1 runtime contracts delivered locally; PR2 shared-Caddy ingress/recovery and all external actions remain pending | [VPS-only Caddy gateway](../architecture/single-origin-cloudfront-gateway.md) |
+| Owner link management | Completed; PASS WITH WARNINGS; local lineage retained in its handoff | [Completed delivery handoff](handoffs/add-owner-link-management/final-delivery.md) |
+| Custom aliases | Completed and verified locally; no receipt approval or remote publication claimed | [Completed delivery handoff](handoffs/add-custom-aliases/final-delivery.md) |
 | Link analytics | Application behavior and local Spring trusted-peer boundary completed; country remains disabled and privacy/operations gates are not approved | [Analytics release-gates handoff](handoffs/add-link-analytics/privacy-operations-release-gates.md) |
-| Next bounded sequence | Assign production ingress ownership; deploy CloudFront/Caddy origin controls, maintained ranges, TLS, firewall/direct-origin denial; then close remaining privacy/operations gates | [Current pointer](CURRENT.md) |
+| Next bounded sequence | Deliver PR2 shared-Caddy ingress/recovery integration, then PR3 final public documentation/evidence; external publication and deployment remain separately authorized | [Current pointer](CURRENT.md) |
 | Redis, Kafka, Mailpit, and OpenAPI | Add only with consuming behavior; not implemented | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |

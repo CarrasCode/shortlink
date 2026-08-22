@@ -7,7 +7,7 @@ Synchronize canonical repository documentation with delivered analytics and loca
 ## Scope
 
 - In scope: privacy behavior, owner visibility, retention/freshness, local Spring/Caddy trust evidence, release gates, operational ownership gaps, and routing after analytics.
-- Non-scope: production code changes, migrations, OpenSpec artifacts, legal approval, production CloudFront/Caddy implementation, deployment, commits, staging, and remote publication.
+- Non-scope: production code changes, migrations, OpenSpec artifacts, legal approval, production shared-Caddy integration, deployment, commits, staging, and remote publication.
 - Rollback boundary: remove the local harness/fixture work unit and revert this handoff plus the documentation synchronization in `CURRENT.md`, `docs/context/README.md`, `docs/product/shortlink-product-brief.md`, and `docs/architecture/single-origin-cloudfront-gateway.md`; committed application behavior remains independently revertible.
 
 ## Dependencies
@@ -18,7 +18,7 @@ Synchronize canonical repository documentation with delivered analytics and loca
 ## Canonical References
 
 - Product direction: [`shortlink-product-brief.md`](../../../product/shortlink-product-brief.md#current-evidence)
-- Gateway design: [`single-origin-cloudfront-gateway.md`](../../../architecture/single-origin-cloudfront-gateway.md#analytics-release-gates)
+- Gateway design: [`VPS-only Caddy gateway`](../../../architecture/single-origin-cloudfront-gateway.md#analytics-release-gates)
 - Current pointer: [`CURRENT.md`](../../CURRENT.md)
 - SDD evidence: Engram topics `sdd/add-link-analytics/{spec,design,tasks,apply-progress}`
 - Implemented behavior: backend analytics package, redirect controllers, owner analytics endpoint, and Angular owner-links analytics surface.
@@ -39,8 +39,8 @@ Synchronize canonical repository documentation with delivered analytics and loca
 - [ ] EU/EEA transparency and legal/privacy validation cover the metric, visibility, retention, transient inputs, labels, and prohibited identifiers. No legal approval is claimed.
 - [ ] GeoIP provider, license, update cadence, freshness alert, and operational owner are assigned.
 - [x] The local Spring trusted-peer primitive and isolated Caddy-to-Spring boundary evidence are delivered.
-- [ ] An assigned production ingress owner deploys CloudFront/Caddy origin controls, maintained ranges, TLS, firewall controls, and direct-origin denial.
-- [ ] Deployment-level evidence passes for direct-origin access, spoofed headers, stale ranges, and malformed/multi-hop proxy chains.
+- [ ] PR2 integrates shared Caddy over the dedicated Docker network with TLS, firewall controls, direct-backend denial, recovery controls, and deployment-level evidence.
+- [ ] Deployment-level evidence passes for direct-backend access, spoofed headers, stale trust configuration, and malformed/multi-hop proxy chains.
 - [ ] Retention purge, purge lag, data freshness, queue/write loss, unknown-country rates, and recovery are monitored without raw metadata.
 - [ ] Country enablement remains disabled until all applicable gates pass.
 
@@ -61,13 +61,13 @@ Synchronize canonical repository documentation with delivered analytics and loca
 - Legal approval, country enablement, external infrastructure delivery, public deployment, remote publication, and lossless analytics are explicitly not claimed.
 - Caddy may select a valid token from malformed `X-Forwarded-For` or fall back to the immediate peer. Spring validates the resulting single literal; HTTP `400` for malformed chains is not claimed.
 - The earlier pure Caddy stage passed 7/7. Final integrated evidence is the 8/8 Caddy-to-Spring result.
-- No production CloudFront/Caddy deployment, maintained AWS ranges, TLS, firewall/origin denial, GeoIP, country enablement, legal approval, public deployment, push, remote, or production readiness is claimed.
+- No production shared-Caddy integration, dedicated-network evidence, TLS, firewall/direct-backend denial, GeoIP, country enablement, legal approval, public deployment, push, remote, or production readiness is claimed.
 
 ## Progress
 
 - Completed: analytics documentation/release gates, Spring trusted-peer primitive, and isolated local Caddy-to-Spring evidence.
-- Remaining: assigned production ingress ownership, deployed origin controls and evidence, then legal/privacy, GeoIP, retention, freshness, and operations gates.
+- Remaining: PR2 shared-Caddy ingress/recovery controls and evidence, then legal/privacy, GeoIP, retention, freshness, and operations gates.
 
 ## Next Action
 
-Assign production ingress ownership and implement deployed CloudFront/Caddy origin controls, maintained ranges, TLS, firewall and direct-origin denial; then complete the remaining privacy and operations gates.
+Deliver PR2 shared-Caddy ingress, dedicated-network routing, recovery controls, and boundary evidence; then complete the remaining privacy and operations gates.

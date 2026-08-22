@@ -33,10 +33,10 @@
 ## Recovered Final-Hardening Evidence
 | Evidence | Exact command / result |
 |---|---|
-| Java runtime | `JAVA_HOME=/home/antonio/.jdks/shortlink-21`; Java `21.0.12`. |
-| Testcontainers harness | `JAVA_HOME=/home/antonio/.jdks/shortlink-21 ./scripts/red-testcontainers-no-skip.sh` → exit `0` in `16s`; positive baseline passed; impossible PostgreSQL digest produced Docker `404`; fresh forced-failure Surefire report: tests `1`, errors `1`, skipped `0`, failures `0`; causal and arbitrary-failure guards passed. |
-| Compose harness | `JAVA_HOME=/home/antonio/.jdks/shortlink-21 ./scripts/red-compose-healthcheck.sh` → exit `0` in `23.030s`; exact source, normalized rendered, and actual-container healthchecks passed; positive build/PostgreSQL/readiness baseline passed; `empty-config`, `invalid-config`, `unavailable-postgres`, and `migration-failure` each exited non-zero with causal evidence, no readiness, and before deadline; cleanup passed. |
-| Final verification | `JAVA_HOME=/home/antonio/.jdks/shortlink-21 ./mvnw verify` → exit `0`; tests `3`, failures `0`, errors `0`, skipped `0`; `BUILD SUCCESS`; finished `2026-08-17T23:15:41+02:00`. |
+| Java runtime | `JAVA_HOME=<java-21-home>`; Java `21.0.12`. |
+| Testcontainers harness | `JAVA_HOME=<java-21-home> ./scripts/red-testcontainers-no-skip.sh` → exit `0` in `16s`; positive baseline passed; impossible PostgreSQL digest produced Docker `404`; fresh forced-failure Surefire report: tests `1`, errors `1`, skipped `0`, failures `0`; causal and arbitrary-failure guards passed. |
+| Compose harness | `JAVA_HOME=<java-21-home> ./scripts/red-compose-healthcheck.sh` → exit `0` in `23.030s`; exact source, normalized rendered, and actual-container healthchecks passed; positive build/PostgreSQL/readiness baseline passed; `empty-config`, `invalid-config`, `unavailable-postgres`, and `migration-failure` each exited non-zero with causal evidence, no readiness, and before deadline; cleanup passed. |
+| Final verification | `JAVA_HOME=<java-21-home> ./mvnw verify` → exit `0`; tests `3`, failures `0`, errors `0`, skipped `0`; `BUILD SUCCESS`; finished `2026-08-17T23:15:41+02:00`. |
 | Scope and hygiene | `git diff --check` passed; intended-scope, obvious-secret, and cleanup checks passed. Five intended paths contain `363` authored changed lines (`+347/-16`), excluding unrelated untracked `.codegraph/.gitignore` (`+5`). No product/frontend modules or secrets were added. |
 
 ## Scope Boundary
