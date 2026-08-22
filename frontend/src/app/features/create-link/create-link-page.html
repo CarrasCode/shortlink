@@ -1,0 +1,72 @@
+<section class="create-link" aria-labelledby="create-link-title">
+  <div class="intro">
+    <p class="eyebrow">Make the long link lighter</p>
+    <h2 id="create-link-title">Share a link<br /><em>without the clutter.</em></h2>
+    <p class="lede">
+      Paste a destination and get a short, ready-to-copy address. The original link stays safely on
+      the other side.
+    </p>
+  </div>
+
+  <form class="link-form" (submit)="$event.preventDefault(); submit()" aria-describedby="form-help">
+    <label for="destination">Destination URL</label>
+    <div class="input-row">
+      <input
+        id="destination"
+        name="destination"
+        type="url"
+        [formControl]="destination"
+        (keydown.enter)="$event.preventDefault(); submit()"
+        autocomplete="url"
+        placeholder="https://example.com/your-story"
+      />
+      <button type="submit" [disabled]="state().phase === 'pending'">
+        {{ state().phase === 'pending' ? 'Creating…' : 'Create link' }}
+      </button>
+    </div>
+    @if (session.state() === 'active') {
+      <div class="alias-field">
+        <label for="alias">Custom alias <span>(optional)</span></label>
+        <input
+          id="alias"
+          name="alias"
+          type="text"
+          [formControl]="alias"
+          autocomplete="off"
+          minlength="3"
+          maxlength="32"
+          pattern="[A-Za-z0-9](?:[A-Za-z0-9-]{1,30}[A-Za-z0-9])?"
+          aria-describedby="alias-help"
+        />
+        <p id="alias-help" class="help">3–32 letters, numbers, or hyphens; no spaces.</p>
+      </div>
+    }
+    <p id="form-help" class="help">Your destination is validated by ShortLink’s backend.</p>
+  </form>
+
+  @if (state(); as current) {
+    @if (current.phase === 'pending') {
+      <p class="feedback" role="status" aria-live="polite">Creating your short link…</p>
+    }
+    @if (current.phase === 'error') {
+      <p #error class="feedback error" tabindex="-1" role="alert" aria-live="assertive">
+        {{ current.message }}
+      </p>
+    }
+    @if (current.phase === 'success') {
+      <div #result class="result" tabindex="-1" aria-live="polite">
+        <p class="eyebrow">Your short link</p>
+        <a class="url" [href]="current.url">{{ current.url }}</a>
+        <button class="copy" type="button" (click)="copy()">Copy link</button>
+        @if (current.copy === 'success') {
+          <p class="feedback" role="status" aria-live="polite">Copied to your clipboard.</p>
+        }
+        @if (current.copy === 'failure') {
+          <p class="feedback error" role="status" aria-live="polite">
+            Copy was unavailable. Select the URL above to copy it manually.
+          </p>
+        }
+      </div>
+    }
+  }
+</section>

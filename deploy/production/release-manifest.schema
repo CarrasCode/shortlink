@@ -1,0 +1,8 @@
+schema: release-manifest/v1
+source: public-github/shortlink
+revision: required-full-sha
+images: required-digests
+build-tool: required-version
+known-good: required-retained-image
+activation: validation-before-switch
+failure: retain-current-release

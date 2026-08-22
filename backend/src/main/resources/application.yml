@@ -1,0 +1,54 @@
+spring:
+  application:
+    name: shortlink
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/shortlink}
+    username: ${DB_USERNAME:shortlink}
+    password: ${DB_PASSWORD:shortlink}
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+      group:
+        readiness:
+          include: readinessState,db
+
+server:
+  port: ${SERVER_PORT:8080}
+
+url:
+  lifetime: ${URL_LIFETIME:30d}
+  public-origin: ${SHORTLINK_PUBLIC_ORIGIN:https://shortlink.local}
+  cursor-secret: ${SHORTLINK_CURSOR_SECRET:}
+
+analytics:
+  country:
+    enabled: ${ANALYTICS_COUNTRY_ENABLED:false}
+    trusted-caddy-peers: ${ANALYTICS_CADDY_TRUSTED_PEERS:}
+
+identity:
+  email:
+    mode: ${IDENTITY_EMAIL_MODE:log}
+    from: ${IDENTITY_EMAIL_FROM:no-reply@shortlink.local}
+  abuse:
+    max-attempts: ${IDENTITY_ABUSE_MAX_ATTEMPTS:5}
+    window: ${IDENTITY_ABUSE_WINDOW:1m}
+  jwt:
+    issuer: ${IDENTITY_JWT_ISSUER:https://shortlink.local}
+    audience: ${IDENTITY_JWT_AUDIENCE:shortlink-api}
+    access-ttl: ${IDENTITY_JWT_ACCESS_TTL:15m}
+    refresh-ttl: ${IDENTITY_JWT_REFRESH_TTL:7d}
+    secure-cookies: ${IDENTITY_JWT_SECURE_COOKIES:true}
+    key-id: ${IDENTITY_JWT_KEY_ID:shortlink-test}
+    private-key: "${IDENTITY_JWT_PRIVATE_KEY:}"
+    public-key: "${IDENTITY_JWT_PUBLIC_KEY:}"

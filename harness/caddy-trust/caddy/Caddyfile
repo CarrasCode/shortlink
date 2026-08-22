@@ -1,0 +1,15 @@
+{
+	admin off
+	persist_config off
+	servers {
+		trusted_proxies static 10.254.254.10/32 10.254.254.11/32
+		trusted_proxies_strict
+		client_ip_headers X-Forwarded-For
+	}
+}
+
+:8080 {
+	reverse_proxy spring:8080 {
+		header_up X-ShortLink-Client-IP {client_ip}
+	}
+}

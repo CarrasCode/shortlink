@@ -1,0 +1,30 @@
+import { Routes } from '@angular/router';
+import { CreateLinkPage } from './features/create-link/create-link-page';
+import { authenticatedGuard, forcedAnonymousGuard } from './features/auth/auth.guard';
+import { OwnerLinksPage } from './features/owner-links/owner-links-page';
+import { CheckEmailPage } from './features/auth/check-email-page';
+import { LoginPage } from './features/auth/login-page';
+import { LogoutSessionPage } from './features/auth/logout-session-page';
+import { RecoverPage } from './features/auth/recover-page';
+import { RegisterPage } from './features/auth/register-page';
+import { ResendVerificationPage } from './features/auth/resend-verification-page';
+import { ResetPage } from './features/auth/reset-page';
+import { VerifyPage } from './features/auth/verify-page';
+import { UnknownApplicationPage } from './features/auth/unknown-application-page';
+
+export const routes: Routes = [
+  { path: '', component: CreateLinkPage },
+  { path: 'dashboard', component: OwnerLinksPage, canMatch: [authenticatedGuard] },
+  { path: 'app', children: [
+    { path: '', pathMatch: 'full', redirectTo: 'login' },
+    { path: 'register', component: RegisterPage },
+    { path: 'login', component: LoginPage },
+    { path: 'logout', component: LogoutSessionPage },
+    { path: 'check-email', component: CheckEmailPage },
+    { path: 'verify', component: VerifyPage },
+    { path: 'resend-verification', component: ResendVerificationPage },
+    { path: 'recover', component: RecoverPage },
+    { path: 'reset', component: ResetPage },
+    { path: '**', component: UnknownApplicationPage, canMatch: [forcedAnonymousGuard] },
+  ] },
+];

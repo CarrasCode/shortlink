@@ -1,0 +1,31 @@
+url:
+  lifetime: PT720H
+  cursor-secret: explicit-test-secret
+  public-origin: https://shortlink.local
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+      group:
+        readiness:
+          include: readinessState,db
+identity:
+  email:
+    mode: log
+    from: no-reply@shortlink.local
+  abuse:
+    max-attempts: 5
+    window: 1m
+  jwt:
+    issuer: https://shortlink.local
+    audience: shortlink-api
+    access-ttl: 15m
+    refresh-ttl: 7d
+    secure-cookies: true
+    key-id: shortlink-test

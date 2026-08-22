@@ -1,0 +1,8 @@
+package com.shortlink.identity.domain;
+
+import java.time.Instant;
+import java.util.UUID;
+
+public record User(UUID id, String email, String passwordHash, Instant verifiedAt, long authEpoch) {
+    public boolean verified() { return verifiedAt != null; }
+}

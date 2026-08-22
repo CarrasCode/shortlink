@@ -1,0 +1,8 @@
+schema: backup-restore-gate/v1
+destination: required-encrypted-off-server
+encryption: required
+retention: required-daily-and-monthly
+integrity: required
+restore: required-before-activation
+migrations: forward-only-compatible
+rollback: application-only-no-database-rollback

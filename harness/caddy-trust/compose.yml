@@ -1,0 +1,67 @@
+services:
+  proxy:
+    image: caddy:2.11.4-alpine@sha256:5f5c8640aae01df9654968d946d8f1a56c497f1dd5c5cda4cf95ab7c14d58648
+    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      spring:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:8080/boundary"]
+      interval: 1s
+      timeout: 2s
+      retries: 20
+      start_period: 2s
+    networks:
+      edge:
+        ipv4_address: 10.254.254.2
+      backend:
+        ipv4_address: 10.254.253.2
+
+  spring:
+    image: eclipse-temurin:21.0.8_9-jre-alpine-3.22@sha256:990397e0495ac088ab6ee3d949a2e97b715a134d8b96c561c5d130b3786a489d
+    command: ["java", "-cp", "/app/classes:/app/test-classes:/app/dependencies/*", "com.shortlink.gateway.CaddySpringBoundaryFixture"]
+    volumes:
+      - ../../backend/target/classes:/app/classes:ro
+      - ../../backend/target/test-classes:/app/test-classes:ro
+      - ${RUNTIME_DEPENDENCIES_DIR:?set RUNTIME_DEPENDENCIES_DIR}:/app/dependencies:ro
+    networks:
+      backend:
+        ipv4_address: 10.254.253.3
+
+  trusted:
+    image: curlimages/curl:8.21.0@sha256:7c12af72ceb38b7432ab85e1a265cff6ae58e06f95539d539b654f2cfa64bb13
+    entrypoint: ["sleep"]
+    command: ["2147483647"]
+    networks:
+      edge:
+        ipv4_address: 10.254.254.10
+
+  untrusted:
+    image: curlimages/curl:8.21.0@sha256:7c12af72ceb38b7432ab85e1a265cff6ae58e06f95539d539b654f2cfa64bb13
+    entrypoint: ["sleep"]
+    command: ["2147483647"]
+    networks:
+      edge:
+        ipv4_address: 10.254.254.12
+
+  direct-caller:
+    image: curlimages/curl:8.21.0@sha256:7c12af72ceb38b7432ab85e1a265cff6ae58e06f95539d539b654f2cfa64bb13
+    entrypoint: ["sleep"]
+    command: ["2147483647"]
+    networks:
+      backend:
+        ipv4_address: 10.254.253.4
+
+networks:
+  edge:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.254.254.0/28
+  backend:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.254.253.0/29

@@ -1,0 +1,45 @@
+schema: spec-driven
+
+context: |
+  Project: ShortLink, a URL shortener with a verified backend foundation, completed URL creation/public redirect, and a completed Angular anonymous create-link journey.
+  Implemented foundation and verticals: Java 21, Spring Boot 3.5.9, Maven Wrapper 3.9.11, Spring Web, Data JPA, Validation, PostgreSQL 16 through Docker Compose, Flyway, database-backed Actuator readiness, JUnit 5/Mockito/Testcontainers/ArchUnit verification, and the Angular root create-link journey with Vitest tests for its behavior.
+  Future technology, only when consumed by bounded behavior: Spring Security, JWT, Redis, Kafka, Mailpit, and OpenAPI; additional Angular journeys require explicit product scope.
+  Architecture: modular monolith organized by feature with domain/application/infrastructure boundaries.
+  Current state: backend foundation, URL creation/public redirect, and Angular create-link journey are verified and archived in Engram. Backend and frontend CI are implemented. Durable full-stack E2E, frontend coverage tooling, deployment topology, and the next product vertical remain explicit gaps.
+  Repository layout: backend build, source, tests, and verification scripts live under backend/; root Compose remains shared orchestration; frontend/ contains the Angular application, create-link feature, and frontend verification tooling.
+  Backend commands require Java 21 through JAVA_HOME and PATH; Java 17 is not suitable.
+
+strict_tdd: false
+
+testing:
+  status: available
+  commands:
+    test: "(cd backend && ./mvnw test)"
+    verify: "(cd backend && ./mvnw verify)"
+  unit: JUnit 5 and Mockito feature-level tests are implemented
+  integration: PostgreSQL Testcontainers foundation, URL persistence, and bounded database-loss verification are implemented
+  e2e: Angular create-link journey independently browser-verified; no durable runner configured
+  coverage: not configured
+  quality_tools: ArchUnit feature-boundary checks are implemented with limited breadth
+
+rules:
+  proposal:
+    - Define intent, scope boundaries, and rollback considerations for risky changes.
+  specs:
+    - Use Given/When/Then scenarios and RFC 2119 keywords (MUST, SHALL, SHOULD, MAY).
+  design:
+    - Document architecture decisions with rationale and include sequence diagrams for complex flows.
+  tasks:
+    - Group tasks by phase, use hierarchical numbering, and keep tasks completable in one session.
+  apply:
+    guidelines:
+      - Preserve feature boundaries and domain/application/infrastructure separation.
+      - Record the exact JDK, command, result, and evidence revision for verification claims.
+    tdd: false
+    test_command: "(cd backend && ./mvnw test)"
+  verify:
+    test_command: "(cd backend && ./mvnw test)"
+    build_command: "(cd backend && ./mvnw verify)"
+    coverage_threshold: 0
+  archive:
+    - Warn before merging destructive specification deltas.

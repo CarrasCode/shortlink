@@ -1,0 +1,7 @@
+:host { display: block; max-width: 34rem; margin: 4rem auto; }
+section { display: grid; gap: 1rem; padding: 2rem; border: 2px solid #17211b; background: #fffdf5; box-shadow: .6rem .6rem #d4532f; }
+h1 { margin: 0; font-size: clamp(2.3rem, 8vw, 4rem); line-height: .95; }
+label { display: grid; gap: .35rem; font-weight: 700; }
+input { box-sizing: border-box; width: 100%; padding: .8rem; border: 2px solid #17211b; background: #f4f1e8; font: inherit; }
+button { padding: .8rem 1rem; border: 2px solid #17211b; color: #fffdf5; background: #17211b; font: inherit; font-weight: 700; }
+a { color: #a83d25; font-weight: 700; }

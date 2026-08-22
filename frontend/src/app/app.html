@@ -1,0 +1,21 @@
+<header class="app-header">
+  <h1>{{ title }}</h1>
+  @if (session.state() === 'active') {
+    <nav aria-label="Session">
+      <span role="status">Session active</span>
+      <a routerLink="/app/logout">Sign out</a>
+    </nav>
+  } @else {
+    <nav aria-label="Authentication">
+      <a routerLink="/app/login">Sign in</a>
+      <a routerLink="/app/register">Create account</a>
+    </nav>
+  }
+  @if (session.securityNotice()) {
+    <p role="alert">For your security, your session could not be restored. Please sign in again.</p>
+  }
+</header>
+
+<main aria-label="Application content">
+  <router-outlet />
+</main>

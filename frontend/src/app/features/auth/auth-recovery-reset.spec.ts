@@ -1,0 +1,85 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { Router, RouterOutlet, provideRouter } from '@angular/router';
+
+import { routes } from '../../app.routes';
+import { RecoverPage } from './recover-page';
+import { ResetPage } from './reset-page';
+
+@Component({ imports: [RouterOutlet], template: '<router-outlet />' }) class RecoveryHost {}
+
+describe('recovery and reset journeys', () => {
+  let fixture: ComponentFixture<RecoveryHost>;
+  let http: HttpTestingController;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({ imports: [RecoveryHost], providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter(routes)] }).compileComponents();
+    fixture = TestBed.createComponent(RecoveryHost); http = TestBed.inject(HttpTestingController); fixture.detectChanges();
+  });
+  afterEach(() => http.verify());
+
+  const navigate = async (path: string) => { await TestBed.inject(Router).navigateByUrl(path); fixture.detectChanges(); };
+  const input = (id: string, value: string) => { const element = fixture.nativeElement.querySelector(`#${id}`) as HTMLInputElement; element.value = value; element.dispatchEvent(new Event('input', { bubbles: true })); element.dispatchEvent(new Event('change', { bubbles: true })); return element; };
+
+  it('routes recovery and reset through RouterOutlet without consuming query tokens and fails closed', async () => {
+    await navigate('/app/recover'); expect(fixture.debugElement.query(By.directive(RecoverPage))).not.toBeNull();
+    await navigate('/app/reset?token=secret'); expect(fixture.debugElement.query(By.directive(ResetPage))).not.toBeNull(); expect((fixture.debugElement.query(By.directive(ResetPage)).componentInstance as any).token.value).toBe('');
+    await navigate('/app/not-a-route'); expect(TestBed.inject(Router).url).toBe('/app/login');
+    expect(JSON.stringify(routes)).not.toContain('queryParams');
+  });
+
+  it('keeps recovery feedback neutral and reaches check email for success, Problem Details, network, and unknown failures', async () => {
+    for (const error of [
+      { error: { code: 'ACCOUNT_EXISTS', detail: 'leak' }, status: 400, statusText: 'Bad Request' },
+      { error: new ProgressEvent('error'), status: 0, statusText: 'Unknown Error' },
+      { error: { code: 'UNEXPECTED', traceId: 'secret' }, status: 500, statusText: 'Server Error' },
+      { error: null, status: 202, statusText: 'Accepted' },
+    ]) {
+      await navigate('/app/recover'); input('recover-email', 'person@example.com');
+      (fixture.nativeElement.querySelector('form') as HTMLFormElement).requestSubmit();
+      const request = http.expectOne('/api/v1/auth/recover');
+      if (error.status === 202) request.flush(null, error); else request.flush(error.error, error);
+      await fixture.whenStable(); fixture.detectChanges();
+      expect(TestBed.inject(Router).url).toBe('/app/check-email');
+      expect(fixture.nativeElement.textContent).toContain('same whether or not an account exists');
+      expect(fixture.nativeElement.textContent).not.toMatch(/leak|secret|trace|backend|ACCOUNT_EXISTS|UNEXPECTED/i);
+    }
+  });
+
+  it('validates reset fields, supports pasted tokens and show/hide controls, and guards duplicate submission', async () => {
+    await navigate('/app/reset');
+    input('reset-token', 'pasted-recovery-token'); input('reset-password', 'long-enough-password'); input('reset-confirm', 'different-password');
+    (fixture.nativeElement.querySelector('form') as HTMLFormElement).requestSubmit(); fixture.detectChanges();
+    expect(http.match('/api/v1/auth/reset')).toHaveLength(0); expect(fixture.nativeElement.textContent).toContain('at least 12 characters');
+    const page = fixture.debugElement.query(By.directive(ResetPage)).componentInstance as any;
+    page.token.setValue('pasted-recovery-token'); page.password.setValue('long-enough-password'); page.confirm.setValue('long-enough-password'); fixture.detectChanges();
+    const password = fixture.nativeElement.querySelector('#reset-password') as HTMLInputElement;
+    (fixture.nativeElement.querySelectorAll('button[type="button"]')[0] as HTMLButtonElement).click(); fixture.detectChanges();
+    expect(password.type).toBe('text'); expect(password.nextElementSibling?.getAttribute('aria-pressed')).toBe('true');
+    const confirmation = fixture.nativeElement.querySelector('#reset-confirm') as HTMLInputElement;
+    const confirmationToggle = fixture.nativeElement.querySelectorAll('button[type="button"]')[1] as HTMLButtonElement;
+    confirmationToggle.click(); fixture.detectChanges();
+    expect({ type: confirmation.type, pressed: confirmationToggle.getAttribute('aria-pressed'), controls: confirmationToggle.getAttribute('aria-controls') }).toEqual({ type: 'text', pressed: 'true', controls: 'reset-confirm' });
+    (fixture.nativeElement.querySelector('form') as HTMLFormElement).requestSubmit(); fixture.detectChanges();
+    expect((fixture.nativeElement.querySelector('button[type="submit"]') as HTMLButtonElement).disabled).toBe(true);
+    (fixture.nativeElement.querySelector('form') as HTMLFormElement).requestSubmit(); const requests = http.match('/api/v1/auth/reset'); expect(requests).toHaveLength(1);
+    const request = requests[0]; expect(request.request.body).toEqual({ token: 'pasted-recovery-token', password: 'long-enough-password' });
+    request.flush(null, { status: 204, statusText: 'No Content' }); await fixture.whenStable(); expect(TestBed.inject(Router).url).toBe('/app/login');
+  });
+
+  it('keeps form semantics addressable and focuses invalid and API feedback', async () => {
+    await navigate('/app/recover'); const recover = fixture.nativeElement as HTMLElement;
+    expect(recover.querySelector('label[for="recover-email"]')).not.toBeNull(); expect(recover.querySelector('#recover-email')?.getAttribute('aria-describedby')).toContain('recover-email-error');
+    (recover.querySelector('form') as HTMLFormElement).requestSubmit(); fixture.detectChanges(); expect(document.activeElement?.id).toBe('recover-email');
+    await navigate('/app/reset'); const reset = fixture.nativeElement as HTMLElement;
+    for (const inputElement of Array.from(reset.querySelectorAll('input'))) { expect(reset.querySelector(`label[for="${inputElement.id}"]`)).not.toBeNull(); for (const id of (inputElement.getAttribute('aria-describedby') ?? '').split(/\s+/)) if (id) expect(reset.querySelector(`#${id}`)).not.toBeNull(); }
+    (reset.querySelector('form') as HTMLFormElement).requestSubmit(); fixture.detectChanges();
+    expect(document.activeElement?.id).toBe('reset-token');
+    input('reset-token', 'pasted'); input('reset-password', 'long-enough-password'); input('reset-confirm', 'long-enough-password');
+    (reset.querySelector('form') as HTMLFormElement).requestSubmit(); http.expectOne('/api/v1/auth/reset').flush({ detail: 'secret', traceId: 'trace' }, { status: 400, statusText: 'Bad Request' }); fixture.detectChanges();
+    expect(reset.querySelector('[role="alert"]')?.textContent).not.toMatch(/secret|trace/i); expect(document.activeElement?.id).toBe('reset-error');
+  });
+});

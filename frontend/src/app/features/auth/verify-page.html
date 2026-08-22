@@ -1,0 +1,12 @@
+<section>
+  <h1 id="verify-heading" tabindex="-1">Verify your account</h1>
+  <p>Paste the token from your email. Tokens are never read from the address bar.</p>
+  <form [formGroup]="form" (ngSubmit)="submit()" (keydown.enter)="submit()">
+    <label for="verification-token">Verification token</label>
+    <input id="verification-token" name="token" formControlName="token" type="text" autocomplete="off" aria-describedby="verification-token-hint verification-token-error" [attr.aria-invalid]="invalid(token)" />
+    <small id="verification-token-hint">Paste the token without spaces.</small><span id="verification-token-error"></span>
+    <button type="submit" [disabled]="state() === 'pending'">{{ state() === 'pending' ? 'Verifying…' : 'Verify account' }}</button>
+  </form>
+  <p id="verify-error" role="alert" aria-live="assertive" tabindex="-1">@if (state() === 'error') { {{ errorMessage }} }</p><p aria-live="polite"></p>
+  <a routerLink="/app/resend-verification">Need a new token?</a>
+</section>

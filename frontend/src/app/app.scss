@@ -1,0 +1,40 @@
+:host {
+  display: block;
+  min-height: 100dvh;
+  color: #17211b;
+  background: #f4f1e8;
+}
+
+.app-header,
+main {
+  width: min(100% - 2rem, 72rem);
+  margin-inline: auto;
+}
+
+.app-header {
+  padding-block: clamp(2rem, 8vw, 5rem) 1.5rem;
+  border-bottom: 0.25rem solid #d4532f;
+}
+
+nav {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+
+nav a {
+  color: inherit;
+  font-weight: 700;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(2.5rem, 10vw, 6rem);
+  line-height: 0.9;
+  letter-spacing: -0.06em;
+}
+
+main {
+  padding-block: 2rem;
+}
