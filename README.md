@@ -45,7 +45,9 @@ See [`frontend/README.md`](frontend/README.md) for local UI and full-stack brows
 
 Runtime contracts are delivered and locally verified: independent SDD verification passed with warnings and no critical findings, backend tests passed 69/69, frontend tests passed 74/74, and both Docker images built successfully. Receipt-driven review was clone-locally `disabled/unmanaged`; ordinary repository policy applied.
 
-This is not a public production service. Shared-Caddy ingress and recovery integration, final documentation/evidence, clean-history GitHub publication, DNS/TLS, secrets, backups/restores, VPS deployment, and monitoring remain incomplete. The public repository must start from a new sanitized history; private local history must not be mirror-pushed.
+GitHub publication is complete at <https://github.com/CarrasCode/shortlink>, rooted at `bc7a79a7e979dc4ea91e929e0ca5f53b7d657e89`. Public `main` is the canonical development line; prior private history is archive-only and must not receive new commits or be mirror-pushed.
+
+This is not a public production service. Shared-Caddy ingress and recovery integration, final deployment documentation/evidence, DNS/TLS, secrets, backups/restores, VPS deployment, monitoring, and high availability remain incomplete.
 
 ## Security And Privacy
 
@@ -54,5 +56,5 @@ Commit no credentials, private endpoints, raw analytics metadata, or machine-spe
 ## Next Slices
 
 1. Integrate shared Caddy ingress, dedicated-network routing, and recovery controls.
-2. Complete final public documentation and evidence without claiming unfinished external actions.
-3. Perform separately authorized publication, infrastructure, deployment, restore, and operational work.
+2. Complete final deployment documentation and evidence without claiming unfinished external actions.
+3. Perform separately authorized infrastructure, deployment, restore, and operational work.

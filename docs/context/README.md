@@ -97,9 +97,9 @@ Before ending a task context:
 | Angular create-link journey | Completed; PASS WITH WARNINGS; archived in Engram | [Current pointer](CURRENT.md) |
 | Full-stack browser E2E | Repository-owned Playwright journey implemented and CI-backed | [Current pointer](CURRENT.md) |
 | Frontend verification scope | Focused tests, frontend CI, and full-stack E2E are accepted; coverage measurement is intentionally not planned | [Current evidence](../product/shortlink-product-brief.md#current-evidence) |
-| VPS-only production gateway | PR1 runtime contracts delivered locally; PR2 shared-Caddy ingress/recovery and all external actions remain pending | [VPS-only Caddy gateway](../architecture/single-origin-cloudfront-gateway.md) |
+| VPS-only production gateway | PR1 runtime contracts delivered locally; PR2 shared-Caddy ingress/recovery and external deployment actions remain pending | [VPS-only Caddy gateway](../architecture/single-origin-cloudfront-gateway.md) |
 | Owner link management | Completed; PASS WITH WARNINGS; local lineage retained in its handoff | [Completed delivery handoff](handoffs/add-owner-link-management/final-delivery.md) |
-| Custom aliases | Completed and verified locally; no receipt approval or remote publication claimed | [Completed delivery handoff](handoffs/add-custom-aliases/final-delivery.md) |
+| Custom aliases | Completed and verified locally; repository publication occurred later and is outside that historical handoff | [Completed delivery handoff](handoffs/add-custom-aliases/final-delivery.md) |
 | Link analytics | Application behavior and local Spring trusted-peer boundary completed; country remains disabled and privacy/operations gates are not approved | [Analytics release-gates handoff](handoffs/add-link-analytics/privacy-operations-release-gates.md) |
-| Next bounded sequence | Deliver PR2 shared-Caddy ingress/recovery integration, then PR3 final public documentation/evidence; external publication and deployment remain separately authorized | [Current pointer](CURRENT.md) |
+| Next bounded sequence | Deliver PR2 shared-Caddy ingress/recovery integration, then PR3 final deployment documentation/evidence; external infrastructure and deployment remain separately authorized | [Current pointer](CURRENT.md) |
 | Redis, Kafka, Mailpit, and OpenAPI | Add only with consuming behavior; not implemented | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |

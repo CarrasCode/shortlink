@@ -34,7 +34,7 @@ The delivered Spring boundary accepts one normalized IPv4 or IPv6 client address
 
 1. **PR1, delivered locally:** frontend and backend images, production Compose, secret gate, release and backup/restore schemas, and runtime contract tests. Independent SDD verification passed with warnings, 0 critical findings, backend 69/69, frontend 74/74, and both Docker builds successful.
 2. **PR2, pending:** connect the shared Caddy stack and ShortLink through the dedicated network; add ingress, recovery, rollback, and boundary evidence.
-3. **PR3, pending:** finalize public documentation and evidence without performing or claiming external publication or deployment.
+3. **PR3, pending:** finalize deployment documentation and evidence without performing or claiming external deployment.
 
 ## Backup And Recovery
 
@@ -48,7 +48,9 @@ Country remains disabled. Production and country enablement require legal/privac
 
 ## Non-Claims
 
-No GitHub publication, S3 resource, IAM policy, DNS/TLS configuration, swap, production secret, backup/restore execution, VPS deployment, monitoring, high availability, or public production service is complete. The public repository must be created with new sanitized history; private local history must not be mirror-pushed.
+GitHub publication is complete at <https://github.com/CarrasCode/shortlink>, with public `main` as the canonical development line. Prior private history is archive-only and must not receive new commits or be mirror-pushed.
+
+No S3 resource, IAM policy, DNS/TLS configuration, swap, production secret, backup/restore execution, VPS deployment, monitoring, high availability, or public production service is complete.
 
 ## Deferred Scale Options
 

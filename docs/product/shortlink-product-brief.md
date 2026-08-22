@@ -19,13 +19,13 @@ The backend provides normalized unique email registration, mandatory verificatio
 
 Angular now provides registration, login, manual verification token entry, resend, recovery, manual reset token entry, session bootstrap, cross-tab session synchronization, security/revocation transition, bounded confirmed or degraded logout, and an authenticated owner dashboard. The browser-visible session remains binary, `anonymous | active`; `/api/v1/me` supplies only the verified email needed by the dashboard. Verified owners can optionally create aliases of 3-32 ASCII letters, digits, or hyphens, starting and ending with a letter or digit. Alias identity is case-insensitive while the submitted display form is preserved. Aliases resolve at `/r/{alias}`, appear in owner inventory, and follow the existing delete, restore, and expiry lifecycle. They cannot be changed or reused after reservation. Access and refresh cookies remain HttpOnly, XSRF protects mutations, and JWTs and tokens are not persisted in browser storage. Anonymous creation and exact eight-character root-code redirects remain intact. Full-stack Playwright uses ephemeral JWT keys and isolated test email-log delivery; production SES delivery is not implemented. No coverage tooling or percentage threshold is configured.
 
-The approved initial production topology is VPS-only but not deployed. Existing Dockerized Caddy on the shared VPS is the sole planned public listener and will serve or proxy ShortLink through a dedicated Docker network. CloudFront, private S3 frontend hosting, and Route 53 are deferred scale options. No GitHub publication, external infrastructure, public availability, or shipment is claimed.
+The approved initial production topology is VPS-only but not deployed. Existing Dockerized Caddy on the shared VPS is the sole planned public listener and will serve or proxy ShortLink through a dedicated Docker network. CloudFront, private S3 frontend hosting, and Route 53 are deferred scale options. GitHub publication is complete at <https://github.com/CarrasCode/shortlink>, rooted at `bc7a79a7e979dc4ea91e929e0ca5f53b7d657e89`; no external infrastructure, public availability, or production shipment is claimed.
 
 Link analytics is implemented for verified owners. It counts observed active `302` responses, not destination visits, and excludes unowned links and all non-`302` outcomes. One aggregate history is shared by a generated code and its alias. Owners receive daily UTC detail for the retained twelve-month window and a cumulative lifetime total, including retained inactive histories. Country output uses `Other` for named-country totals below five and explicit `Unknown`; bot output is binary (`BOT_IDENTIFIED` or `NOT_IDENTIFIED_AS_BOT`) and does not infer human activity. IP and User-Agent are transient; raw metadata, cookies, cross-request identifiers, and third-party IP sharing are prohibited. The asynchronous path is at-most-once: drops and write failures may lose analytics but never change the public redirect.
 
 The local Spring trusted-peer primitive accepts one normalized IPv4 or IPv6 client IP only from configured direct Caddy peers and fails closed for untrusted peers and malformed, hostname, multi-hop, or zone-scoped values. Focused tests passed 19/19; full `test` and `verify` passed 69/69. The final isolated Caddy-to-Spring harness passed 8/8 scenarios; cleanup left no resources, and its fixture is absent from the production JAR. Country remains disabled and resolves `Unknown`/`ZZ` without GeoIP.
 
-PR1 production runtime contracts are delivered locally as private lineage `e90af01`: 11 files covering frontend/backend images, production Compose, a secret gate, schemas, and runtime tests. Independent SDD verification passed with warnings and 0 critical findings; backend tests passed 69/69, frontend tests passed 74/74, and both Docker builds passed. Receipt-driven review was clone-locally `disabled/unmanaged`. PR2 ingress/recovery/shared-Caddy integration and PR3 final documentation/evidence remain pending.
+PR1 production runtime contracts are delivered locally: 11 files covering frontend/backend images, production Compose, a secret gate, schemas, and runtime tests. Independent SDD verification passed with warnings and 0 critical findings; backend tests passed 69/69, frontend tests passed 74/74, and both Docker builds passed. Receipt-driven review was clone-locally `disabled/unmanaged`. Public `main` is now the canonical development line, and prior private history is archive-only. PR2 ingress/recovery/shared-Caddy integration and PR3 final deployment documentation/evidence remain pending.
 
 ## Planned Technology
 
@@ -105,7 +105,7 @@ CloudFront, private S3 frontend hosting, and Route 53 are deferred future scale 
 12. Deliver privacy-minimized owner analytics. Application behavior is complete; release gates remain open.
 13. Deliver PR1 production runtime contracts. Completed locally and independently verified with PASS WITH WARNINGS.
 14. Deliver PR2 shared-Caddy ingress, dedicated-network routing, recovery controls, and boundary evidence. Pending.
-15. Deliver PR3 final public documentation/evidence, then authorize publication and external deployment actions separately. Pending.
+15. Deliver PR3 final deployment documentation/evidence, then authorize external deployment actions separately. Pending.
 
 Introduce Redis caching, Kafka events, or production email infrastructure only with a bounded vertical that consumes it. Do not add speculative infrastructure ahead of behavior.
 
@@ -138,10 +138,10 @@ Record these as decision gaps in future OpenSpec work; do not silently choose de
 
 ## Deployment Decision Gaps
 
-The VPS-only shared-Caddy topology is approved, but deployment remains unresolved. PR2 must define ingress ownership, dedicated-network integration, Caddy routes, DNS/TLS, firewall/direct-backend denial, recovery, and rollback evidence. GitHub publication, S3 bucket/IAM, swap, secrets, backups/restores, VPS deployment, monitoring, and high availability remain separate incomplete actions.
+The VPS-only shared-Caddy topology is approved, but deployment remains unresolved. PR2 must define ingress ownership, dedicated-network integration, Caddy routes, DNS/TLS, firewall/direct-backend denial, recovery, and rollback evidence. S3 bucket/IAM, swap, secrets, backups/restores, VPS deployment, monitoring, and high availability remain separate incomplete actions.
 
 ## Executable Requirements
 
 The completed [`bootstrap-backend-foundation`](../../openspec/changes/bootstrap-backend-foundation/) proposal, specification, design, and tasks define the executable foundation boundary. Later verticals retain detailed verification in bounded local handoffs. Public documentation summarizes outcomes rather than depending on private-history hashes or Engram identifiers.
 
-PR1 runtime-contract verification is the current production-packaging evidence: PASS WITH WARNINGS, 0 critical findings, backend 69/69, frontend 74/74, and both Docker builds passed. It does not prove PR2 ingress/recovery integration or any external publication, infrastructure, deployment, backup, restore, monitoring, or production state.
+PR1 runtime-contract verification is the current production-packaging evidence: PASS WITH WARNINGS, 0 critical findings, backend 69/69, frontend 74/74, and both Docker builds passed. It does not prove PR2 ingress/recovery integration or any external infrastructure, deployment, backup, restore, monitoring, or production state.
