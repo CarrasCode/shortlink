@@ -1,0 +1,60 @@
+name: Production ingress CI
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - deploy/production-ingress/**
+      - deploy/production/backup-restore-gate.schema
+      - harness/production-ingress/**
+      - .github/workflows/production-ingress.yml
+  pull_request:
+    branches:
+      - main
+    paths:
+      - deploy/production-ingress/**
+      - deploy/production/backup-restore-gate.schema
+      - harness/production-ingress/**
+      - .github/workflows/production-ingress.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify production ingress
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        env:
+          REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}.git
+        run: |
+          git init .
+          git remote add origin "$REPOSITORY_URL"
+          git fetch --no-tags origin "+refs/heads/main:refs/remotes/origin/main"
+          git fetch --no-tags origin "$GITHUB_REF"
+          git -c advice.detachedHead=false checkout --detach FETCH_HEAD
+
+      - name: Run production ingress harness
+        run: bash harness/production-ingress/run.sh
+
+      - name: Validate Bash syntax
+        run: bash -n harness/production-ingress/*.sh
+
+      - name: Run ShellCheck 0.10.0
+        run: >-
+          docker run --rm --network none --read-only
+          --volume "$PWD:/src:ro" --workdir /src
+          --entrypoint shellcheck
+          koalaman/shellcheck-alpine@sha256:5921d946dac740cbeec2fb1c898747b6105e585130cc7f0602eec9a10f7ddb63
+          harness/production-ingress/*.sh
+
+      - name: Check branch diff
+        run: git diff --check origin/main...HEAD
