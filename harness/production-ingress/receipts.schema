@@ -1,0 +1,14 @@
+schema: production-receipt/v1
+status: pass|abort
+source_revision: required-full-sha
+infrastructure_revision: required-local-git-sha
+ingress_validation: required
+backup_digest: required
+integrity: required-pass
+restore: required-pass
+flyway: required-pass
+caddy_reload: authorized-only
+secret_values: forbidden
+private_endpoints: forbidden
+database_rollback: forbidden
+unrelated_workloads: unchanged

@@ -1,0 +1,13 @@
+schema: production-ingress/v1
+host: curtu.link
+tls: required
+http: permanent-redirect-to-https
+www: permanent-redirect-to-canonical
+spa: proxy-frontend-service
+api: proxy-/api/**
+redirects: proxy-/r/**
+root-codes: proxy-exact-eight-base62
+alternate-host: deny
+direct-ip: deny
+backend: backend:8080
+frontend: frontend:8080
