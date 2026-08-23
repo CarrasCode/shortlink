@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-readonly ROOT="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
+ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
+readonly ROOT
 readonly FRAGMENT="$ROOT/deploy/production-ingress/curtu.link.caddy"
 readonly SCHEMA="$ROOT/deploy/production-ingress/ingress.schema"
 

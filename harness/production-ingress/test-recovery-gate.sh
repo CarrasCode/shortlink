@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-readonly ROOT="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
+ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
+readonly ROOT
 readonly WORKFLOW="$ROOT/harness/production-ingress/recovery.workflow"
 readonly RECEIPTS="$ROOT/harness/production-ingress/receipts.schema"
 readonly GATE="$ROOT/deploy/production/backup-restore-gate.schema"
-readonly TMP="$(mktemp -d "${TMPDIR:-/tmp}/shortlink-recovery.XXXXXX")"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/shortlink-recovery.XXXXXX")"
+readonly TMP
 cleanup() { rm -rf -- "$TMP"; }
 trap cleanup EXIT
 

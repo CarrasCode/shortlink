@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-readonly ROOT="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
+ROOT="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
+readonly ROOT
 readonly FRAGMENT="$ROOT/deploy/production-ingress/curtu.link.caddy"
 
 fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
