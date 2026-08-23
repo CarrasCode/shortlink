@@ -44,8 +44,8 @@ describe('owner dashboard', () => {
     fixture.detectChanges();
     expect(page().textContent).toContain('owner@example.com');
     expect(page().textContent).toContain('https://short.link/Ab12cd34');
-    expect(page().textContent).toContain('Created');
-    expect(page().textContent).toContain('Expires');
+    expect(page().textContent).toContain('Creado');
+    expect(page().textContent).toContain('Expira');
     expect(page().textContent).not.toContain('2026-01-01T00:00:00Z');
     expect(page().textContent).not.toContain('ownerId');
   });
@@ -70,7 +70,7 @@ describe('owner dashboard', () => {
     fixture.detectChanges();
     (page().querySelector('button:not([data-action="restore"])') as HTMLButtonElement).click();
     fixture.detectChanges();
-    expect(page().textContent).toContain('Delete link Ab12cd34?');
+    expect(page().textContent).toContain('¿Quieres eliminar el enlace Ab12cd34?');
     (page().querySelector('.confirm button') as HTMLButtonElement).click();
     http
       .expectOne('/api/v1/me/links/Ab12cd34')
@@ -88,7 +88,7 @@ describe('owner dashboard', () => {
       .expectOne('/api/v1/me/links?filter=expired&limit=20')
       .flush({ items: [{ ...link, status: 'EXPIRED' }], nextCursor: null });
     fixture.detectChanges();
-    expect(page().textContent).toContain('EXPIRED');
+    expect(page().textContent).toContain('EXPIRADO');
     (page().querySelector('#filter') as HTMLSelectElement).value = 'all';
     (page().querySelector('#filter') as HTMLSelectElement).dispatchEvent(new Event('change'));
     fixture.detectChanges();
@@ -104,8 +104,8 @@ describe('owner dashboard', () => {
       nextCursor: null,
     });
     fixture.detectChanges();
-    expect(page().textContent).toContain('Deleted');
-    expect(page().textContent).toContain('Restore available until');
+    expect(page().textContent).toContain('Eliminado');
+    expect(page().textContent).toContain('Restauración disponible hasta');
     const restore = page().querySelector('[data-action="restore"]') as HTMLButtonElement;
     expect(restore).not.toBeNull();
     restore.click();
@@ -114,7 +114,7 @@ describe('owner dashboard', () => {
       .flush(null, { status: 204, statusText: 'No Content' });
     http.expectOne('/api/v1/me/links?filter=all&limit=20').flush({ items: [], nextCursor: null });
     fixture.detectChanges();
-    expect(page().textContent).toContain('Link restored.');
+    expect(page().textContent).toContain('Enlace restaurado.');
     await new Promise((resolve) => setTimeout(resolve));
     expect(page().querySelector('#dashboard-title') as HTMLElement).toBe(document.activeElement);
   });
@@ -171,7 +171,7 @@ describe('owner dashboard', () => {
     fixture.detectChanges();
     page().querySelector('[data-action="analytics"]')?.dispatchEvent(new Event('click'));
     fixture.detectChanges();
-    expect(page().textContent).toContain('Loading analytics');
+    expect(page().textContent).toContain('Cargando analíticas');
     http.expectOne('/api/v1/me/links/Ab12cd34/analytics').flush({
       lifetimeTotal: 7,
       daily: [
@@ -185,13 +185,14 @@ describe('owner dashboard', () => {
       stale: false,
     });
     fixture.detectChanges();
-    expect(page().textContent).toContain('7 observed active redirects');
-    expect(page().textContent).toContain('US');
-    expect(page().textContent).toContain('Other');
-    expect(page().textContent).toContain('Unknown');
-    expect(page().textContent).toContain('BOT_IDENTIFIED');
-    expect(page().textContent).toContain('not destination visits');
-    expect(page().textContent).toContain('do not identify human traffic');
+    expect(page().textContent).toContain('Redirecciones activas observadas');
+    expect(page().textContent).toContain('7');
+    expect(page().textContent).not.toContain('US');
+    expect(page().textContent).not.toContain('Other');
+    expect(page().textContent).not.toContain('Unknown');
+    expect(page().textContent).toContain('Automatizadas');
+    expect(page().textContent).toContain('no visitas al destino');
+    expect(page().textContent).toContain('no confirma que el resto del tráfico sea humano');
   });
 
   it('announces stale and unavailable analytics states', () => {
@@ -211,12 +212,12 @@ describe('owner dashboard', () => {
       stale: true,
     });
     fixture.detectChanges();
-    expect(page().textContent).toContain('Data may be stale');
+    expect(page().textContent).toContain('Los datos pueden estar desactualizados');
     page().querySelector('[data-action="analytics"]')?.dispatchEvent(new Event('click'));
     http
       .expectOne('/api/v1/me/links/Ab12cd34/analytics')
       .flush({}, { status: 503, statusText: 'Unavailable' });
     fixture.detectChanges();
-    expect(page().textContent).toContain('Analytics are temporarily unavailable');
+    expect(page().textContent).toContain('Las analíticas no están disponibles temporalmente');
   });
 });

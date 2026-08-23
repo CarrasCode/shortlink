@@ -1,13 +1,1 @@
-<section>
-  <h1 #heading id="recover-heading" tabindex="-1">Recover your account</h1>
-  <p>Enter your email and we will show the same neutral confirmation for every account state.</p>
-  <form [formGroup]="form" (ngSubmit)="submit()" (keydown.enter)="submit()">
-    <label for="recover-email">Email</label>
-    <input id="recover-email" name="email" type="email" formControlName="email" autocomplete="email" aria-describedby="recover-email-hint recover-email-error" [attr.aria-invalid]="invalid(email)" />
-    <small id="recover-email-hint">Enter the address used to register.</small><span id="recover-email-error">@if (invalid(email)) { Enter a valid email address. }</span>
-    <button type="submit" [disabled]="state() === 'pending'">{{ state() === 'pending' ? 'Sending…' : 'Send recovery email' }}</button>
-  </form>
-  <p id="recover-error" role="alert" aria-live="assertive" tabindex="-1"></p>
-  <p aria-live="polite">@if (state() === 'accepted') { If an account can receive messages at that address, recovery instructions are on their way. }</p>
-  <a routerLink="/app/login">Back to sign in</a>
-</section>
+<section><p class="auth-kicker">Recuperación</p><h1 #heading id="recover-heading" tabindex="-1">Recuperar la cuenta</h1><p>Introduce tu correo. Mostraremos la misma confirmación en todos los casos.</p><form [formGroup]="form" (ngSubmit)="submit()" (keydown.enter)="submit()"><label for="recover-email">Correo electrónico</label><input id="recover-email" name="email" type="email" formControlName="email" autocomplete="email" aria-describedby="recover-email-hint recover-email-error" [attr.aria-invalid]="invalid(email)" /><small id="recover-email-hint">Introduce la dirección usada al registrarte.</small><span id="recover-email-error">@if (invalid(email)) { Introduce un correo válido. }</span><button type="submit" [disabled]="state() === 'pending'">{{ state() === 'pending' ? 'Enviando…' : 'Enviar correo de recuperación' }}</button></form><p id="recover-error" role="alert" aria-live="assertive" tabindex="-1"></p><p aria-live="polite">@if (state() === 'accepted') { Si la cuenta puede recibir mensajes, las instrucciones están en camino. }</p><a routerLink="/app/login">Volver a iniciar sesión</a></section>

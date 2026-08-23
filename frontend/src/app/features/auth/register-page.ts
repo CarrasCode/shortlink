@@ -4,8 +4,9 @@ import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, Validator
 import { Router, RouterLink } from '@angular/router';
 import { AuthApi } from './auth-api';
 import { AuthPageBase, GENERIC_AUTH_ERROR, PASSWORD_HINT } from './auth-page-base';
+import { PasswordToggle } from './password-toggle';
 
-@Component({ selector: 'app-register-page', imports: [CommonModule, ReactiveFormsModule, RouterLink], templateUrl: './register-page.html', styleUrl: './auth-page.scss' })
+@Component({ selector: 'app-register-page', imports: [CommonModule, ReactiveFormsModule, RouterLink, PasswordToggle], templateUrl: './register-page.html', styleUrl: './auth-page.scss' })
 export class RegisterPage extends AuthPageBase {
   protected readonly confirm = new FormControl('', { nonNullable: true, validators: [Validators.required] });
   protected readonly form = new FormGroup({ email: this.email, password: this.password, confirm: this.confirm }, { validators: matchingPasswords });
@@ -13,8 +14,6 @@ export class RegisterPage extends AuthPageBase {
   protected readonly errorMessage = GENERIC_AUTH_ERROR;
   protected readonly showConfirmation = signal(false);
   private readonly api = inject(AuthApi); private readonly router = inject(Router);
-
-  protected toggleConfirmation(): void { this.showConfirmation.update((visible) => !visible); }
 
   protected submit(): void {
     if (this.state() === 'pending') return;

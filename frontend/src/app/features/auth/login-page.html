@@ -1,16 +1,16 @@
 <section>
-  <h1 #heading id="login-heading" tabindex="-1">Sign in</h1>
-  <form [formGroup]="form" (ngSubmit)="submit()" (keydown.enter)="submit()">
-    <label for="login-email">Email</label>
-    <input id="login-email" name="email" type="email" formControlName="email" autocomplete="email" aria-describedby="login-email-hint login-email-error" [attr.aria-invalid]="invalid(email)" />
-    <small id="login-email-hint">Enter your account email.</small><span id="login-email-error"></span>
-    <label for="login-password">Password</label>
-    <input id="login-password" name="password" [type]="showPassword() ? 'text' : 'password'" formControlName="password" autocomplete="current-password" aria-describedby="login-password-hint login-password-error" [attr.aria-invalid]="invalid(password)" />
-    <button type="button" aria-label="Toggle password visibility" [attr.aria-pressed]="showPassword()" aria-controls="login-password" (click)="togglePassword()">{{ showPassword() ? 'Hide' : 'Show' }} password</button>
-    <small id="login-password-hint">Enter your account password.</small><span id="login-password-error"></span>
-    <button type="submit" [disabled]="state() === 'pending'">{{ state() === 'pending' ? 'Signing in…' : 'Sign in' }}</button>
+  <p class="auth-kicker">Acceso</p><h1 #heading id="login-heading" tabindex="-1">Iniciar sesión</h1>
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <label for="login-email">Correo electrónico</label><input id="login-email" name="email" type="email" formControlName="email" autocomplete="email" aria-describedby="login-email-hint login-email-error" [attr.aria-invalid]="invalid(email)" />
+    <small id="login-email-hint">Introduce el correo de tu cuenta.</small><span id="login-email-error"></span>
+    <label for="login-password">Contraseña</label>
+    <div class="password-field">
+      <input id="login-password" name="password" [type]="showPassword() ? 'text' : 'password'" formControlName="password" autocomplete="current-password" aria-describedby="login-password-hint login-password-error" [attr.aria-invalid]="invalid(password)" />
+      <app-password-toggle controls="login-password" [visible]="showPassword()" (visibleChange)="showPassword.set($event)" />
+    </div>
+    <small id="login-password-hint">Introduce la contraseña de tu cuenta.</small><span id="login-password-error"></span>
+    <button type="submit" [disabled]="state() === 'pending'">{{ state() === 'pending' ? 'Iniciando sesión…' : 'Iniciar sesión' }}</button>
   </form>
   <p id="login-error" role="alert" aria-live="assertive" tabindex="-1">@if (state() === 'error') { {{ errorMessage }} }</p><p aria-live="polite"></p>
-  <a routerLink="/app/resend-verification">Resend verification email</a>
-  <a routerLink="/app/register">Create an account</a>
+  <a routerLink="/app/resend-verification">Reenviar correo de verificación</a><a routerLink="/app/register">Crear una cuenta</a>
 </section>

@@ -48,7 +48,7 @@ export class OwnerLinksStore {
     this.phase.set('mutating');
     this.api.delete(code).subscribe({
       next: () => {
-        this.message.set('Link deleted.');
+        this.message.set('Enlace eliminado.');
         this.mutationRevision.update((v) => v + 1);
         this.load(this.filter());
       },
@@ -59,7 +59,7 @@ export class OwnerLinksStore {
     this.phase.set('mutating');
     this.api.restore(code).subscribe({
       next: () => {
-        this.message.set('Link restored.');
+        this.message.set('Enlace restaurado.');
         this.mutationRevision.update((v) => v + 1);
         this.load(this.filter());
       },
@@ -111,7 +111,7 @@ export class OwnerLinksStore {
       this.router.navigateByUrl('/app/login', { replaceUrl: true });
       return;
     }
-    this.message.set('We could not load your links. Please try again.');
+    this.message.set('No pudimos cargar tus enlaces. Inténtalo de nuevo.');
     this.phase.set('error');
   }
 }

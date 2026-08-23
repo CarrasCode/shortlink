@@ -1,0 +1,22 @@
+<section class="home-section analytics-demo" aria-labelledby="demo-title">
+  <div class="section-heading"><p class="kicker">Métricas útiles</p><h2 id="demo-title">Consulta la actividad de los enlaces guardados en tu cuenta.</h2></div>
+  @defer (on viewport) {
+    <app-analytics-panel [data]="sampleAnalytics" [example]="true" />
+  } @placeholder { <div class="analytics-placeholder" aria-hidden="true"></div> }
+</section>
+
+<section class="home-section alias-section" aria-labelledby="alias-title">
+  <div><p class="kicker">Alias personalizado</p><h2 id="alias-title">Un enlace corto que también se recuerda.</h2><p>Elige un alias antes de crear el enlace. Los alias son permanentes y no se pueden editar ni reutilizar.</p></div>
+  <div class="alias-example"><small>Ejemplo ilustrativo</small><code>/a83Jk</code><span aria-hidden="true">→</span><strong>/r/github</strong></div>
+  @if (active()) { <p class="account-note success">Tu cuenta verificada puede añadir el alias opcional en el formulario.</p> }
+  @else { <p class="account-note">Para usar un alias, <a routerLink="/app/login">inicia sesión</a> con una cuenta verificada. Si tu correo aún no está verificado, verifícalo primero.</p> }
+</section>
+
+<section class="home-section validation" aria-labelledby="validation-title">
+  <div class="section-heading"><p class="kicker">Qué validamos</p><h2 id="validation-title">Solo destinos públicos y bien formados.</h2></div>
+  <div class="validation-grid">
+    <article><h3>URL exacta</h3><p>Aceptamos direcciones HTTP y HTTPS válidas, sin credenciales incluidas.</p></article>
+    <article><h3>Red privada bloqueada</h3><p>Rechazamos localhost y direcciones privadas para evitar accesos internos.</p></article>
+    <article><h3>Expiración fija</h3><p>Cada enlace recibe la duración configurada por el servicio. No se puede elegir otra al crearlo.</p></article>
+  </div>
+</section>

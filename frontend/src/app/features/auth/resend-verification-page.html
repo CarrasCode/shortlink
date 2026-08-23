@@ -1,12 +1,1 @@
-<section>
-  <h1 id="resend-heading" tabindex="-1">Resend verification</h1>
-  <p>We will show the same neutral confirmation for every account state.</p>
-  <form [formGroup]="form" (ngSubmit)="submit()" (keydown.enter)="submit()">
-    <label for="resend-email">Email</label>
-    <input id="resend-email" name="email" type="email" formControlName="email" autocomplete="email" aria-describedby="resend-email-hint resend-email-error" [attr.aria-invalid]="invalid(email)" />
-    <small id="resend-email-hint">Enter the address used to register.</small><span id="resend-email-error">@if (invalid(email)) { Enter a valid email address. }</span>
-    <button type="submit" [disabled]="state() === 'pending'">{{ state() === 'pending' ? 'Sending…' : 'Send verification' }}</button>
-  </form>
-  <p id="resend-error" role="alert" aria-live="assertive" tabindex="-1">@if (state() === 'error') { {{ errorMessage }} }</p><p aria-live="polite">@if (state() === 'accepted') { Verification guidance is ready. }</p>
-  <a routerLink="/app/login">Back to sign in</a>
-</section>
+<section><p class="auth-kicker">Verificación</p><h1 id="resend-heading" tabindex="-1">Reenviar verificación</h1><p>Mostraremos la misma confirmación en todos los casos.</p><form [formGroup]="form" (ngSubmit)="submit()" (keydown.enter)="submit()"><label for="resend-email">Correo electrónico</label><input id="resend-email" name="email" type="email" formControlName="email" autocomplete="email" aria-describedby="resend-email-hint resend-email-error" [attr.aria-invalid]="invalid(email)" /><small id="resend-email-hint">Introduce la dirección usada al registrarte.</small><span id="resend-email-error">@if (invalid(email)) { Introduce un correo válido. }</span><button type="submit" [disabled]="state() === 'pending'">{{ state() === 'pending' ? 'Enviando…' : 'Enviar verificación' }}</button></form><p id="resend-error" role="alert" aria-live="assertive" tabindex="-1">@if (state() === 'error') { {{ errorMessage }} }</p><p aria-live="polite">@if (state() === 'accepted') { Las instrucciones de verificación están listas. }</p><a routerLink="/app/login">Volver a iniciar sesión</a></section>

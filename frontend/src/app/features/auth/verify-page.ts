@@ -9,7 +9,7 @@ import { AuthPageBase } from './auth-page-base';
 export class VerifyPage extends AuthPageBase {
   protected readonly token = new FormControl('', { nonNullable: true, validators: [Validators.required] });
   protected readonly form = new FormGroup({ token: this.token });
-  protected readonly errorMessage = 'We could not complete that action. Please try again.';
+  protected readonly errorMessage = 'No pudimos verificar la cuenta. Inténtalo de nuevo.';
   private readonly api = inject(AuthApi); private readonly router = inject(Router);
 
   protected submit(): void {

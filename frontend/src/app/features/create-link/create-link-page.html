@@ -1,72 +1,46 @@
-<section class="create-link" aria-labelledby="create-link-title">
-  <div class="intro">
-    <p class="eyebrow">Make the long link lighter</p>
-    <h2 id="create-link-title">Share a link<br /><em>without the clutter.</em></h2>
-    <p class="lede">
-      Paste a destination and get a short, ready-to-copy address. The original link stays safely on
-      the other side.
-    </p>
+<section class="hero" aria-labelledby="create-link-title">
+  <div class="hero-copy">
+    <p class="kicker">Acortador de URL</p>
+    <h1 id="create-link-title">Enlaces largos. <span>Curtu los deja cortos.</span></h1>
+    <p>Pega una URL y obtén un enlace corto listo para compartir. Sin registro.</p>
   </div>
 
-  <form class="link-form" (submit)="$event.preventDefault(); submit()" aria-describedby="form-help">
-    <label for="destination">Destination URL</label>
-    <div class="input-row">
-      <input
-        id="destination"
-        name="destination"
-        type="url"
-        [formControl]="destination"
-        (keydown.enter)="$event.preventDefault(); submit()"
-        autocomplete="url"
-        placeholder="https://example.com/your-story"
-      />
-      <button type="submit" [disabled]="state().phase === 'pending'">
-        {{ state().phase === 'pending' ? 'Creating…' : 'Create link' }}
-      </button>
-    </div>
-    @if (session.state() === 'active') {
-      <div class="alias-field">
-        <label for="alias">Custom alias <span>(optional)</span></label>
-        <input
-          id="alias"
-          name="alias"
-          type="text"
-          [formControl]="alias"
-          autocomplete="off"
-          minlength="3"
-          maxlength="32"
-          pattern="[A-Za-z0-9](?:[A-Za-z0-9-]{1,30}[A-Za-z0-9])?"
-          aria-describedby="alias-help"
-        />
-        <p id="alias-help" class="help">3–32 letters, numbers, or hyphens; no spaces.</p>
+  <div class="shortener" [attr.data-phase]="state().phase">
+    <form (submit)="$event.preventDefault(); submit()" aria-describedby="form-help">
+      <label for="destination">URL de destino</label>
+      <div class="input-row">
+        <input id="destination" name="destination" type="url" [formControl]="destination" (keydown.enter)="$event.preventDefault(); submit()" autocomplete="url" placeholder="https://ejemplo.com/una/ruta/muy/larga" />
+        <button type="submit" [disabled]="state().phase === 'pending'">{{ state().phase === 'pending' ? 'Acortando…' : 'Acortar' }}</button>
       </div>
-    }
-    <p id="form-help" class="help">Your destination is validated by ShortLink’s backend.</p>
-  </form>
+      <p id="form-help" class="help">Admite URL HTTP y HTTPS públicas. Validamos el destino antes de crear el enlace.</p>
 
-  @if (state(); as current) {
-    @if (current.phase === 'pending') {
-      <p class="feedback" role="status" aria-live="polite">Creating your short link…</p>
-    }
-    @if (current.phase === 'error') {
-      <p #error class="feedback error" tabindex="-1" role="alert" aria-live="assertive">
-        {{ current.message }}
-      </p>
-    }
-    @if (current.phase === 'success') {
-      <div #result class="result" tabindex="-1" aria-live="polite">
-        <p class="eyebrow">Your short link</p>
-        <a class="url" [href]="current.url">{{ current.url }}</a>
-        <button class="copy" type="button" (click)="copy()">Copy link</button>
-        @if (current.copy === 'success') {
-          <p class="feedback" role="status" aria-live="polite">Copied to your clipboard.</p>
-        }
-        @if (current.copy === 'failure') {
-          <p class="feedback error" role="status" aria-live="polite">
-            Copy was unavailable. Select the URL above to copy it manually.
-          </p>
+      @if (session.state() === 'active') {
+        <div class="alias-field">
+          <label for="alias">Alias personalizado <span>Opcional</span></label>
+          <div class="alias-input"><span aria-hidden="true">/r/</span><input id="alias" name="alias" type="text" [formControl]="alias" autocomplete="off" minlength="3" maxlength="32" pattern="[A-Za-z0-9](?:[A-Za-z0-9-]{1,30}[A-Za-z0-9])?" aria-describedby="alias-help" /></div>
+          <p id="alias-help" class="help">Usa entre 3 y 32 letras, números o guiones, sin espacios.</p>
+        </div>
+      }
+
+      <div class="cutting-stage" [attr.data-cycle]="animationCycle()" [attr.data-phase]="state().phase" role="group" aria-label="Creación del enlace corto">
+        @if (state(); as current) {
+          <app-cutting-scissors>
+            @if (current.phase === 'success') {
+              <div #result class="result" [class.ready]="resultReady()" [attr.inert]="resultReady() ? null : ''" [attr.aria-hidden]="!resultReady()" tabindex="-1">
+                <a class="url" [href]="current.url">{{ current.url }}</a>
+                <button class="copy" type="button" (click)="copy()">Copiar</button>
+                @if (current.copy === 'success') { <p class="feedback copied" role="status" aria-live="polite">Enlace copiado.</p> }
+                @if (current.copy === 'failure') { <p class="feedback error" role="status" aria-live="polite">No pudimos copiarlo. Selecciona la URL y cópiala manualmente.</p> }
+              </div>
+            }
+          </app-cutting-scissors>
+          @if (current.phase === 'pending') { <p class="feedback" role="status" aria-live="polite">Acortando el enlace…</p> }
+          @if (current.phase === 'error') { <p #error class="feedback error" tabindex="-1" role="alert" aria-live="assertive">{{ current.message }}</p> }
+          @if (current.phase === 'success' && resultReady()) { <p class="completion-status" role="status" aria-live="polite">Enlace corto listo.</p> }
         }
       </div>
-    }
-  }
+    </form>
+  </div>
 </section>
+
+<app-home-sections [active]="session.state() === 'active'" />

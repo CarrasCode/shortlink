@@ -20,7 +20,18 @@ describe('authentication form mechanics', () => {
   });
   afterEach(() => http.verify());
   const input = (name: string, value: string) => { const e = fixture.nativeElement.querySelector(`[name="${name}"]`) as HTMLInputElement; e.value = value; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); return e; };
-  const submit = (key = false) => { const form = fixture.nativeElement.querySelector('form') as HTMLFormElement; if (key) input(form.querySelector('input')!.getAttribute('name')!, (form.querySelector('input') as HTMLInputElement).value).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); else form.requestSubmit(); fixture.detectChanges(); return { form, button: form.querySelector('button[type="submit"]') as HTMLButtonElement }; };
+  const submit = (key = false) => {
+    const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
+    if (key) {
+      const field = form.querySelector('input') as HTMLInputElement;
+      const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+      field.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(false);
+    }
+    form.requestSubmit();
+    fixture.detectChanges();
+    return { form, button: form.querySelector('button[type="submit"]') as HTMLButtonElement };
+  };
   const fill = (path: string) => TestBed.inject(Router).navigateByUrl(path).then(() => fixture.detectChanges());
 
   it('proves native Enter, disabled pending state, and duplicate protection on every form', async () => {
@@ -36,24 +47,60 @@ describe('authentication form mechanics', () => {
     }
   });
 
-  it('proves password visibility, visible rule, and mismatch recovery through the DOM', async () => {
+  it('keeps all login and registration password toggles integrated and keyboard-safe', async () => {
     await fill('/app/register');
-    const password = input('password', 'short'); input('confirm', 'different-password');
-    expect(fixture.nativeElement.textContent).toContain('Use at least 12 characters.');
+    input('password', 'short'); input('confirm', 'different-password');
+    expect(fixture.nativeElement.textContent).toContain('Usa al menos 12 caracteres.');
     submit(); expect(http.match('/api/v1/auth/register')).toHaveLength(0);
     input('password', 'long-enough-password'); input('confirm', 'long-enough-password');
-    fixture.nativeElement.querySelectorAll('button[type="button"]')[0].click(); fixture.nativeElement.querySelectorAll('button[type="button"]')[1].click(); fixture.detectChanges();
-    expect(password.type).toBe('text'); expect(password.nextElementSibling?.getAttribute('aria-pressed')).toBe('true');
-    expect((fixture.nativeElement.querySelector('#register-confirm') as HTMLInputElement).type).toBe('text');
-    expect(fixture.nativeElement.querySelectorAll('button[type="button"]')[1].getAttribute('aria-pressed')).toBe('true');
-    await fill('/app/login'); const loginPassword = input('password', 'long-enough-password'); const toggle = fixture.nativeElement.querySelector('button[type="button"]') as HTMLButtonElement; toggle.click(); fixture.detectChanges();
-    expect(loginPassword.type).toBe('text'); expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    exerciseToggle('register-password', 'contraseña', '/api/v1/auth/register');
+    exerciseToggle('register-confirm', 'confirmación de contraseña', '/api/v1/auth/register');
+
+    await fill('/app/login');
+    input('password', 'long-enough-password');
+    exerciseToggle('login-password', 'contraseña', '/api/v1/auth/login');
   });
+
+  function exerciseToggle(id: string, subject: string, endpoint: string): void {
+    const field = fixture.nativeElement.querySelector(`#${id}`) as HTMLInputElement;
+    const toggle = fixture.nativeElement.querySelector(
+      `button[aria-controls="${id}"]`,
+    ) as HTMLButtonElement;
+    const activate = (key?: 'Enter' | ' '): void => {
+      toggle.focus();
+      if (key) {
+        toggle.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      }
+      toggle.click();
+      fixture.detectChanges();
+      expect(document.activeElement).toBe(toggle);
+      expect(http.match(endpoint)).toHaveLength(0);
+    };
+
+    expect(field.closest('.password-field')).not.toBeNull();
+    expect(field.type).toBe('password');
+    expect(toggle.getAttribute('aria-controls')).toBe(id);
+    expect(toggle.getAttribute('aria-label')).toBe(`Mostrar ${subject}`);
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+
+    activate();
+    expect(field.type).toBe('text');
+    expect(toggle.getAttribute('aria-label')).toBe(`Ocultar ${subject}`);
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+
+    activate('Enter');
+    expect(field.type).toBe('password');
+    expect(toggle.getAttribute('aria-label')).toBe(`Mostrar ${subject}`);
+
+    activate(' ');
+    expect(field.type).toBe('text');
+    expect(toggle.getAttribute('aria-label')).toBe(`Ocultar ${subject}`);
+  }
 
   it('keeps register and resend outcomes neutral on success and error', async () => {
     for (const [path, endpoint, status] of [['/app/register', '/api/v1/auth/register', 500], ['/app/resend-verification', '/api/v1/auth/resend-verification', 500], ['/app/register', '/api/v1/auth/register', 202]] as const) {
       await fill(path); input('email', 'person@example.com'); if (path.endsWith('register')) { input('password', 'long-enough-password'); input('confirm', 'long-enough-password'); } submit();
-      http.expectOne(endpoint).flush(null, { status, statusText: status === 202 ? 'Accepted' : 'Server Error' }); await fixture.whenStable(); expect(TestBed.inject(Router).url).toBe('/app/check-email'); expect(fixture.nativeElement.textContent).toContain('same whether or not an account exists'); expect(fixture.nativeElement.textContent).not.toMatch(/backend|trace|registered/i);
+      http.expectOne(endpoint).flush(null, { status, statusText: status === 202 ? 'Accepted' : 'Server Error' }); await fixture.whenStable(); expect(TestBed.inject(Router).url).toBe('/app/check-email'); expect(fixture.nativeElement.textContent).toContain('exista o no una cuenta'); expect(fixture.nativeElement.textContent).not.toMatch(/backend|trace|registered/i);
     }
   });
 

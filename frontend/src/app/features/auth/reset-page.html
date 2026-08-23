@@ -1,21 +1,32 @@
 <section>
-  <h1 #heading id="reset-heading" tabindex="-1">Reset your password</h1>
-  <p>Paste the recovery token from your email. Tokens are never read from the address bar.</p>
-  <form [formGroup]="form" (ngSubmit)="submit()" (keydown.enter)="submit()">
-    <label for="reset-token">Recovery token</label>
+  <p class="auth-kicker">Seguridad</p>
+  <h1 #heading id="reset-heading" tabindex="-1">Restablecer la contraseña</h1>
+  <p>Pega el código de recuperación recibido por correo. Nunca lo leemos desde la barra de direcciones.</p>
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <label for="reset-token">Código de recuperación</label>
     <input id="reset-token" name="token" type="text" formControlName="token" autocomplete="off" aria-describedby="reset-token-hint reset-token-error" [attr.aria-invalid]="invalid(token)" />
-    <small id="reset-token-hint">Paste the token without spaces.</small><span id="reset-token-error">@if (invalid(token)) { Enter your recovery token. }</span>
-    <label for="reset-password">New password</label>
-    <input id="reset-password" name="password" [type]="showPassword() ? 'text' : 'password'" formControlName="password" autocomplete="new-password" aria-describedby="reset-password-hint reset-password-error" [attr.aria-invalid]="invalid(password)" />
-    <button type="button" aria-label="Toggle password visibility" [attr.aria-pressed]="showPassword()" aria-controls="reset-password" (click)="togglePassword()">{{ showPassword() ? 'Hide' : 'Show' }} password</button>
-    <small id="reset-password-hint">{{ passwordHint }}</small><span id="reset-password-error">@if (invalid(password)) { Use at least 12 characters. }</span>
-    <label for="reset-confirm">Confirm new password</label>
-    <input id="reset-confirm" name="confirm" [type]="showConfirmation() ? 'text' : 'password'" formControlName="confirm" autocomplete="new-password" aria-describedby="reset-confirm-hint reset-confirm-error" [attr.aria-invalid]="invalid(confirm) || form.hasError('mismatch')" />
-    <button type="button" aria-label="Toggle confirmation visibility" [attr.aria-pressed]="showConfirmation()" aria-controls="reset-confirm" (click)="toggleConfirmation()">{{ showConfirmation() ? 'Hide' : 'Show' }} confirmation</button>
-    <small id="reset-confirm-hint">Use the same password again.</small><span id="reset-confirm-error">@if (invalid(confirm) || form.hasError('mismatch')) { Use at least 12 characters and matching passwords. }</span>
-    <button type="submit" [disabled]="state() === 'pending'">{{ state() === 'pending' ? 'Resetting…' : 'Reset password' }}</button>
+    <small id="reset-token-hint">Pega el código sin espacios.</small>
+    <span id="reset-token-error">@if (invalid(token)) { Introduce el código de recuperación. }</span>
+
+    <label for="reset-password">Nueva contraseña</label>
+    <div class="password-field">
+      <input id="reset-password" name="password" [type]="showPassword() ? 'text' : 'password'" formControlName="password" autocomplete="new-password" aria-describedby="reset-password-hint reset-password-error" [attr.aria-invalid]="invalid(password)" />
+      <app-password-toggle controls="reset-password" [visible]="showPassword()" (visibleChange)="showPassword.set($event)" />
+    </div>
+    <small id="reset-password-hint">{{ passwordHint }}</small>
+    <span id="reset-password-error">@if (invalid(password)) { Usa al menos 12 caracteres. }</span>
+
+    <label for="reset-confirm">Confirmar nueva contraseña</label>
+    <div class="password-field">
+      <input id="reset-confirm" name="confirm" [type]="showConfirmation() ? 'text' : 'password'" formControlName="confirm" autocomplete="new-password" aria-describedby="reset-confirm-hint reset-confirm-error" [attr.aria-invalid]="invalid(confirm) || form.hasError('mismatch')" />
+      <app-password-toggle controls="reset-confirm" [visible]="showConfirmation()" [confirmation]="true" (visibleChange)="showConfirmation.set($event)" />
+    </div>
+    <small id="reset-confirm-hint">Repite la misma contraseña.</small>
+    <span id="reset-confirm-error">@if (invalid(confirm) || form.hasError('mismatch')) { Usa al menos 12 caracteres y asegúrate de que coincidan. }</span>
+
+    <button type="submit" [disabled]="state() === 'pending'">{{ state() === 'pending' ? 'Restableciendo…' : 'Restablecer contraseña' }}</button>
   </form>
-  <p id="reset-error" role="alert" aria-live="assertive" tabindex="-1">@if (state() === 'error') { We could not complete that action. Please try again. }</p>
-  <p aria-live="polite">@if (state() === 'accepted') { Your password was reset. }</p>
-  <a routerLink="/app/login">Back to sign in</a>
+  <p id="reset-error" role="alert" aria-live="assertive" tabindex="-1">@if (state() === 'error') { No pudimos completar la acción. Inténtalo de nuevo. }</p>
+  <p aria-live="polite">@if (state() === 'accepted') { Tu contraseña se ha restablecido. }</p>
+  <a routerLink="/app/login">Volver a iniciar sesión</a>
 </section>

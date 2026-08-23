@@ -1,7 +1,21 @@
-:host { display: block; max-width: 34rem; margin: 4rem auto; }
-section { display: grid; gap: 1rem; padding: 2rem; border: 2px solid #17211b; background: #fffdf5; box-shadow: .6rem .6rem #d4532f; }
-h1 { margin: 0; font-size: clamp(2.3rem, 8vw, 4rem); line-height: .95; }
-label { display: grid; gap: .35rem; font-weight: 700; }
-input { box-sizing: border-box; width: 100%; padding: .8rem; border: 2px solid #17211b; background: #f4f1e8; font: inherit; }
-button { padding: .8rem 1rem; border: 2px solid #17211b; color: #fffdf5; background: #17211b; font: inherit; font-weight: 700; }
-a { color: #a83d25; font-weight: 700; }
+:host { display: block; width: min(100%, 38rem); margin: clamp(3rem, 8vw, 6rem) auto; }
+section { display: grid; gap: 1rem; padding: clamp(1.5rem, 5vw, 3rem); border: 1px solid var(--border); border-radius: calc(var(--radius) * 1.2); background: var(--surface); box-shadow: var(--shadow); }
+.auth-kicker { margin: 0; color: var(--coral-action); font-size: .82rem; font-weight: 750; }
+h1 { margin: 0 0 .5rem; font-size: clamp(2.7rem, 8vw, 4.8rem); letter-spacing: -.065em; line-height: .92; }
+p { margin: 0; color: var(--warm-gray); line-height: 1.55; }
+form { display: grid; grid-template-columns: 1fr auto; gap: .4rem; margin-top: .5rem; }
+label, input, small, form span, .password-field { grid-column: 1 / -1; }
+label { margin-top: .7rem; font-size: .82rem; font-weight: 720; }
+input { width: 100%; min-height: 3rem; padding: .7rem .85rem; border: 1px solid var(--border); border-radius: .65rem; color: var(--carbon); background: var(--ivory); }
+.password-field { position: relative; }
+.password-field input { padding-right: 3.4rem; }
+input[aria-invalid='true'] { border-color: var(--danger); }
+small { color: var(--warm-gray); font-size: .74rem; }
+form span { min-height: .8rem; color: var(--danger); font-size: .74rem; }
+button { min-height: 2.75rem; padding: .7rem 1rem; border: 1px solid var(--coral-action); border-radius: .65rem; color: #fff; background: var(--coral-action); font-weight: 720; cursor: pointer; }
+button[type='submit'] { grid-column: 1 / -1; margin-top: .8rem; }
+button:disabled { cursor: wait; opacity: .55; }
+button:not(:disabled):hover { background: var(--coral-action-hover); color: #fff; }
+a { display: inline-flex; width: fit-content; min-height: 2.75rem; align-items: center; color: var(--carbon); font-weight: 680; text-underline-offset: .25rem; }
+a:hover { color: var(--coral-action); }
+[role='alert'] { min-height: 1.4rem; color: var(--danger); font-weight: 680; }

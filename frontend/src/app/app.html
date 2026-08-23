@@ -1,21 +1,30 @@
 <header class="app-header">
-  <h1>{{ title }}</h1>
-  @if (session.state() === 'active') {
-    <nav aria-label="Session">
-      <span role="status">Session active</span>
-      <a routerLink="/app/logout">Sign out</a>
-    </nav>
-  } @else {
-    <nav aria-label="Authentication">
-      <a routerLink="/app/login">Sign in</a>
-      <a routerLink="/app/register">Create account</a>
-    </nav>
-  }
-  @if (session.securityNotice()) {
-    <p role="alert">For your security, your session could not be restored. Please sign in again.</p>
-  }
+  <a class="brand" routerLink="/" aria-label="Inicio de curtu">{{ title }}</a>
+  <nav aria-label="Navegación principal">
+    <a routerLink="/">Acortar</a>
+    @if (session.state() === 'active') {
+      <a routerLink="/dashboard">Panel</a>
+      <span class="session-state" role="status"><i></i>Sesión activa</span>
+      <a class="nav-action" routerLink="/app/logout">Cerrar sesión</a>
+    } @else {
+      <a routerLink="/app/login">Iniciar sesión</a>
+      <a class="nav-action" routerLink="/app/register">Crear cuenta</a>
+    }
+  </nav>
 </header>
 
-<main aria-label="Application content">
-  <router-outlet />
-</main>
+@if (session.securityNotice()) {
+  <div class="security-notice" role="alert">No pudimos restaurar tu sesión. Inicia sesión de nuevo.</div>
+}
+
+<main aria-label="Contenido principal"><router-outlet /></main>
+
+<footer>
+  <a class="footer-brand" routerLink="/" aria-label="Inicio de curtu">curtu.</a>
+  <p>Enlaces cortos y métricas de redirección claras.</p>
+  <nav aria-label="Navegación del pie">
+    <a routerLink="/">Acortar un enlace</a>
+    @if (session.state() === 'active') { <a routerLink="/dashboard">Tus enlaces</a> }
+    @else { <a routerLink="/app/login">Iniciar sesión</a> }
+  </nav>
+</footer>

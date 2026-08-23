@@ -36,8 +36,8 @@ test('creates, persists, and redirects an anonymous short link', async ({ page, 
   const creationRequest = page.waitForRequest(
     (request) => request.url() === `${frontendUrl}/api/v1/links` && request.method() === 'POST',
   );
-  await page.getByLabel('Destination URL').fill(destination);
-  await page.getByRole('button', { name: 'Create link' }).click();
+  await page.getByLabel('URL de destino').fill(destination);
+  await page.getByRole('button', { name: 'Acortar', exact: true }).click();
 
   await responseCaptured;
   expect(creationStatus).toBe(201);
@@ -75,13 +75,13 @@ test('shows the backend validation contract for an unsafe destination', async ({
     await route.fulfill({ response });
     captureResponse();
   });
-  await page.getByLabel('Destination URL').fill(destination);
-  await page.getByRole('button', { name: 'Create link' }).click();
+  await page.getByLabel('URL de destino').fill(destination);
+  await page.getByRole('button', { name: 'Acortar', exact: true }).click();
 
   await responseCaptured;
   expect(validationStatus).toBe(400);
   expect(validationBody).toMatchObject({ code: 'INVALID_DESTINATION' });
-  await expect(page.getByRole('alert')).toHaveText('That destination is not valid.');
+  await expect(page.getByRole('alert')).toHaveText('La URL de destino no es válida.');
 });
 
 test('hides malformed alias paths behind LINK_NOT_FOUND', async ({ request }) => {

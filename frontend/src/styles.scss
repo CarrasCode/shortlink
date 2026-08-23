@@ -1,14 +1,34 @@
-html {
-  font-family: Georgia, 'Times New Roman', serif;
-  background: #f4f1e8;
+@import '@fontsource-variable/bricolage-grotesque/wght.css';
+
+:root {
+  --ivory: #fff8ed;
+  --surface: #fffdf8;
+  --carbon: #201f1a;
+  --coral: #f45d2d;
+  --coral-action: #c83e16;
+  --coral-action-hover: #a93416;
+  --soft-coral: #ffe1d3;
+  --success: #247a52;
+  --warm-gray: #746f66;
+  --border: #d8cfc2;
+  --danger: #a33a2d;
+  --display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', sans-serif;
+  --mono: ui-monospace, 'Cascadia Code', 'Liberation Mono', monospace;
+  --radius: 0.9rem;
+  --shadow: 0 1rem 2.5rem rgb(69 47 31 / 0.08);
 }
 
-body {
-  margin: 0;
-}
+html { color: var(--carbon); background: var(--ivory); font-family: var(--display); font-synthesis: none; scroll-behavior: smooth; }
+body { margin: 0; }
+*, *::before, *::after { box-sizing: border-box; }
+button, input, select { font: inherit; }
+button, a, input, select { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, [tabindex='-1']:focus-visible { outline: 3px solid var(--coral); outline-offset: 3px; }
+::selection { color: var(--carbon); background: var(--soft-coral); }
+.sr-only { position: fixed !important; top: 0 !important; left: 0 !important; display: block !important; width: 1px !important; min-width: 0 !important; max-width: 1px !important; height: 1px !important; padding: 0 !important; margin: 0 !important; overflow: hidden !important; contain: strict !important; clip: rect(0, 0, 0, 0) !important; clip-path: inset(50%) !important; white-space: normal !important; border: 0 !important; table-layout: fixed !important; }
+.sr-only * { max-width: 1px !important; overflow: hidden !important; overflow-wrap: anywhere !important; }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }

@@ -18,9 +18,9 @@ describe('application routes', () => {
 
   it('renders root, redirects app, and preserves explicit auth destinations', async () => {
     const fixture = TestBed.createComponent(RouteHost); fixture.detectChanges(); const router = TestBed.inject(Router);
-    await router.navigateByUrl('/'); expect(fixture.nativeElement.textContent).toContain('Make the long link lighter');
-    await router.navigateByUrl('/app'); expect(router.url).toBe('/app/login'); expect(fixture.nativeElement.textContent).toContain('Sign in');
-    for (const [url, text] of [['/app/register', 'Create your account'], ['/app/check-email', 'Check your email'], ['/app/verify', 'Verify your account'], ['/app/resend-verification', 'Resend verification']] as const) {
+    await router.navigateByUrl('/'); expect(fixture.nativeElement.textContent).toContain('Enlaces largos. Curtu los deja cortos.');
+    await router.navigateByUrl('/app'); expect(router.url).toBe('/app/login'); expect(fixture.nativeElement.textContent).toContain('Iniciar sesión');
+    for (const [url, text] of [['/app/register', 'Crear una cuenta'], ['/app/check-email', 'Revisa tu correo'], ['/app/verify', 'Verificar la cuenta'], ['/app/resend-verification', 'Reenviar verificación']] as const) {
       await router.navigateByUrl(url); expect(fixture.nativeElement.textContent).toContain(text);
     }
   });

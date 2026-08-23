@@ -65,18 +65,18 @@ describe('RouterOutlet-backed authentication journeys', () => {
     TestBed.inject(SessionStore).markActive();
     await router.navigateByUrl('/app/logout'); fixture.detectChanges();
     expect(fixture.debugElement.query(By.directive(LogoutSessionPage))).not.toBeNull();
-    expect(fixture.nativeElement.textContent).toContain('Your session is active.');
-    expect(fixture.nativeElement.querySelector('button')?.textContent).toContain('Sign out');
+    expect(fixture.nativeElement.textContent).toContain('Tu sesión está activa.');
+    expect(fixture.nativeElement.querySelector('button')?.textContent).toContain('Cerrar sesión');
     (fixture.nativeElement.querySelector('button') as HTMLButtonElement).click();
     expect(TestBed.inject(SessionStore).state()).toBe('anonymous');
     fixture.detectChanges();
     const pendingStatus = fixture.nativeElement.querySelector('[role="status"]') as HTMLElement;
     expect(pendingStatus).not.toBeNull();
-    expect(pendingStatus.textContent).toContain('Signing out');
+    expect(pendingStatus.textContent).toContain('Cerrando sesión');
     http.expectOne('/api/v1/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
     await fixture.whenStable(); fixture.detectChanges();
     expect(TestBed.inject(SessionStore).state()).toBe('anonymous');
-    expect(fixture.nativeElement.textContent).toContain('You’re signed out.');
+    expect(fixture.nativeElement.textContent).toContain('La sesión está cerrada.');
     expect(fixture.nativeElement.querySelector('[role="status"]')).not.toBeNull();
   });
 
@@ -90,8 +90,8 @@ describe('RouterOutlet-backed authentication journeys', () => {
     http.expectOne('/api/v1/auth/logout').flush(null, { status: 503, statusText: 'Unavailable' });
     await fixture.whenStable(); fixture.detectChanges();
     expect(store.logoutState()).toBe('degraded');
-    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('couldn’t confirm');
-    expect(fixture.nativeElement.querySelector('button')?.textContent).toContain('Try again');
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('no pudimos confirmar');
+    expect(fixture.nativeElement.querySelector('button')?.textContent).toContain('Intentar de nuevo');
     (fixture.nativeElement.querySelector('button') as HTMLButtonElement).click();
     http.expectOne('/api/v1/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
     await fixture.whenStable(); fixture.detectChanges();

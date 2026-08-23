@@ -9,17 +9,17 @@ import {
   ProblemDetails,
 } from './create-link.models';
 
-export const GENERIC_CREATE_LINK_MESSAGE = 'We could not create that short link. Please try again.';
-export const INVALID_DESTINATION_MESSAGE = 'That destination is not valid.';
+export const GENERIC_CREATE_LINK_MESSAGE = 'No pudimos crear el enlace corto. Inténtalo de nuevo.';
+export const INVALID_DESTINATION_MESSAGE = 'La URL de destino no es válida.';
 export const COLLISION_EXHAUSTED_MESSAGE =
-  'We could not find an available short code. Please try again.';
+  'No encontramos un código corto disponible. Inténtalo de nuevo.';
 export const STORAGE_UNAVAILABLE_MESSAGE =
-  'ShortLink is temporarily unavailable. Please try again shortly.';
-export const ALIAS_SIGN_IN_MESSAGE = 'Sign in with a verified account to create a custom alias.';
+  'curtu no está disponible temporalmente. Inténtalo de nuevo en unos minutos.';
+export const ALIAS_SIGN_IN_MESSAGE = 'Inicia sesión con una cuenta verificada para crear un alias.';
 export const ALIAS_INVALID_MESSAGE =
-  'Use 3 to 32 letters, numbers, or hyphens, starting and ending with a letter or number.';
-export const ALIAS_FORBIDDEN_MESSAGE = 'That alias cannot be used.';
-export const ALIAS_CONFLICT_MESSAGE = 'That alias is unavailable. Choose another one.';
+  'Usa entre 3 y 32 letras, números o guiones. Empieza y termina con una letra o un número.';
+export const ALIAS_FORBIDDEN_MESSAGE = 'Ese alias no se puede usar.';
+export const ALIAS_CONFLICT_MESSAGE = 'Ese alias no está disponible. Elige otro.';
 
 @Injectable()
 export class CreateLinkApi {

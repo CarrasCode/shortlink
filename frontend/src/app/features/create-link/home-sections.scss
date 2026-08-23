@@ -1,0 +1,23 @@
+:host { display: block; }
+.home-section { padding-block: clamp(4rem, 9vw, 7rem); border-top: 1px solid var(--border); }
+.kicker, h2, h3, p { margin-top: 0; }
+.kicker { margin-bottom: .7rem; color: var(--coral-action); font-size: .82rem; font-weight: 760; }
+.section-heading { display: grid; grid-template-columns: .5fr 1fr; gap: 2rem; align-items: start; margin-bottom: 2rem; }
+h2 { max-width: 42rem; margin-bottom: 0; font-size: clamp(2.2rem, 5vw, 4.3rem); line-height: 1; letter-spacing: -.06em; }
+.analytics-placeholder { min-height: 28rem; border: 1px solid var(--border); border-radius: calc(var(--radius) * 1.35); background: var(--surface); }
+.alias-section { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem clamp(2rem, 7vw, 6rem); align-items: center; }
+.alias-section > div:first-child p:last-child { color: var(--warm-gray); line-height: 1.55; }
+.alias-example { display: grid; gap: .65rem; padding: 1.5rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); font-family: var(--mono); box-shadow: var(--shadow); }
+.alias-example small { color: var(--warm-gray); font-family: var(--display); font-weight: 700; }
+.alias-example code { color: var(--warm-gray); text-decoration: line-through; text-decoration-color: var(--coral); }
+.alias-example span { color: var(--coral); }
+.alias-example strong { font-size: clamp(1.15rem, 3vw, 1.7rem); }
+.account-note { grid-column: 1 / -1; margin: 0; padding: 1rem 1.2rem; border-radius: .75rem; background: var(--soft-coral); }
+.account-note.success { color: var(--success); background: rgb(36 122 82 / .09); }
+.account-note a { color: inherit; font-weight: 750; }
+.validation-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+.validation-grid article { padding: 1.4rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.validation-grid h3 { margin-bottom: .6rem; }
+.validation-grid p { margin-bottom: 0; color: var(--warm-gray); line-height: 1.5; }
+@media (max-width: 54rem) { .section-heading, .alias-section { grid-template-columns: 1fr; } .account-note { grid-column: 1; } }
+@media (max-width: 38rem) { .validation-grid { grid-template-columns: 1fr; } .section-heading { gap: .5rem; } }

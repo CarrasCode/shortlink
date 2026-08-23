@@ -5,8 +5,9 @@ import { Router, RouterLink } from '@angular/router';
 
 import { AuthApi } from './auth-api';
 import { AuthPageBase, PASSWORD_HINT } from './auth-page-base';
+import { PasswordToggle } from './password-toggle';
 
-@Component({ selector: 'app-reset-page', imports: [CommonModule, ReactiveFormsModule, RouterLink], templateUrl: './reset-page.html', styleUrl: './auth-page.scss' })
+@Component({ selector: 'app-reset-page', imports: [CommonModule, ReactiveFormsModule, RouterLink, PasswordToggle], templateUrl: './reset-page.html', styleUrl: './auth-page.scss' })
 export class ResetPage extends AuthPageBase implements AfterViewInit {
   @ViewChild('heading') private readonly heading?: ElementRef<HTMLHeadingElement>;
   protected readonly token = new FormControl('', { nonNullable: true, validators: [Validators.required] });
@@ -18,8 +19,6 @@ export class ResetPage extends AuthPageBase implements AfterViewInit {
   private readonly router = inject(Router);
 
   ngAfterViewInit(): void { this.heading?.nativeElement.focus(); }
-
-  protected toggleConfirmation(): void { this.showConfirmation.update((visible) => !visible); }
 
   protected submit(): void {
     if (this.state() === 'pending') return;

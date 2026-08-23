@@ -44,7 +44,7 @@ describe('recovery and reset journeys', () => {
       if (error.status === 202) request.flush(null, error); else request.flush(error.error, error);
       await fixture.whenStable(); fixture.detectChanges();
       expect(TestBed.inject(Router).url).toBe('/app/check-email');
-      expect(fixture.nativeElement.textContent).toContain('same whether or not an account exists');
+      expect(fixture.nativeElement.textContent).toContain('exista o no una cuenta');
       expect(fixture.nativeElement.textContent).not.toMatch(/leak|secret|trace|backend|ACCOUNT_EXISTS|UNEXPECTED/i);
     }
   });
@@ -53,22 +53,54 @@ describe('recovery and reset journeys', () => {
     await navigate('/app/reset');
     input('reset-token', 'pasted-recovery-token'); input('reset-password', 'long-enough-password'); input('reset-confirm', 'different-password');
     (fixture.nativeElement.querySelector('form') as HTMLFormElement).requestSubmit(); fixture.detectChanges();
-    expect(http.match('/api/v1/auth/reset')).toHaveLength(0); expect(fixture.nativeElement.textContent).toContain('at least 12 characters');
+    expect(http.match('/api/v1/auth/reset')).toHaveLength(0); expect(fixture.nativeElement.textContent).toContain('al menos 12 caracteres');
     const page = fixture.debugElement.query(By.directive(ResetPage)).componentInstance as any;
     page.token.setValue('pasted-recovery-token'); page.password.setValue('long-enough-password'); page.confirm.setValue('long-enough-password'); fixture.detectChanges();
-    const password = fixture.nativeElement.querySelector('#reset-password') as HTMLInputElement;
-    (fixture.nativeElement.querySelectorAll('button[type="button"]')[0] as HTMLButtonElement).click(); fixture.detectChanges();
-    expect(password.type).toBe('text'); expect(password.nextElementSibling?.getAttribute('aria-pressed')).toBe('true');
-    const confirmation = fixture.nativeElement.querySelector('#reset-confirm') as HTMLInputElement;
-    const confirmationToggle = fixture.nativeElement.querySelectorAll('button[type="button"]')[1] as HTMLButtonElement;
-    confirmationToggle.click(); fixture.detectChanges();
-    expect({ type: confirmation.type, pressed: confirmationToggle.getAttribute('aria-pressed'), controls: confirmationToggle.getAttribute('aria-controls') }).toEqual({ type: 'text', pressed: 'true', controls: 'reset-confirm' });
-    (fixture.nativeElement.querySelector('form') as HTMLFormElement).requestSubmit(); fixture.detectChanges();
+    exerciseToggle('reset-password', 'contraseña');
+    exerciseToggle('reset-confirm', 'confirmación de contraseña');
+
+    const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    (fixture.nativeElement.querySelector('#reset-password') as HTMLInputElement).dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBe(false);
+    form.requestSubmit(); fixture.detectChanges();
     expect((fixture.nativeElement.querySelector('button[type="submit"]') as HTMLButtonElement).disabled).toBe(true);
     (fixture.nativeElement.querySelector('form') as HTMLFormElement).requestSubmit(); const requests = http.match('/api/v1/auth/reset'); expect(requests).toHaveLength(1);
     const request = requests[0]; expect(request.request.body).toEqual({ token: 'pasted-recovery-token', password: 'long-enough-password' });
     request.flush(null, { status: 204, statusText: 'No Content' }); await fixture.whenStable(); expect(TestBed.inject(Router).url).toBe('/app/login');
   });
+
+  function exerciseToggle(id: string, subject: string): void {
+    const field = fixture.nativeElement.querySelector(`#${id}`) as HTMLInputElement;
+    const toggle = fixture.nativeElement.querySelector(
+      `button[aria-controls="${id}"]`,
+    ) as HTMLButtonElement;
+    const activate = (key?: 'Enter' | ' '): void => {
+      toggle.focus();
+      if (key) {
+        toggle.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      }
+      toggle.click();
+      fixture.detectChanges();
+      expect(document.activeElement).toBe(toggle);
+      expect(http.match('/api/v1/auth/reset')).toHaveLength(0);
+    };
+
+    expect(field.closest('.password-field')).not.toBeNull();
+    expect(field.type).toBe('password');
+    expect(toggle.getAttribute('aria-controls')).toBe(id);
+    expect(toggle.getAttribute('aria-label')).toBe(`Mostrar ${subject}`);
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    activate();
+    expect(field.type).toBe('text');
+    expect(toggle.getAttribute('aria-label')).toBe(`Ocultar ${subject}`);
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    activate('Enter');
+    expect(field.type).toBe('password');
+    activate(' ');
+    expect(field.type).toBe('text');
+    expect(toggle.getAttribute('aria-label')).toBe(`Ocultar ${subject}`);
+  }
 
   it('keeps form semantics addressable and focuses invalid and API feedback', async () => {
     await navigate('/app/recover'); const recover = fixture.nativeElement as HTMLElement;

@@ -18,7 +18,7 @@ test('manages owned links through the verified owner journey', async ({
   const email = `owner-${Date.now()}@example.com`;
   await registerVerifyLogin(page, email);
   await page.goto('/dashboard');
-  await expect(page.getByText(`Verified email: ${email}`)).toBeVisible();
+  await expect(page.getByText(email, { exact: true })).toBeVisible();
   expect(await (await page.request.get(`${backendUrl}/api/v1/me`)).json()).toEqual({
     email,
     emailVerified: true,
@@ -39,14 +39,14 @@ test('manages owned links through the verified owner journey', async ({
   expire(expired.code);
 
   await page.goto('/dashboard');
-  await expect(page.getByText(`${active.code} — ACTIVE`)).toBeVisible();
+  await expect(page.getByText('ACTIVO', { exact: true })).toBeVisible();
   await expect(page.getByText('My-Story', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: `${frontendUrl}/r/My-Story` })).toBeVisible();
-  await page.getByRole('button', { name: 'Show analytics' }).click();
-  await expect(page.getByRole('heading', { name: 'Observed redirect analytics' })).toBeVisible();
-  await expect(page.getByText(/observed active redirects \(302 responses\)/)).toBeVisible();
-  await expect(page.getByText('NOT_IDENTIFIED_AS_BOT')).toBeVisible();
-  await expect(page.getByText(/not destination visits/)).toBeVisible();
+  await page.getByRole('button', { name: 'Ver analíticas' }).click();
+  await expect(page.getByRole('heading', { name: 'Actividad observada' })).toBeVisible();
+  await expect(page.getByText('Redirecciones activas observadas')).toBeVisible();
+  await expect(page.getByText('Sin automatización identificada')).toBeVisible();
+  await expect(page.getByText(/no visitas al destino/)).toBeVisible();
   expect(
     (await page.context().cookies()).filter(
       ({ name }) => name.startsWith('analytics') || name.startsWith('_ga'),
@@ -57,31 +57,31 @@ test('manages owned links through the verified owner journey', async ({
     (route) => route.fulfill({ status: 503, contentType: 'application/problem+json', body: '{}' }),
     { times: 1 },
   );
-  await page.getByRole('button', { name: 'Show analytics' }).click();
-  await expect(page.getByRole('alert')).toContainText('Analytics are temporarily unavailable');
-  await page.getByLabel('Show links').selectOption('expired');
-  await expect(page.getByText(`${expired.code} — EXPIRED`)).toBeVisible();
+  await page.getByRole('button', { name: 'Ver analíticas' }).click();
+  await expect(page.getByRole('alert')).toContainText('Las analíticas no están disponibles temporalmente');
+  await page.getByLabel('Mostrar enlaces').selectOption('expired');
+  await expect(page.getByText('EXPIRADO', { exact: true })).toBeVisible();
   await expect(page.getByText(active.code)).toHaveCount(0);
-  await page.getByLabel('Show links').selectOption('all');
-  await expect(page.getByText(`${expired.code} — EXPIRED`)).toBeVisible();
+  await page.getByLabel('Mostrar enlaces').selectOption('all');
+  await expect(page.getByText('EXPIRADO', { exact: true })).toBeVisible();
 
   const csrf = await page.request.delete(`${backendUrl}/api/v1/me/links/${active.code}`);
   expect(csrf.status()).toBe(403);
   const activeRow = page.locator('li').filter({ hasText: active.code });
-  await activeRow.getByRole('button', { name: 'Delete', exact: true }).focus();
-  await activeRow.getByRole('button', { name: 'Delete', exact: true }).click();
+  await activeRow.getByRole('button', { name: 'Eliminar', exact: true }).focus();
+  await activeRow.getByRole('button', { name: 'Eliminar', exact: true }).click();
   await expect(page.locator('#delete-confirm')).toBeFocused();
-  await page.getByRole('button', { name: 'Delete link', exact: true }).click();
-  await expect(page.locator('p.live')).toContainText('Link deleted.');
+  await page.getByRole('button', { name: 'Eliminar enlace', exact: true }).click();
+  await expect(page.locator('p.live')).toContainText('Enlace eliminado.');
   await expect(page.locator('#dashboard-title')).toBeFocused();
   expect((await request.get(`${backendUrl}/r/my-story`, { maxRedirects: 0 })).status()).toBe(404);
 
-  await expect(page.getByText(`${active.code} — DELETED`)).toBeVisible();
+  await expect(page.getByText('ELIMINADO', { exact: true })).toBeVisible();
   await page.locator('button[data-action="restore"]').click();
-  await expect(page.locator('p.live')).toContainText('Link restored.');
+  await expect(page.locator('p.live')).toContainText('Enlace restaurado.');
   await expect(page.locator('#dashboard-title')).toBeFocused();
-  await activeRow.getByRole('button', { name: 'Show analytics', exact: true }).click();
-  await expect(page.getByText(/observed active redirects \(302 responses\)/)).toBeVisible();
+  await activeRow.getByRole('button', { name: 'Ver analíticas', exact: true }).click();
+  await expect(page.getByText('Redirecciones activas observadas')).toBeVisible();
   const restored = await request.get(`${backendUrl}/r/MY-STORY`, { maxRedirects: 0 });
   expect(restored.status()).toBe(302);
   expect(restored.headers()['location']).toBe(`https://example.com/active-owner`);
@@ -90,7 +90,7 @@ test('manages owned links through the verified owner journey', async ({
   const otherEmail = `other-${Date.now()}@example.com`;
   await registerVerifyLogin(other, otherEmail);
   await other.goto('/dashboard');
-  await expect(other.getByText(`Verified email: ${otherEmail}`)).toBeVisible();
+  await expect(other.getByText(otherEmail, { exact: true })).toBeVisible();
   await expect(other.getByText(active.code)).toHaveCount(0);
   expect(
     (await other.request.get(`${backendUrl}/api/v1/me/links/${active.code}/analytics`)).status(),
@@ -126,18 +126,18 @@ async function registerVerifyLogin(
   email: string,
 ): Promise<void> {
   await page.goto('/app/register');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password', { exact: true }).fill(password);
-  await page.getByLabel('Confirm password').fill(password);
-  await page.getByRole('button', { name: 'Create account' }).click();
+  await page.getByLabel('Correo electrónico').fill(email);
+  await page.getByLabel('Contraseña', { exact: true }).fill(password);
+  await page.getByLabel('Confirmar contraseña').fill(password);
+  await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await expect(page).toHaveURL(/\/app\/check-email$/);
   await page.goto('/app/verify');
-  await page.getByLabel('Verification token').fill(await waitForToken(email));
-  await page.getByRole('button', { name: 'Verify account' }).click();
+  await page.getByLabel('Código de verificación').fill(await waitForToken(email));
+  await page.getByRole('button', { name: 'Verificar cuenta' }).click();
   await expect(page).toHaveURL(/\/app\/login$/);
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByLabel('Correo electrónico').fill(email);
+  await page.getByLabel('Contraseña', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Iniciar sesión' }).click();
   await expect(page).toHaveURL(/\/$/);
 }
 
@@ -147,13 +147,13 @@ async function createLink(
   alias?: string,
 ): Promise<{ code: string }> {
   await page.goto('/');
-  await page.getByLabel('Destination URL').fill(`https://example.com/${suffix}`);
-  if (alias) await page.getByLabel('Custom alias (optional)').fill(alias);
+  await page.getByLabel('URL de destino').fill(`https://example.com/${suffix}`);
+  if (alias) await page.getByLabel('Alias personalizado').fill(alias);
   const response = page.waitForResponse(
     (response) =>
       response.url() === `${frontendUrl}/api/v1/links` && response.request().method() === 'POST',
   );
-  await page.getByRole('button', { name: 'Create link' }).click();
+  await page.getByRole('button', { name: 'Acortar', exact: true }).click();
   const body = (await (await response).json()) as {
     code: string;
     publicUrl: string;

@@ -1,0 +1,16 @@
+<section class="panel" [attr.aria-label]="example() ? 'Ejemplo del panel de analíticas' : 'Analíticas del enlace'">
+  <header>
+    <div>
+      @if (example()) { <p class="kicker">Ejemplo del panel</p> }
+      <h2>{{ example() ? 'Así se ve la actividad de un enlace' : 'Actividad observada' }}</h2>
+    </div>
+    @if (data().dataAsOf) { <p class="as-of">Datos hasta<br /><strong>{{ data().dataAsOf }}</strong></p> }
+  </header>
+  @if (data().stale) { <p class="stale" role="status">Los datos pueden estar desactualizados.</p> }
+  <div class="analytics-grid">
+    <app-redirect-summary [total]="data().lifetimeTotal" />
+    <article class="chart-card daily"><h3>Evolución diaria</h3><app-daily-evolution-chart [data]="data().daily" /></article>
+    <article class="chart-card bots"><h3>Clasificación automatizada</h3><app-bot-classification-chart [totals]="data().botTotals" /></article>
+  </div>
+  <p class="note">Las cifras cuentan redirecciones activas observadas. La clasificación de bots no confirma que el resto del tráfico sea humano.</p>
+</section>

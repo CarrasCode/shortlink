@@ -1,6 +1,16 @@
 import { CommonModule } from '@angular/common';
-import { Component, ElementRef, ViewChild, inject, signal } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  DestroyRef,
+  ElementRef,
+  ViewChild,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { Subscription, merge } from 'rxjs';
 
 import {
   COLLISION_EXHAUSTED_MESSAGE,
@@ -16,10 +26,12 @@ import {
 } from './create-link-api';
 import { JourneyState } from './create-link.models';
 import { SessionStore } from '../auth/session-store';
+import { HomeSections } from './home-sections';
+import { CuttingScissors } from './cutting-scissors';
 
 @Component({
   selector: 'app-create-link-page',
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, HomeSections, CuttingScissors],
   providers: [CreateLinkApi],
   templateUrl: './create-link-page.html',
   styleUrl: './create-link-page.scss',
@@ -28,45 +40,91 @@ export class CreateLinkPage {
   protected readonly destination = new FormControl('', { nonNullable: true });
   protected readonly alias = new FormControl('', { nonNullable: true });
   protected readonly state = signal<JourneyState>({ phase: 'idle' });
+  protected readonly animationCycle = signal(0);
+  protected readonly resultReady = signal(false);
   protected readonly session = inject(SessionStore);
   private readonly api = inject(CreateLinkApi);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly changeDetector = inject(ChangeDetectorRef);
   private attempt = 0;
+  private activeRequest?: Subscription;
 
   @ViewChild('result') private result?: ElementRef<HTMLElement>;
   @ViewChild('error') private error?: ElementRef<HTMLElement>;
+  @ViewChild(CuttingScissors) private cutter?: CuttingScissors;
+
+  constructor() {
+    merge(this.destination.valueChanges, this.alias.valueChanges)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (!['pending', 'success'].includes(this.state().phase)) return;
+        this.resetJourney();
+      });
+    this.destroyRef.onDestroy(() => this.invalidateActiveRequest());
+  }
 
   protected submit(): void {
     if (this.state().phase === 'pending') return;
 
     const value = this.destination.value.trim();
     if (!value) {
-      this.state.set({ phase: 'error', message: 'Enter a destination URL.' });
+      this.state.set({ phase: 'error', message: 'Introduce una URL de destino.' });
       this.focusRegion('error');
       return;
     }
 
     const attempt = ++this.attempt;
+    this.animationCycle.set(attempt);
+    this.resultReady.set(false);
     this.state.set({ phase: 'pending' });
     const alias =
       this.session.state() === 'active' && this.alias.value !== '' ? this.alias.value : undefined;
-    this.api.create(value, alias).subscribe({
+    this.cutter?.begin(snapshotMaterial(value));
+    this.activeRequest = this.api.create(value, alias).subscribe({
       next: (response) => {
         if (attempt !== this.attempt) return;
+        this.activeRequest = undefined;
         const url = safePublicUrl(response.publicUrl);
         if (!url) {
           this.state.set({ phase: 'error', message: GENERIC_CREATE_LINK_MESSAGE });
+          this.cutter?.fail();
           this.focusRegion('error');
           return;
         }
         this.state.set({ phase: 'success', url, copy: 'idle' });
-        this.focusRegion('result');
+        const completion = this.cutter?.complete() ?? true;
+        if (typeof completion === 'boolean') this.revealResult(attempt, completion);
+        else void completion.then((completed) => this.revealResult(attempt, completed));
       },
       error: (failure: { kind?: string }) => {
         if (attempt !== this.attempt) return;
+        this.activeRequest = undefined;
         this.state.set({ phase: 'error', message: messageFor(failure.kind) });
+        this.cutter?.fail();
         this.focusRegion('error');
       },
     });
+  }
+
+  private revealResult(attempt: number, completed: boolean): void {
+    if (!completed || attempt !== this.attempt || this.state().phase !== 'success') return;
+    this.resultReady.set(true);
+    this.changeDetector.detectChanges();
+    this.result?.nativeElement.focus();
+  }
+
+  private resetJourney(): void {
+    this.invalidateActiveRequest();
+    this.animationCycle.set(this.attempt);
+    this.resultReady.set(false);
+    this.state.set({ phase: 'idle' });
+    this.cutter?.cancel();
+  }
+
+  private invalidateActiveRequest(): void {
+    ++this.attempt;
+    this.activeRequest?.unsubscribe();
+    this.activeRequest = undefined;
   }
 
   protected async copy(): Promise<void> {
@@ -74,8 +132,8 @@ export class CreateLinkPage {
     if (current.phase !== 'success') return;
     const attempt = this.attempt;
     try {
-      if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
-      await navigator.clipboard.writeText(current.url);
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(current.url);
+      else if (!fallbackCopy(current.url)) throw new Error('Clipboard unavailable');
       if (attempt === this.attempt && this.state().phase === 'success') {
         this.state.update((state) =>
           state.phase === 'success' ? { ...state, copy: 'success' } : state,
@@ -83,18 +141,39 @@ export class CreateLinkPage {
       }
     } catch {
       if (attempt === this.attempt && this.state().phase === 'success') {
+        const copied = fallbackCopy(current.url);
         this.state.update((state) =>
-          state.phase === 'success' ? { ...state, copy: 'failure' } : state,
+          state.phase === 'success' ? { ...state, copy: copied ? 'success' : 'failure' } : state,
         );
       }
     }
   }
 
   private focusRegion(region: 'result' | 'error'): void {
-    setTimeout(() => {
-      const element = region === 'result' ? this.result?.nativeElement : this.error?.nativeElement;
-      element?.focus();
-    });
+    this.changeDetector.detectChanges();
+    const element = region === 'result' ? this.result?.nativeElement : this.error?.nativeElement;
+    element?.focus();
+  }
+}
+
+function snapshotMaterial(value: string): string {
+  return value.length <= 96 ? value : `${value.slice(0, 95)}…`;
+}
+
+function fallbackCopy(value: string): boolean {
+  const textarea = document.createElement('textarea');
+  textarea.value = value;
+  textarea.setAttribute('readonly', '');
+  textarea.style.position = 'fixed';
+  textarea.style.opacity = '0';
+  document.body.append(textarea);
+  textarea.select();
+  try {
+    return typeof document.execCommand === 'function' && document.execCommand('copy');
+  } catch {
+    return false;
+  } finally {
+    textarea.remove();
   }
 }
 

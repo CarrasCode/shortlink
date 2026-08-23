@@ -10,6 +10,6 @@ import { SessionStore } from './features/auth/session-store';
   styleUrl: './app.scss'
 })
 export class App {
-  protected readonly title = 'ShortLink';
+  protected readonly title = 'curtu.';
   protected readonly session = inject(SessionStore);
 }
