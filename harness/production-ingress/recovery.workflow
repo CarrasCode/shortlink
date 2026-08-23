@@ -27,4 +27,8 @@ dump_command: pg_dump --format=custom --file=backup.dump
 upload_command: aws s3 cp backup.dump s3://configured-destination/REDACTED
 restore_command: pg_restore --clean --if-exists --dbname=isolated_restore backup.dump
 integrity_command: sha256sum --check backup.sha256
-flyway_command: flyway info --configFiles=REDACTED
+flyway_tool_image: flyway/flyway:13.3.0@sha256:eaaaef9e81578af3226576a6ff2b8ae949588e0ba298e9cc2e1b8c2fdb14b85a
+flyway_target: isolated-restore-database
+flyway_validate_command: flyway validate --configFiles=REDACTED --database=isolated-restore-database
+flyway_migrate_command: flyway migrate --configFiles=REDACTED --database=isolated-restore-database
+# The workflow is a contract only; an authorized operator performs restore and gates externally.
