@@ -31,9 +31,13 @@ public class IdentityController {
         String email; try { email=com.shortlink.identity.IdentityRules.email(body.email()); } catch (IllegalArgumentException e) { throw new AuthenticationService.AuthenticationFailure(); }
         var issued=authentication.login(email,body.password(),key(request)); return cookies(issued);
     }
-    @PostMapping("/refresh") public ResponseEntity<Void> refresh(HttpServletRequest request) {
-        jakarta.servlet.http.Cookie c=java.util.Arrays.stream(request.getCookies()==null?new jakarta.servlet.http.Cookie[0]:request.getCookies()).filter(x->"SL_REFRESH".equals(x.getName())).findFirst().orElse(null);
-        if(c==null) throw new AuthenticationService.AuthenticationFailure(); return cookies(authentication.refresh(c.getValue()));
+    @PostMapping("/refresh") public ResponseEntity<Void> refresh(HttpServletRequest request, HttpServletResponse response) {
+        try {
+            jakarta.servlet.http.Cookie c=java.util.Arrays.stream(request.getCookies()==null?new jakarta.servlet.http.Cookie[0]:request.getCookies()).filter(x->"SL_REFRESH".equals(x.getName())).findFirst().orElse(null);
+            if(c==null) throw new AuthenticationService.AuthenticationFailure(); return cookies(authentication.refresh(c.getValue()));
+        } catch (AuthenticationService.AuthenticationFailure failure) {
+            clear(response); throw failure;
+        }
     }
     @PostMapping("/logout") public ResponseEntity<Void> logout(java.security.Principal principal, HttpServletResponse response) {
         if(principal!=null) authentication.logout(UUID.fromString(principal.getName())); clear(response); return ResponseEntity.noContent().build();
