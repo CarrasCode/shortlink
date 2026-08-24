@@ -27,6 +27,5 @@
     <button type="submit" [disabled]="state() === 'pending'">{{ state() === 'pending' ? 'Restableciendo…' : 'Restablecer contraseña' }}</button>
   </form>
   <p id="reset-error" role="alert" aria-live="assertive" tabindex="-1">@if (state() === 'error') { No pudimos completar la acción. Inténtalo de nuevo. }</p>
-  <p aria-live="polite">@if (state() === 'accepted') { Tu contraseña se ha restablecido. }</p>
   <a routerLink="/app/login">Volver a iniciar sesión</a>
 </section>

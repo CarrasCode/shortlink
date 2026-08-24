@@ -13,10 +13,6 @@
   </nav>
 </header>
 
-@if (session.securityNotice()) {
-  <div class="security-notice" role="alert">No pudimos restaurar tu sesión. Inicia sesión de nuevo.</div>
-}
-
 <main aria-label="Contenido principal"><router-outlet /></main>
 
 <footer>
@@ -24,7 +20,12 @@
   <p>Enlaces cortos y métricas de redirección claras.</p>
   <nav aria-label="Navegación del pie">
     <a routerLink="/">Acortar un enlace</a>
-    @if (session.state() === 'active') { <a routerLink="/dashboard">Tus enlaces</a> }
-    @else { <a routerLink="/app/login">Iniciar sesión</a> }
+    @if (session.state() === 'active') {
+      <a routerLink="/dashboard">Tus enlaces</a>
+    } @else {
+      <a routerLink="/app/login">Iniciar sesión</a>
+    }
   </nav>
 </footer>
+
+<app-notification-host />

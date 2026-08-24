@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { SessionStore } from '../auth/session-store';
 import { Analytics, OwnerLinksApi, Filter, Link, Profile } from './owner-links-api';
+import { NotificationStore } from '../../shared/notifications/notification-store';
 
 export type AnalyticsState =
   { phase: 'loading' } | { phase: 'ready'; data: Analytics } | { phase: 'error' };
@@ -15,7 +16,8 @@ export class OwnerLinksStore {
   readonly phase = signal<'loading' | 'ready' | 'empty' | 'error' | 'confirming' | 'mutating'>(
     'loading',
   );
-  readonly message = signal('');
+  readonly confirmationCode = signal<string | null>(null);
+  readonly listError = signal('');
   readonly analyticsCode = signal<string | null>(null);
   readonly analyticsState = signal<AnalyticsState | null>(null);
   readonly canPrevious = computed(() => this.historyDepth() > 1);
@@ -25,8 +27,10 @@ export class OwnerLinksStore {
   private api = inject(OwnerLinksApi);
   private router = inject(Router);
   private session = inject(SessionStore);
+  private notifications = inject(NotificationStore);
   load(filter = this.filter(), cursor?: string): void {
     this.filter.set(filter);
+    this.listError.set('');
     this.phase.set('loading');
     this.api.list(filter, cursor).subscribe({
       next: (p) => {
@@ -34,47 +38,47 @@ export class OwnerLinksStore {
         this.next.set(p.nextCursor);
         this.phase.set(p.items.length ? 'ready' : 'empty');
       },
-      error: (e) => this.fail(e),
+      error: (e) => this.failList(e),
     });
   }
   start(code: string): void {
-    this.message.set(code);
+    this.confirmationCode.set(code);
     this.phase.set('confirming');
   }
   cancel(): void {
+    this.confirmationCode.set(null);
     this.phase.set(this.items().length ? 'ready' : 'empty');
   }
   delete(code: string): void {
     this.phase.set('mutating');
     this.api.delete(code).subscribe({
       next: () => {
-        this.message.set('Enlace eliminado.');
+        this.confirmationCode.set(null);
+        this.notifications.success('Enlace eliminado.');
         this.mutationRevision.update((v) => v + 1);
         this.load(this.filter());
       },
-      error: (e) => this.fail(e),
+      error: (e) => this.failMutation(e, 'No pudimos eliminar el enlace. Inténtalo de nuevo.'),
     });
   }
   restore(code: string): void {
     this.phase.set('mutating');
     this.api.restore(code).subscribe({
       next: () => {
-        this.message.set('Enlace restaurado.');
+        this.notifications.success('Enlace restaurado.');
         this.mutationRevision.update((v) => v + 1);
         this.load(this.filter());
       },
-      error: (e) => this.fail(e),
+      error: (e) => this.failMutation(e, 'No pudimos restaurar el enlace. Inténtalo de nuevo.'),
     });
   }
   showAnalytics(code: string): void {
     this.analyticsCode.set(code);
     this.analyticsState.set({ phase: 'loading' });
-    this.api
-      .analytics(code)
-      .subscribe({
-        next: (data) => this.analyticsState.set({ phase: 'ready', data }),
-        error: () => this.analyticsState.set({ phase: 'error' }),
-      });
+    this.api.analytics(code).subscribe({
+      next: (data) => this.analyticsState.set({ phase: 'ready', data }),
+      error: () => this.analyticsState.set({ phase: 'error' }),
+    });
   }
   filterTo(filter: Filter): void {
     this.history = [undefined];
@@ -102,16 +106,30 @@ export class OwnerLinksStore {
         this.profile.set(p);
         this.load();
       },
-      error: (e) => this.fail(e),
+      error: (e) => this.failList(e),
     });
   }
-  private fail(e: { status?: number }): void {
+  private failList(e: { status?: number }): void {
     if (e.status === 401) {
-      this.session.markAnonymous('security');
-      this.router.navigateByUrl('/app/login', { replaceUrl: true });
+      this.loseSession();
       return;
     }
-    this.message.set('No pudimos cargar tus enlaces. Inténtalo de nuevo.');
+    this.listError.set('No pudimos cargar tus enlaces. Inténtalo de nuevo.');
     this.phase.set('error');
+  }
+
+  private failMutation(e: { status?: number }, message: string): void {
+    if (e.status === 401) {
+      this.loseSession();
+      return;
+    }
+    this.confirmationCode.set(null);
+    this.phase.set(this.items().length ? 'ready' : 'empty');
+    this.notifications.error(message);
+  }
+
+  private loseSession(): void {
+    this.session.markAnonymous('security');
+    void this.router.navigateByUrl('/app/login', { replaceUrl: true });
   }
 }

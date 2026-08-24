@@ -1,0 +1,25 @@
+<section class="notification-stack" aria-label="Notificaciones">
+  @for (notification of store.notifications(); track notification.id) {
+    <article
+      class="notification"
+      [class.error]="notification.kind === 'error'"
+      [attr.role]="notification.kind === 'error' ? 'alert' : 'status'"
+      [attr.aria-live]="notification.kind === 'error' ? 'assertive' : 'polite'"
+      [attr.aria-atomic]="true"
+      (mouseenter)="store.pause(notification.id, 'hover')"
+      (mouseleave)="store.resume(notification.id, 'hover')"
+      (focusin)="store.pause(notification.id, 'focus')"
+      (focusout)="store.resume(notification.id, 'focus')"
+    >
+      <span class="marker" aria-hidden="true"></span>
+      <p>{{ notification.message }}</p>
+      <button
+        type="button"
+        (click)="store.dismiss(notification.id)"
+        [attr.aria-label]="'Cerrar notificación: ' + notification.message"
+      >
+        <span aria-hidden="true">×</span>
+      </button>
+    </article>
+  }
+</section>

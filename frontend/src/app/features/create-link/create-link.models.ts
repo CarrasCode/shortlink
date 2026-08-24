@@ -35,7 +35,6 @@ export type JourneyState =
   | {
       phase: 'success';
       url: string;
-      copy: 'idle' | 'success' | 'failure';
-      qr: 'idle' | 'pending' | 'success' | 'failure';
+      qr: 'idle' | 'pending';
     }
-  | { phase: 'error'; message: string };
+  | { phase: 'error'; message: string; delivery: 'inline' | 'toast' };

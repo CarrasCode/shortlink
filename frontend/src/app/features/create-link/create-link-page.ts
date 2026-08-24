@@ -30,6 +30,7 @@ import { JourneyState } from './create-link.models';
 import { SessionStore } from '../auth/session-store';
 import { HomeSections } from './home-sections';
 import { CuttingScissors } from './cutting-scissors';
+import { NotificationStore } from '../../shared/notifications/notification-store';
 
 export const QR_DOWNLOAD = new InjectionToken<(url: string) => Promise<void>>('QR_DOWNLOAD', {
   factory: () => downloadQrPng,
@@ -53,6 +54,7 @@ export class CreateLinkPage {
   private readonly destroyRef = inject(DestroyRef);
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly downloadQr = inject(QR_DOWNLOAD);
+  private readonly notifications = inject(NotificationStore);
   private attempt = 0;
   private activeRequest?: Subscription;
 
@@ -75,7 +77,11 @@ export class CreateLinkPage {
 
     const value = this.destination.value.trim();
     if (!value) {
-      this.state.set({ phase: 'error', message: 'Introduce una URL de destino.' });
+      this.state.set({
+        phase: 'error',
+        message: 'Introduce una URL de destino.',
+        delivery: 'inline',
+      });
       this.focusRegion('error');
       return;
     }
@@ -93,12 +99,10 @@ export class CreateLinkPage {
         this.activeRequest = undefined;
         const url = safePublicUrl(response.publicUrl);
         if (!url) {
-          this.state.set({ phase: 'error', message: GENERIC_CREATE_LINK_MESSAGE });
-          this.cutter?.fail();
-          this.focusRegion('error');
+          this.failCreation('generic');
           return;
         }
-        this.state.set({ phase: 'success', url, copy: 'idle', qr: 'idle' });
+        this.state.set({ phase: 'success', url, qr: 'idle' });
         const completion = this.cutter?.complete() ?? true;
         if (typeof completion === 'boolean') this.revealResult(attempt, completion);
         else void completion.then((completed) => this.revealResult(attempt, completed));
@@ -106,9 +110,7 @@ export class CreateLinkPage {
       error: (failure: { kind?: string }) => {
         if (attempt !== this.attempt) return;
         this.activeRequest = undefined;
-        this.state.set({ phase: 'error', message: messageFor(failure.kind) });
-        this.cutter?.fail();
-        this.focusRegion('error');
+        this.failCreation(failure.kind);
       },
     });
   }
@@ -142,16 +144,14 @@ export class CreateLinkPage {
       if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(current.url);
       else if (!fallbackCopy(current.url)) throw new Error('Clipboard unavailable');
       if (attempt === this.attempt && this.state().phase === 'success') {
-        this.state.update((state) =>
-          state.phase === 'success' ? { ...state, copy: 'success' } : state,
-        );
+        this.notifications.success('Enlace copiado.');
       }
     } catch {
       if (attempt === this.attempt && this.state().phase === 'success') {
         const copied = fallbackCopy(current.url);
-        this.state.update((state) =>
-          state.phase === 'success' ? { ...state, copy: copied ? 'success' : 'failure' } : state,
-        );
+        if (copied) this.notifications.success('Enlace copiado.');
+        else
+          this.notifications.error('No pudimos copiarlo. Selecciona la URL y cópiala manualmente.');
       }
     }
   }
@@ -165,16 +165,27 @@ export class CreateLinkPage {
       await this.downloadQr(current.url);
       if (attempt === this.attempt && this.state().phase === 'success') {
         this.state.update((state) =>
-          state.phase === 'success' ? { ...state, qr: 'success' } : state,
+          state.phase === 'success' ? { ...state, qr: 'idle' } : state,
         );
+        this.notifications.success('Código QR descargado.');
       }
     } catch {
       if (attempt === this.attempt && this.state().phase === 'success') {
         this.state.update((state) =>
-          state.phase === 'success' ? { ...state, qr: 'failure' } : state,
+          state.phase === 'success' ? { ...state, qr: 'idle' } : state,
         );
+        this.notifications.error('No pudimos generar el código QR. Inténtalo de nuevo.');
       }
     }
+  }
+
+  private failCreation(kind?: string): void {
+    const message = messageFor(kind);
+    const delivery = isInputCorrection(kind) ? 'inline' : 'toast';
+    this.state.set({ phase: 'error', message, delivery });
+    this.cutter?.fail();
+    if (delivery === 'inline') this.focusRegion('error');
+    else this.notifications.error(message);
   }
 
   private focusRegion(region: 'result' | 'error'): void {
@@ -261,4 +272,16 @@ function messageFor(kind?: string): string {
     default:
       return GENERIC_CREATE_LINK_MESSAGE;
   }
+}
+
+function isInputCorrection(kind?: string): boolean {
+  return [
+    'invalid-destination',
+    'alias-authentication-required',
+    'alias-verified-owner-required',
+    'alias-invalid-format',
+    'alias-structurally-forbidden',
+    'alias-reserved',
+    'alias-conflict',
+  ].includes(kind ?? '');
 }

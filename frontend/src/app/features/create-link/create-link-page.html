@@ -36,16 +36,13 @@
                     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM15 14h2v2h-2zM18 14h2v3h-2zM14 18h3v2h-3zM19 19h1v1h-1z" /></svg>
                   </button>
                 </div>
-                @if (current.copy === 'success') { <p class="feedback copied" role="status" aria-live="polite">Enlace copiado.</p> }
-                @if (current.copy === 'failure') { <p class="feedback error" role="status" aria-live="polite">No pudimos copiarlo. Selecciona la URL y cópiala manualmente.</p> }
                 @if (current.qr === 'pending') { <p class="feedback" role="status" aria-live="polite">Generando el código QR…</p> }
-                @if (current.qr === 'success') { <p class="feedback copied" role="status" aria-live="polite">Código QR descargado.</p> }
-                @if (current.qr === 'failure') { <p class="feedback error" role="alert">No pudimos generar el código QR. Inténtalo de nuevo.</p> }
               </div>
             }
           </app-cutting-scissors>
           @if (current.phase === 'pending') { <p class="feedback" role="status" aria-live="polite">Acortando el enlace…</p> }
-          @if (current.phase === 'error') { <p #error class="feedback error" tabindex="-1" role="alert" aria-live="assertive">{{ current.message }}</p> }
+          @if (current.phase === 'error' && current.delivery === 'inline') { <p #error class="feedback error" tabindex="-1" role="alert" aria-live="assertive">{{ current.message }}</p> }
+          @if (current.phase === 'error' && current.delivery === 'toast') { <p class="feedback error">La creación no se completó.</p> }
           @if (current.phase === 'success' && resultReady()) { <p class="completion-status" role="status" aria-live="polite">Enlace corto listo.</p> }
         }
       </div>

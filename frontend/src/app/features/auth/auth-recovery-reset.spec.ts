@@ -6,6 +6,7 @@ import { By } from '@angular/platform-browser';
 import { Router, RouterOutlet, provideRouter } from '@angular/router';
 
 import { routes } from '../../app.routes';
+import { NotificationStore } from '../../shared/notifications/notification-store';
 import { RecoverPage } from './recover-page';
 import { ResetPage } from './reset-page';
 
@@ -18,8 +19,9 @@ describe('recovery and reset journeys', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({ imports: [RecoveryHost], providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter(routes)] }).compileComponents();
     fixture = TestBed.createComponent(RecoveryHost); http = TestBed.inject(HttpTestingController); fixture.detectChanges();
+    TestBed.inject(NotificationStore).clear();
   });
-  afterEach(() => http.verify());
+  afterEach(() => { TestBed.inject(NotificationStore).clear(); http.verify(); });
 
   const navigate = async (path: string) => { await TestBed.inject(Router).navigateByUrl(path); fixture.detectChanges(); };
   const input = (id: string, value: string) => { const element = fixture.nativeElement.querySelector(`#${id}`) as HTMLInputElement; element.value = value; element.dispatchEvent(new Event('input', { bubbles: true })); element.dispatchEvent(new Event('change', { bubbles: true })); return element; };
@@ -51,6 +53,7 @@ describe('recovery and reset journeys', () => {
 
   it('validates reset fields, supports pasted tokens and show/hide controls, and guards duplicate submission', async () => {
     await navigate('/app/reset');
+    expect(fixture.nativeElement.querySelector('[aria-live="polite"]')).toBeNull();
     input('reset-token', 'pasted-recovery-token'); input('reset-password', 'long-enough-password'); input('reset-confirm', 'different-password');
     (fixture.nativeElement.querySelector('form') as HTMLFormElement).requestSubmit(); fixture.detectChanges();
     expect(http.match('/api/v1/auth/reset')).toHaveLength(0); expect(fixture.nativeElement.textContent).toContain('al menos 12 caracteres');
@@ -68,6 +71,7 @@ describe('recovery and reset journeys', () => {
     (fixture.nativeElement.querySelector('form') as HTMLFormElement).requestSubmit(); const requests = http.match('/api/v1/auth/reset'); expect(requests).toHaveLength(1);
     const request = requests[0]; expect(request.request.body).toEqual({ token: 'pasted-recovery-token', password: 'long-enough-password' });
     request.flush(null, { status: 204, statusText: 'No Content' }); await fixture.whenStable(); expect(TestBed.inject(Router).url).toBe('/app/login');
+    expect(TestBed.inject(NotificationStore).notifications()[0].message).toBe('Contraseña actualizada. Ya puedes iniciar sesión.');
   });
 
   function exerciseToggle(id: string, subject: string): void {

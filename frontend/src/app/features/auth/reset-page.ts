@@ -3,6 +3,7 @@ import { AfterViewInit, Component, ElementRef, ViewChild, inject, signal } from 
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
+import { NotificationStore } from '../../shared/notifications/notification-store';
 import { AuthApi } from './auth-api';
 import { AuthPageBase, PASSWORD_HINT } from './auth-page-base';
 import { PasswordToggle } from './password-toggle';
@@ -17,6 +18,7 @@ export class ResetPage extends AuthPageBase implements AfterViewInit {
   protected readonly showConfirmation = signal(false);
   private readonly api = inject(AuthApi);
   private readonly router = inject(Router);
+  private readonly notifications = inject(NotificationStore);
 
   ngAfterViewInit(): void { this.heading?.nativeElement.focus(); }
 
@@ -33,7 +35,11 @@ export class ResetPage extends AuthPageBase implements AfterViewInit {
     });
   }
 
-  private accept(): void { this.state.set('accepted'); void this.router.navigateByUrl('/app/login'); }
+  private accept(): void {
+    this.state.set('accepted');
+    this.notifications.success('Contraseña actualizada. Ya puedes iniciar sesión.');
+    void this.router.navigateByUrl('/app/login');
+  }
 }
 
 function matchingPasswords(control: AbstractControl): { mismatch: true } | null {

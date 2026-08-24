@@ -11,7 +11,6 @@ nav a:hover { color: var(--coral-action); }
 .nav-action:hover { background: var(--coral-action-hover); }
 .session-state { display: inline-flex; gap: .4rem; align-items: center; color: var(--warm-gray); font-size: .78rem; }
 .session-state i { width: .5rem; height: .5rem; border-radius: 50%; background: var(--success); }
-.security-notice { padding: .8rem max(1rem, calc((100% - 76rem) / 2)); color: #fff; background: var(--carbon); font-size: .9rem; text-align: center; }
 main { min-height: calc(100dvh - 13rem); }
 footer { display: grid; grid-template-columns: auto 1fr auto; gap: 2rem; align-items: center; padding-block: 2rem; border-top: 1px solid var(--border); }
 footer p { margin: 0; color: var(--warm-gray); font-size: .82rem; }

@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { OwnerLinksPage } from './owner-links-page';
 import { SessionStore } from '../auth/session-store';
+import { NotificationStore } from '../../shared/notifications/notification-store';
 
 describe('owner dashboard', () => {
   let fixture: ComponentFixture<OwnerLinksPage>;
@@ -19,9 +20,13 @@ describe('owner dashboard', () => {
     }).compileComponents();
     fixture = TestBed.createComponent(OwnerLinksPage);
     http = TestBed.inject(HttpTestingController);
+    TestBed.inject(NotificationStore).clear();
     fixture.detectChanges();
   });
-  afterEach(() => http.verify());
+  afterEach(() => {
+    TestBed.inject(NotificationStore).clear();
+    http.verify();
+  });
   const page = () => fixture.nativeElement as HTMLElement;
   const data = { email: 'owner@example.com', emailVerified: true };
   const link = {
@@ -81,6 +86,7 @@ describe('owner dashboard', () => {
     fixture.detectChanges();
     await new Promise((resolve) => setTimeout(resolve));
     expect(page().querySelector('#dashboard-title')).toBe(document.activeElement);
+    expect(notificationMessages()).toContain('Enlace eliminado.');
     (page().querySelector('#filter') as HTMLSelectElement).value = 'expired';
     (page().querySelector('#filter') as HTMLSelectElement).dispatchEvent(new Event('change'));
     fixture.detectChanges();
@@ -114,7 +120,8 @@ describe('owner dashboard', () => {
       .flush(null, { status: 204, statusText: 'No Content' });
     http.expectOne('/api/v1/me/links?filter=all&limit=20').flush({ items: [], nextCursor: null });
     fixture.detectChanges();
-    expect(page().textContent).toContain('Enlace restaurado.');
+    expect(notificationMessages()).toContain('Enlace restaurado.');
+    expect(page().textContent).not.toContain('Enlace restaurado.');
     await new Promise((resolve) => setTimeout(resolve));
     expect(page().querySelector('#dashboard-title') as HTMLElement).toBe(document.activeElement);
   });
@@ -125,7 +132,50 @@ describe('owner dashboard', () => {
       .expectOne('/api/v1/me/links?filter=active&limit=20')
       .flush({}, { status: 503, statusText: 'Unavailable' });
     fixture.detectChanges();
-    expect(page().querySelector('[role="alert"]')).not.toBeNull();
+    expect(page().querySelector('[role="alert"]')?.textContent).toContain(
+      'No pudimos cargar tus enlaces',
+    );
+    expect(notificationMessages()).toEqual([]);
+  });
+
+  it.each([
+    ['delete', 'No pudimos eliminar el enlace. Inténtalo de nuevo.'],
+    ['restore', 'No pudimos restaurar el enlace. Inténtalo de nuevo.'],
+  ])('reports %s mutation failures with an operation-specific toast', (operation, message) => {
+    http.expectOne('/api/v1/me').flush(data);
+    http.expectOne('/api/v1/me/links?filter=active&limit=20').flush({
+      items: [
+        operation === 'restore'
+          ? {
+              ...link,
+              status: 'DELETED',
+              deletedAt: '2026-01-02T00:00:00Z',
+              restoreUntil: '2026-02-01T00:00:00Z',
+            }
+          : link,
+      ],
+      nextCursor: null,
+    });
+    fixture.detectChanges();
+
+    if (operation === 'delete') {
+      (page().querySelector('.actions .secondary') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      (page().querySelector('.confirm button') as HTMLButtonElement).click();
+      http
+        .expectOne('/api/v1/me/links/Ab12cd34')
+        .flush({}, { status: 503, statusText: 'Unavailable' });
+    } else {
+      (page().querySelector('[data-action="restore"]') as HTMLButtonElement).click();
+      http
+        .expectOne('/api/v1/me/links/Ab12cd34/restore')
+        .flush({}, { status: 503, statusText: 'Unavailable' });
+    }
+    fixture.detectChanges();
+
+    expect(notificationMessages()).toContain(message);
+    expect(page().textContent).not.toContain('No pudimos cargar tus enlaces');
+    expect(page().textContent).toContain('Ab12cd34');
   });
 
   it('routes a lost session to sign in without storage', async () => {
@@ -220,4 +270,10 @@ describe('owner dashboard', () => {
     fixture.detectChanges();
     expect(page().textContent).toContain('Las analíticas no están disponibles temporalmente');
   });
+
+  function notificationMessages(): string[] {
+    return TestBed.inject(NotificationStore)
+      .notifications()
+      .map((notification) => notification.message);
+  }
 });

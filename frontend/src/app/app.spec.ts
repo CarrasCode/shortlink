@@ -6,6 +6,7 @@ import { HttpTestingController } from '@angular/common/http/testing';
 
 import { App } from './app';
 import { SessionStore } from './features/auth/session-store';
+import { NotificationStore } from './shared/notifications/notification-store';
 
 describe('App', () => {
   beforeEach(async () => {
@@ -13,7 +14,10 @@ describe('App', () => {
       imports: [App],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
+    TestBed.inject(NotificationStore).clear();
   });
+
+  afterEach(() => TestBed.inject(NotificationStore).clear());
 
   it('renders the application shell and routing outlet', async () => {
     const fixture = TestBed.createComponent(App);
@@ -45,7 +49,12 @@ describe('App', () => {
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
     const bootstrap = store.bootstrap();
-    http.expectOne('/api/v1/auth/refresh').flush({ code: 'AUTHENTICATION_FAILED', detail: 'private detail' }, { status: 401, statusText: 'Unauthorized' });
+    http
+      .expectOne('/api/v1/auth/refresh')
+      .flush(
+        { code: 'AUTHENTICATION_FAILED', detail: 'private detail' },
+        { status: 401, statusText: 'Unauthorized' },
+      );
     await bootstrap;
     fixture.detectChanges();
     const alert = fixture.nativeElement.querySelector('[role="alert"]') as HTMLElement;
@@ -54,7 +63,10 @@ describe('App', () => {
     expect(alert.textContent).not.toContain('private detail');
     store.markActive();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[role="status"]')?.textContent).toContain('Sesión activa');
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[role="status"]')?.textContent).toContain(
+      'Sesión activa',
+    );
   });
 
   it('keeps an absent-cookie anonymous authentication failure generic without a security notice', async () => {
@@ -64,10 +76,25 @@ describe('App', () => {
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
     const bootstrap = store.bootstrap();
-    http.expectOne('/api/v1/auth/refresh').flush({ code: 'AUTHENTICATION_FAILED' }, { status: 401, statusText: 'Unauthorized' });
+    http
+      .expectOne('/api/v1/auth/refresh')
+      .flush({ code: 'AUTHENTICATION_FAILED' }, { status: 401, statusText: 'Unauthorized' });
     await bootstrap;
     fixture.detectChanges();
     expect(store.securityNotice()).toBe(false);
     expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('shows the persistent security toast for a local forced-anonymous transition', () => {
+    const fixture = TestBed.createComponent(App);
+    const store = TestBed.inject(SessionStore);
+    fixture.detectChanges();
+
+    store.markAnonymous('security');
+    fixture.detectChanges();
+
+    const alert = fixture.nativeElement.querySelector('[role="alert"]') as HTMLElement;
+    expect(alert.textContent).toContain('No pudimos restaurar tu sesión');
+    expect(TestBed.inject(NotificationStore).notifications()[0].persistent).toBe(true);
   });
 });

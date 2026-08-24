@@ -9,7 +9,8 @@ import { isNewerTabEvent, type SessionState, type TabEvent } from './auth.models
 export class SessionStore {
   private readonly api = inject(AuthApi);
   private readonly router = inject(Router);
-  private readonly channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('shortlink-auth');
+  private readonly channel =
+    typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('shortlink-auth');
   private readonly sender = crypto.randomUUID();
   private readonly revision = signal(0);
   private bootstrapPromise?: Promise<void>;
@@ -25,7 +26,9 @@ export class SessionStore {
         this.lastEvent = event.data;
         this.revision.update((value) => Math.max(value, Number(event.data.revision)));
         this.state.set(event.data.state);
-        this.logoutState.set(event.data.state === 'anonymous' && event.data.cause === 'logout' ? 'confirmed' : 'idle');
+        this.logoutState.set(
+          event.data.state === 'anonymous' && event.data.cause === 'logout' ? 'confirmed' : 'idle',
+        );
         this.securityNotice.set(event.data.cause === 'security');
       }
     });
@@ -53,7 +56,9 @@ export class SessionStore {
     this.securityNotice.set(false);
     this.publish('active', 'login');
   }
-  markAnonymous(cause: 'logout' | 'security' = 'logout'): void { this.publish('anonymous', cause); }
+  markAnonymous(cause: 'logout' | 'security' = 'logout'): void {
+    this.publish('anonymous', cause);
+  }
 
   async logout(): Promise<void> {
     if (this.logoutAttempts >= 2) return;
@@ -70,6 +75,7 @@ export class SessionStore {
 
   private publish(state: SessionState, cause: 'login' | 'logout' | 'security'): void {
     this.state.set(state);
+    this.securityNotice.set(cause === 'security');
     this.revision.update((value) => value + 1);
     const revision = `${this.revision()}`;
     const event: TabEvent = { v: 1, state, cause, revision, sender: this.sender };

@@ -9,15 +9,15 @@
     <select id="filter" [value]="store.filter()" (change)="store.filterTo($any($event.target).value)">
       <option value="active">Activos</option><option value="expired">Expirados</option><option value="all">Todos, incluidos los eliminados</option>
     </select>
-    <p class="live" role="status" aria-live="polite">{{ store.phase() === 'loading' ? 'Cargando tus enlaces…' : store.message() }}</p>
+    <p class="live" role="status" aria-live="polite">{{ store.phase() === 'loading' ? 'Cargando tus enlaces…' : '' }}</p>
   </div>
 
-  @if (store.phase() === 'error') { <p id="owner-error" class="state-panel error" role="alert" aria-live="assertive" tabindex="-1">{{ store.message() }}</p> }
+  @if (store.phase() === 'error') { <p id="owner-error" class="state-panel error" role="alert" aria-live="assertive" tabindex="-1">{{ store.listError() }}</p> }
   @if (store.phase() === 'empty') { <p class="state-panel empty">No hay enlaces para este filtro.</p> }
   @if (store.phase() === 'confirming') {
     <div id="delete-confirm" class="confirm" role="alert" aria-live="assertive" tabindex="-1">
-      <p><strong>Confirmar eliminación</strong>¿Quieres eliminar el enlace {{ store.message() }}?</p>
-      <button type="button" (click)="store.delete(store.message())">Eliminar enlace</button><button class="secondary" type="button" (click)="store.cancel()">Cancelar</button>
+      <p><strong>Confirmar eliminación</strong>¿Quieres eliminar el enlace {{ store.confirmationCode() }}?</p>
+      <button type="button" (click)="store.delete(store.confirmationCode()!)">Eliminar enlace</button><button class="secondary" type="button" (click)="store.cancel()">Cancelar</button>
     </div>
   }
 

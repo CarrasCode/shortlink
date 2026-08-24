@@ -6,6 +6,7 @@ import { provideRouter } from '@angular/router';
 import { CreateLinkPage, QR_DOWNLOAD, downloadQrPng } from './create-link-page';
 import { SessionStore } from '../auth/session-store';
 import { CUTTER_ANIMATION, CUTTER_REDUCED_MOTION } from './cutting-scissors';
+import { NotificationStore } from '../../shared/notifications/notification-store';
 
 describe('CreateLinkPage', () => {
   let fixture: ComponentFixture<CreateLinkPage>;
@@ -31,10 +32,14 @@ describe('CreateLinkPage', () => {
     }).compileComponents();
     fixture = TestBed.createComponent(CreateLinkPage);
     http = TestBed.inject(HttpTestingController);
+    TestBed.inject(NotificationStore).clear();
     fixture.detectChanges();
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    TestBed.inject(NotificationStore).clear();
+    http.verify();
+  });
 
   const response = (code: string, publicUrl = `${location.origin}/${code}`) => ({
     code,
@@ -93,7 +98,7 @@ describe('CreateLinkPage', () => {
     (fixture.nativeElement.querySelector('.copy') as HTMLButtonElement).click();
     await Promise.resolve();
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Enlace copiado');
+    expect(notificationMessages()).toContain('Enlace copiado.');
 
     alias.value = 'second-alias';
     alias.dispatchEvent(new Event('input', { bubbles: true }));
@@ -612,22 +617,37 @@ describe('CreateLinkPage', () => {
     expect(fixture.nativeElement.textContent).not.toContain('/first');
   });
 
+  it('keeps destination validation inline', () => {
+    submitAtFormBoundary('https://example.com/story');
+    http
+      .expectOne('/api/v1/links')
+      .flush(
+        { code: 'INVALID_DESTINATION', detail: 'database password', traceId: 'secret-trace' },
+        { status: 400, statusText: 'Failure' },
+      );
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('La URL de destino no es válida.');
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).not.toBeNull();
+    expect(notificationMessages()).toEqual([]);
+    expect(fixture.nativeElement.textContent).not.toContain('database password');
+    expect(fixture.nativeElement.textContent).not.toContain('secret-trace');
+  });
+
   it.each([
-    ['INVALID_DESTINATION', 'La URL de destino no es válida.', 400],
-    ['CODE_COLLISION_EXHAUSTED', 'código corto disponible', 503],
-    ['LINK_STORAGE_UNAVAILABLE', 'disponible temporalmente', 503],
-  ])('maps Problem Details code %s to a safe message', (code, message, status) => {
+    ['CODE_COLLISION_EXHAUSTED', 'código corto disponible'],
+    ['LINK_STORAGE_UNAVAILABLE', 'disponible temporalmente'],
+  ])('routes non-validation failure %s to an error toast', (code, message) => {
     submitAtFormBoundary('https://example.com/story');
     http
       .expectOne('/api/v1/links')
       .flush(
         { code, detail: 'database password', traceId: 'secret-trace' },
-        { status, statusText: 'Failure' },
+        { status: 503, statusText: 'Failure' },
       );
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain(message);
-    expect(fixture.nativeElement.textContent).not.toContain('database password');
-    expect(fixture.nativeElement.textContent).not.toContain('secret-trace');
+    expect(notificationMessages().join(' ')).toContain(message);
+    expect(fixture.nativeElement.textContent).toContain('La creación no se completó.');
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
   });
 
   it.each([
@@ -655,7 +675,8 @@ describe('CreateLinkPage', () => {
       request.flush(body, response);
     }
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('No pudimos crear');
+    expect(notificationMessages().join(' ')).toContain('No pudimos crear');
+    expect(fixture.nativeElement.textContent).toContain('La creación no se completó.');
     expect(fixture.nativeElement.textContent).not.toContain('secret');
   });
 
@@ -682,10 +703,7 @@ describe('CreateLinkPage', () => {
     await Promise.resolve();
     fixture.detectChanges();
     expect(writeText).toHaveBeenCalledWith(`${location.origin}/copy-me`);
-    expect(fixture.nativeElement.textContent).toContain('Enlace copiado');
-    const feedback = fixture.nativeElement.querySelector('.feedback.copied');
-    expect(feedback.getAttribute('role')).toBe('status');
-    expect(feedback.getAttribute('aria-live')).toBe('polite');
+    expect(notificationMessages()).toContain('Enlace copiado.');
     expect(document.activeElement).toBe(copy);
     expect(currentTrack().classList.contains('is-stable')).toBe(true);
     expect(getComputedStyle(currentTrack()).overflow).toBe('visible');
@@ -730,10 +748,8 @@ describe('CreateLinkPage', () => {
 
     expect(qrDownload).toHaveBeenCalledOnce();
     expect(qrDownload).toHaveBeenCalledWith('https://runtime.example/r/My-Story');
-    expect(fixture.nativeElement.textContent).toContain('Código QR descargado.');
-    expect(fixture.nativeElement.querySelector('.feedback.copied').getAttribute('role')).toBe(
-      'status',
-    );
+    expect(notificationMessages()).toContain('Código QR descargado.');
+    expect(fixture.nativeElement.textContent).not.toContain('Código QR descargado.');
     expect(fixture.nativeElement.querySelector('canvas, img, dialog')).toBeNull();
   });
 
@@ -805,9 +821,10 @@ describe('CreateLinkPage', () => {
     await Promise.resolve();
     fixture.detectChanges();
 
-    const failure = fixture.nativeElement.querySelector('.feedback.error');
-    expect(failure.textContent).toContain('No pudimos generar el código QR. Inténtalo de nuevo.');
-    expect(failure.getAttribute('role')).toBe('alert');
+    expect(notificationMessages()).toContain(
+      'No pudimos generar el código QR. Inténtalo de nuevo.',
+    );
+    expect(fixture.nativeElement.textContent).not.toContain('No pudimos generar el código QR');
     expect(qr.disabled).toBe(false);
   });
 
@@ -829,7 +846,7 @@ describe('CreateLinkPage', () => {
 
     expect(currentTrack().dataset['phase']).toBe('idle');
     expect(fixture.nativeElement.querySelector('.result')).toBeNull();
-    expect(fixture.nativeElement.textContent).not.toContain('Código QR descargado.');
+    expect(notificationMessages()).not.toContain('Código QR descargado.');
   });
 
   it('keeps the result available when clipboard access fails', async () => {
@@ -844,7 +861,7 @@ describe('CreateLinkPage', () => {
     await Promise.resolve();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.url')).not.toBeNull();
-    expect(fixture.nativeElement.textContent).toContain('manualmente');
+    expect(notificationMessages().join(' ')).toContain('manualmente');
   });
 
   it('uses the document copy fallback when clipboard access is unavailable', async () => {
@@ -860,7 +877,7 @@ describe('CreateLinkPage', () => {
       await Promise.resolve();
       fixture.detectChanges();
       expect(document.execCommand).toHaveBeenCalledWith('copy');
-      expect(fixture.nativeElement.textContent).toContain('Enlace copiado');
+      expect(notificationMessages()).toContain('Enlace copiado.');
       expect(document.body.querySelectorAll('textarea')).toHaveLength(textareaCount);
     } finally {
       document.execCommand = original;
@@ -892,7 +909,7 @@ describe('CreateLinkPage', () => {
       fixture.detectChanges();
 
       expect(document.execCommand).toHaveBeenCalledWith('copy');
-      expect(fixture.nativeElement.textContent).toContain(
+      expect(notificationMessages()).toContain(
         'No pudimos copiarlo. Selecciona la URL y cópiala manualmente.',
       );
       expect(document.body.querySelectorAll('textarea')).toHaveLength(textareaCount);
@@ -955,9 +972,7 @@ describe('CreateLinkPage', () => {
     ['ALIAS_STRUCTURALLY_FORBIDDEN', 'no se puede usar', 422],
     ['ALIAS_RESERVED', 'no se puede usar', 422],
     ['ALIAS_CANONICAL_CONFLICT', 'no está disponible', 409],
-    ['ALIAS_PERSISTENCE_UNAVAILABLE', 'disponible temporalmente', 503],
-    ['ALIAS_PERSISTENCE_FAILURE', 'No pudimos crear', 500],
-  ])('maps alias Problem Details code %s safely', (code, message, status) => {
+  ])('keeps alias input-correction code %s inline', (code, message, status) => {
     submitAtFormBoundary('https://example.com/story');
     http
       .expectOne('/api/v1/links')
@@ -969,4 +984,27 @@ describe('CreateLinkPage', () => {
     expect(fixture.nativeElement.textContent).toContain(message);
     expect(fixture.nativeElement.textContent).not.toContain('reservation owner secret');
   });
+
+  it.each([
+    ['ALIAS_PERSISTENCE_UNAVAILABLE', 'disponible temporalmente', 503],
+    ['ALIAS_PERSISTENCE_FAILURE', 'No pudimos crear', 500],
+  ])('routes alias operational failure %s to a toast', (code, message, status) => {
+    submitAtFormBoundary('https://example.com/story');
+    http
+      .expectOne('/api/v1/links')
+      .flush(
+        { code, detail: 'reservation owner secret', traceId: 'internal' },
+        { status, statusText: 'Failure' },
+      );
+    fixture.detectChanges();
+    expect(notificationMessages().join(' ')).toContain(message);
+    expect(fixture.nativeElement.textContent).toContain('La creación no se completó.');
+    expect(fixture.nativeElement.textContent).not.toContain('reservation owner secret');
+  });
+
+  function notificationMessages(): string[] {
+    return TestBed.inject(NotificationStore)
+      .notifications()
+      .map((notification) => notification.message);
+  }
 });
