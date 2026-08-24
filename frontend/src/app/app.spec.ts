@@ -85,16 +85,36 @@ describe('App', () => {
     expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
   });
 
-  it('shows the persistent security toast for a local forced-anonymous transition', () => {
+  it('keeps a dismissed security event hidden until a later security transition', () => {
     const fixture = TestBed.createComponent(App);
-    const store = TestBed.inject(SessionStore);
+    const session = TestBed.inject(SessionStore);
+    const notifications = TestBed.inject(NotificationStore);
     fixture.detectChanges();
 
-    store.markAnonymous('security');
+    session.markAnonymous('security');
     fixture.detectChanges();
 
     const alert = fixture.nativeElement.querySelector('[role="alert"]') as HTMLElement;
     expect(alert.textContent).toContain('No pudimos restaurar tu sesión');
-    expect(TestBed.inject(NotificationStore).notifications()[0].persistent).toBe(true);
+    expect(notifications.notifications()).toHaveLength(1);
+    expect(notifications.notifications()[0].persistent).toBe(true);
+    const firstNoticeId = notifications.notifications()[0].id;
+
+    (alert.querySelector('button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(notifications.notifications()).toHaveLength(0);
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
+
+    session.markActive();
+    fixture.detectChanges();
+    session.markAnonymous('security');
+    fixture.detectChanges();
+    expect(notifications.notifications()).toHaveLength(1);
+    expect(notifications.notifications()[0].id).not.toBe(firstNoticeId);
+
+    session.markActive();
+    fixture.detectChanges();
+    expect(notifications.notifications()).toHaveLength(0);
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
   });
 });

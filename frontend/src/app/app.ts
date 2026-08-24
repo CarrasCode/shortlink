@@ -1,4 +1,4 @@
-import { Component, effect, inject } from '@angular/core';
+import { Component, effect, inject, untracked } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
 
 import { SessionStore } from './features/auth/session-store';
@@ -18,14 +18,17 @@ export class App {
 
   constructor() {
     effect(() => {
-      if (this.session.securityNotice()) {
-        this.notifications.error(
-          'No pudimos restaurar tu sesión. Inicia sesión de nuevo.',
-          'session-security',
-        );
-      } else {
-        this.notifications.dismissByKey('session-security');
-      }
+      const hasSecurityNotice = this.session.securityNotice();
+      untracked(() => {
+        if (hasSecurityNotice) {
+          this.notifications.error(
+            'No pudimos restaurar tu sesión. Inicia sesión de nuevo.',
+            'session-security',
+          );
+        } else {
+          this.notifications.dismissByKey('session-security');
+        }
+      });
     });
   }
 }
