@@ -1,6 +1,18 @@
 spring:
   application:
     name: shortlink
+  mail:
+    host: ${SPRING_MAIL_HOST:}
+    port: ${SPRING_MAIL_PORT:587}
+    username: ${SPRING_MAIL_USERNAME:}
+    password: ${SPRING_MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${SPRING_MAIL_SMTP_AUTH:true}
+          starttls:
+            enable: ${SPRING_MAIL_SMTP_STARTTLS_ENABLE:true}
+            required: ${SPRING_MAIL_SMTP_STARTTLS_REQUIRED:true}
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/shortlink}
     username: ${DB_USERNAME:shortlink}
@@ -39,7 +51,7 @@ analytics:
 identity:
   email:
     mode: ${IDENTITY_EMAIL_MODE:log}
-    from: ${IDENTITY_EMAIL_FROM:no-reply@shortlink.local}
+    from: ${IDENTITY_EMAIL_FROM:}
   abuse:
     max-attempts: ${IDENTITY_ABUSE_MAX_ATTEMPTS:5}
     window: ${IDENTITY_ABUSE_WINDOW:1m}

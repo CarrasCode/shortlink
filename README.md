@@ -41,6 +41,23 @@ docker compose up -d --wait postgres
 
 See [`frontend/README.md`](frontend/README.md) for local UI and full-stack browser commands.
 
+## Production Email
+
+Email delivery defaults to `IDENTITY_EMAIL_MODE=log`. To deliver through an Amazon SES SMTP endpoint, set `IDENTITY_EMAIL_MODE=smtp` and provide these backend environment variables:
+
+| Variable | Value |
+|---|---|
+| `IDENTITY_EMAIL_FROM` | Verified SES sender address |
+| `SPRING_MAIL_HOST` | Regional SES SMTP endpoint, such as `email-smtp.<region>.amazonaws.com` |
+| `SPRING_MAIL_PORT` | `587` |
+| `SPRING_MAIL_USERNAME` | SES SMTP credential username |
+| `SPRING_MAIL_PASSWORD` | SES SMTP credential password |
+| `SPRING_MAIL_SMTP_AUTH` | `true` |
+| `SPRING_MAIL_SMTP_STARTTLS_ENABLE` | `true` |
+| `SPRING_MAIL_SMTP_STARTTLS_REQUIRED` | `true` |
+
+Verify the sender address or domain in the same SES region as the endpoint. While the SES account is in the sandbox, recipients must also be verified. SES SMTP credentials are region-specific and are not AWS access keys; store them only in the production secret environment file. Verification and reset emails direct users to the existing manual code-entry pages and never put tokens in URLs.
+
 ## Delivery State
 
 Runtime contracts are delivered and locally verified: independent SDD verification passed with warnings and no critical findings, backend tests passed 69/69, frontend tests passed 74/74, and both Docker images built successfully. Receipt-driven review was clone-locally `disabled/unmanaged`; ordinary repository policy applied.
