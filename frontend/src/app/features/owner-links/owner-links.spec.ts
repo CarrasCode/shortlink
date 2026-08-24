@@ -26,7 +26,6 @@ describe('owner dashboard', () => {
   });
   afterEach(() => {
     TestBed.inject(NotificationStore).clear();
-    http.match('/api/v1/me/analytics').forEach((request) => request.flush(globalAnalytics));
     http.verify();
   });
   const page = () => fixture.nativeElement as HTMLElement;
@@ -54,6 +53,7 @@ describe('owner dashboard', () => {
 
   it('loads the minimal profile and active links with exact relative requests', () => {
     http.expectOne('/api/v1/me').flush(data);
+    flushGlobal();
     const request = http.expectOne('/api/v1/me/links?filter=active&limit=20');
     expect(request.request.url).not.toMatch(/^https?:/);
     request.flush({ items: [link], nextCursor: 'opaque' });
@@ -68,18 +68,22 @@ describe('owner dashboard', () => {
 
   it('displays a custom alias and its alias-aware public URL', () => {
     http.expectOne('/api/v1/me').flush(data);
+    flushGlobal();
     http.expectOne('/api/v1/me/links?filter=active&limit=20').flush({
       items: [{ ...link, alias: 'My-Story', shortUrl: 'https://short.link/r/My-Story' }],
       nextCursor: null,
     });
     fixture.detectChanges();
-    expect(page().textContent).toContain('Alias');
-    expect(page().textContent).toContain('My-Story');
+    expect(page().querySelector('.primary-identity')?.textContent).toBe('My-Story');
     expect(page().textContent).toContain('https://short.link/r/My-Story');
+    expect(page().textContent).not.toContain('Ab12cd34');
+    expect(page().textContent).not.toContain('ACTIVO');
+    expect(page().querySelector('.link-card .sr-only')?.textContent).toContain('Estado: activo');
   });
 
   it('filters, paginates opaque cursors, confirms delete, and restores deleted rows', async () => {
     http.expectOne('/api/v1/me').flush(data);
+    flushGlobal();
     http
       .expectOne('/api/v1/me/links?filter=active&limit=20')
       .flush({ items: [link], nextCursor: 'next' });
@@ -139,6 +143,7 @@ describe('owner dashboard', () => {
 
   it('announces non-session errors', () => {
     http.expectOne('/api/v1/me').flush(data);
+    flushGlobal();
     http
       .expectOne('/api/v1/me/links?filter=active&limit=20')
       .flush({}, { status: 503, statusText: 'Unavailable' });
@@ -154,6 +159,7 @@ describe('owner dashboard', () => {
     ['restore', 'No pudimos restaurar el enlace. Inténtalo de nuevo.'],
   ])('reports %s mutation failures with an operation-specific toast', (operation, message) => {
     http.expectOne('/api/v1/me').flush(data);
+    flushGlobal();
     http.expectOne('/api/v1/me/links?filter=active&limit=20').flush({
       items: [
         operation === 'restore'
@@ -191,6 +197,7 @@ describe('owner dashboard', () => {
 
   it('routes a lost session to sign in without storage', async () => {
     http.expectOne('/api/v1/me').flush(data);
+    flushGlobal();
     http
       .expectOne('/api/v1/me/links?filter=active&limit=20')
       .flush({}, { status: 401, statusText: 'Unauthorized' });
@@ -204,6 +211,7 @@ describe('owner dashboard', () => {
 
   it('keeps Previous disabled on the first populated page and follows cursor history', () => {
     http.expectOne('/api/v1/me').flush(data);
+    flushGlobal();
     http
       .expectOne('/api/v1/me/links?filter=active&limit=20')
       .flush({ items: [link], nextCursor: 'next' });
@@ -226,6 +234,7 @@ describe('owner dashboard', () => {
 
   it('loads and presents observed redirect analytics without human-traffic claims', () => {
     http.expectOne('/api/v1/me').flush(data);
+    flushGlobal();
     http
       .expectOne('/api/v1/me/links?filter=active&limit=20')
       .flush({ items: [link], nextCursor: null });
@@ -251,18 +260,33 @@ describe('owner dashboard', () => {
     expect(page().textContent).toContain('Estados Unidos');
     expect(page().textContent).toContain('Otros (Other)');
     expect(page().textContent).toContain('Desconocido (Unknown)');
+    expect(page().textContent).toContain('El detalle diario se conserva desde');
     expect(page().textContent).toContain('Automatizadas');
     expect(page().textContent).toContain('no visitas al destino');
     expect(page().textContent).toContain('no confirma que el resto del tráfico sea humano');
+    const toggle = page().querySelector('[data-action="analytics"]') as HTMLButtonElement;
+    expect(toggle.textContent).toContain('Cerrar analíticas');
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    toggle.click();
+    fixture.detectChanges();
+    expect(page().querySelector('#analytics-Ab12cd34')).toBeNull();
+    expect(page().querySelector('[data-action="analytics"]')?.getAttribute('aria-expanded')).toBe(
+      'false',
+    );
+    expect(page().querySelector('[data-action="analytics"]')?.textContent).toContain(
+      'Ver analíticas',
+    );
   });
 
   it('announces stale and unavailable analytics states', () => {
     http.expectOne('/api/v1/me').flush(data);
+    flushGlobal();
     http
       .expectOne('/api/v1/me/links?filter=active&limit=20')
       .flush({ items: [link], nextCursor: null });
     fixture.detectChanges();
     page().querySelector('[data-action="analytics"]')?.dispatchEvent(new Event('click'));
+    fixture.detectChanges();
     http.expectOne('/api/v1/me/links/Ab12cd34/analytics').flush({
       lifetimeTotal: 0,
       daily: [],
@@ -274,6 +298,8 @@ describe('owner dashboard', () => {
     });
     fixture.detectChanges();
     expect(page().textContent).toContain('Los datos pueden estar desactualizados');
+    page().querySelector('[data-action="analytics"]')?.dispatchEvent(new Event('click'));
+    fixture.detectChanges();
     page().querySelector('[data-action="analytics"]')?.dispatchEvent(new Event('click'));
     http
       .expectOne('/api/v1/me/links/Ab12cd34/analytics')
@@ -413,7 +439,7 @@ describe('owner dashboard', () => {
     summaries[0].flush(globalAnalytics);
     fixture.detectChanges();
 
-    expect(page().querySelector('.link-card .code')?.textContent).toBe('New12abc');
+    expect(page().querySelector('.link-card .primary-identity')?.textContent).toBe('New12abc');
     expect((page().querySelector('.overview') as HTMLElement).textContent).toContain('13');
   });
 
@@ -470,7 +496,9 @@ describe('owner dashboard', () => {
     const search = page().querySelector('#link-search') as HTMLInputElement;
     search.value = 'My-Story';
     search.dispatchEvent(new Event('input', { bubbles: true }));
-    page().querySelector('.search')?.dispatchEvent(new Event('submit', { cancelable: true }));
+    page()
+      .querySelector('.search')
+      ?.dispatchEvent(new Event('submit', { cancelable: true }));
     fixture.detectChanges();
     expect(page().querySelector('.live')?.textContent).toContain('Cargando tus enlaces');
     http
@@ -493,7 +521,9 @@ describe('owner dashboard', () => {
     expect(page().textContent).toContain('coincidan con tu búsqueda y este filtro');
 
     (page().querySelector('.search .secondary') as HTMLButtonElement).click();
-    http.expectOne('/api/v1/me/links?filter=expired&limit=20').flush({ items: [], nextCursor: null });
+    http
+      .expectOne('/api/v1/me/links?filter=expired&limit=20')
+      .flush({ items: [], nextCursor: null });
     fixture.detectChanges();
     expect(search.value).toBe('');
     expect(page().textContent).toContain('No hay enlaces para este filtro');
@@ -511,7 +541,9 @@ describe('owner dashboard', () => {
     const submit = (query: string) => {
       search.value = query;
       search.dispatchEvent(new Event('input', { bubbles: true }));
-      page().querySelector('.search')?.dispatchEvent(new Event('submit', { cancelable: true }));
+      page()
+        .querySelector('.search')
+        ?.dispatchEvent(new Event('submit', { cancelable: true }));
       fixture.detectChanges();
     };
     submit('first');
@@ -522,7 +554,7 @@ describe('owner dashboard', () => {
       .flush({ items: [{ ...link, code: 'Second22' }], nextCursor: null });
     first.flush({ items: [{ ...link, code: 'First111' }], nextCursor: null });
     fixture.detectChanges();
-    expect(page().querySelector('.code')?.textContent).toBe('Second22');
+    expect(page().querySelector('.primary-identity')?.textContent).toBe('Second22');
 
     submit('failure');
     http

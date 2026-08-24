@@ -1,7 +1,14 @@
 <section class="dashboard" aria-labelledby="dashboard-title">
   <header class="workspace-header">
-    <div><p class="kicker">Tus enlaces</p><h1 #heading id="dashboard-title" tabindex="-1">Panel</h1></div>
-    @if (store.profile(); as profile) { <p class="email"><span>Cuenta verificada</span><strong>{{ profile.email }}</strong></p> }
+    <div>
+      <p class="kicker">Tus enlaces</p>
+      <h1 #heading id="dashboard-title" tabindex="-1">Panel</h1>
+    </div>
+    @if (store.profile(); as profile) {
+      <p class="email">
+        <span>Cuenta verificada</span><strong>{{ profile.email }}</strong>
+      </p>
+    }
   </header>
 
   <app-dashboard-link-creator (created)="store.linkCreated()" />
@@ -34,8 +41,14 @@
   <div class="toolbar">
     <div class="filter-control">
       <label for="filter">Mostrar enlaces</label>
-      <select id="filter" [value]="store.filter()" (change)="store.filterTo($any($event.target).value)">
-        <option value="active">Activos</option><option value="expired">Expirados</option><option value="all">Todos, incluidos los eliminados</option>
+      <select
+        id="filter"
+        [value]="store.filter()"
+        (change)="store.filterTo($any($event.target).value)"
+      >
+        <option value="active">Activos</option>
+        <option value="expired">Expirados</option>
+        <option value="all">Todos, incluidos los eliminados</option>
       </select>
     </div>
     <form class="search" role="search" (submit)="$event.preventDefault(); submitSearch()">
@@ -55,21 +68,34 @@
         }
       </div>
     </form>
-    <p class="live" role="status" aria-live="polite">{{ store.phase() === 'loading' ? 'Cargando tus enlaces…' : '' }}</p>
+    <p class="live" role="status" aria-live="polite">
+      {{ store.phase() === 'loading' ? 'Cargando tus enlaces…' : '' }}
+    </p>
   </div>
 
-  @if (store.phase() === 'error') { <p id="owner-error" class="state-panel error" role="alert" aria-live="assertive" tabindex="-1">{{ store.listError() }}</p> }
+  @if (store.phase() === 'error') {
+    <p id="owner-error" class="state-panel error" role="alert" aria-live="assertive" tabindex="-1">
+      {{ store.listError() }}
+    </p>
+  }
   @if (store.phase() === 'empty') {
     <p class="state-panel empty">
-      {{ store.query()
-        ? 'No encontramos enlaces que coincidan con tu búsqueda y este filtro.'
-        : 'No hay enlaces para este filtro.' }}
+      {{
+        store.query()
+          ? 'No encontramos enlaces que coincidan con tu búsqueda y este filtro.'
+          : 'No hay enlaces para este filtro.'
+      }}
     </p>
   }
   @if (store.phase() === 'confirming') {
     <div id="delete-confirm" class="confirm" role="alert" aria-live="assertive" tabindex="-1">
-      <p><strong>Confirmar eliminación</strong>¿Quieres eliminar el enlace {{ store.confirmationCode() }}?</p>
-      <button type="button" (click)="store.delete(store.confirmationCode()!)">Eliminar enlace</button><button class="secondary" type="button" (click)="store.cancel()">Cancelar</button>
+      <p>
+        <strong>Confirmar eliminación</strong>¿Quieres eliminar el enlace
+        {{ store.confirmationCode() }}?
+      </p>
+      <button type="button" (click)="store.delete(store.confirmationCode()!)">
+        Eliminar enlace</button
+      ><button class="secondary" type="button" (click)="store.cancel()">Cancelar</button>
     </div>
   }
 
@@ -78,32 +104,85 @@
       <li class="link-card">
         <div class="link-main">
           <div class="identity">
-            <span class="status" [class.deleted]="link.status === 'DELETED'" [class.expired]="link.status === 'EXPIRED'">
-              {{ link.status === 'ACTIVE' ? 'ACTIVO' : link.status === 'EXPIRED' ? 'EXPIRADO' : 'ELIMINADO' }}
-            </span><span class="code">{{ link.code }}</span>
+            <span class="primary-identity">{{ link.alias ?? link.code }}</span>
+            @if (link.status === 'ACTIVE') {
+              <span class="sr-only">Estado: activo.</span>
+            } @else {
+              <span
+                class="status"
+                [class.deleted]="link.status === 'DELETED'"
+                [class.expired]="link.status === 'EXPIRED'"
+              >
+                {{ link.status === 'EXPIRED' ? 'EXPIRADO' : 'ELIMINADO' }}
+              </span>
+            }
           </div>
           <a class="short-url" [href]="link.shortUrl">{{ link.shortUrl }}</a>
-          @if (link.alias) { <p class="detail"><span>Alias</span>{{ link.alias }}</p> }
           <p class="detail"><span>Destino</span>{{ link.destination }}</p>
         </div>
         <dl class="dates">
-          <dt>Creado</dt><dd>{{ formatDate(link.createdAt) }}</dd><dt>Expira</dt><dd>{{ formatDate(link.expiresAt) }}</dd>
-          @if (link.status === 'DELETED') { <dt>Eliminado</dt><dd>{{ formatDate(link.deletedAt) }}</dd><dt>Restauración disponible hasta</dt><dd>{{ formatDate(link.restoreUntil) }}</dd> }
+          <dt>Creado</dt>
+          <dd>{{ formatDate(link.createdAt) }}</dd>
+          <dt>Expira</dt>
+          <dd>{{ formatDate(link.expiresAt) }}</dd>
+          @if (link.status === 'DELETED') {
+            <dt>Eliminado</dt>
+            <dd>{{ formatDate(link.deletedAt) }}</dd>
+            <dt>Restauración disponible hasta</dt>
+            <dd>{{ formatDate(link.restoreUntil) }}</dd>
+          }
         </dl>
         <div class="actions">
-          @if (link.status === 'DELETED') { <button type="button" data-action="restore" [disabled]="store.phase() === 'mutating'" (click)="store.restore(link.code)">Restaurar</button> }
-          @else { <button class="secondary" type="button" [disabled]="store.phase() === 'mutating'" (click)="store.start(link.code)">Eliminar</button> }
-          <button type="button" data-action="analytics" (click)="store.showAnalytics(link.code)">Ver analíticas</button>
+          @if (link.status === 'DELETED') {
+            <button
+              type="button"
+              data-action="restore"
+              [disabled]="store.phase() === 'mutating'"
+              (click)="store.restore(link.code)"
+            >
+              Restaurar
+            </button>
+          } @else {
+            <button
+              class="secondary"
+              type="button"
+              [disabled]="store.phase() === 'mutating'"
+              (click)="store.start(link.code)"
+            >
+              Eliminar
+            </button>
+          }
+          <button
+            type="button"
+            data-action="analytics"
+            [attr.aria-expanded]="store.analyticsCode() === link.code"
+            [attr.aria-controls]="'analytics-' + link.code"
+            (click)="
+              store.analyticsCode() === link.code
+                ? store.hideAnalytics()
+                : store.showAnalytics(link.code)
+            "
+          >
+            {{ store.analyticsCode() === link.code ? 'Cerrar analíticas' : 'Ver analíticas' }}
+          </button>
         </div>
 
         @if (store.analyticsCode() === link.code) {
           <div class="analytics-state" [id]="'analytics-' + link.code">
+            <div class="analytics-toolbar">
+              <h3>Detalle de {{ link.alias ?? link.code }}</h3>
+            </div>
             @if (store.analyticsState(); as state) {
-              @if (state.phase === 'loading') { <p role="status">Cargando analíticas…</p> }
-              @if (state.phase === 'error') { <p role="alert">Las analíticas no están disponibles temporalmente. Inténtalo más tarde.</p> }
+              @if (state.phase === 'loading') {
+                <p role="status">Cargando analíticas…</p>
+              }
+              @if (state.phase === 'error') {
+                <p role="alert">
+                  Las analíticas no están disponibles temporalmente. Inténtalo más tarde.
+                </p>
+              }
               @if (state.phase === 'ready') {
                 <app-analytics-panel [data]="state.data" />
-                @if (state.data.lifetimeTotal === 0) { <p class="analytics-empty">No hay redirecciones activas observadas en el periodo conservado.</p> }
               }
             }
           </div>
@@ -112,5 +191,9 @@
     }
   </ul>
 
-  <nav class="pagination" aria-label="Páginas de enlaces"><button type="button" (click)="store.previousPage()" [disabled]="!store.canPrevious()">Anterior</button><button type="button" (click)="store.nextPage()" [disabled]="!store.next()">Siguiente</button></nav>
+  <nav class="pagination" aria-label="Páginas de enlaces">
+    <button type="button" (click)="store.previousPage()" [disabled]="!store.canPrevious()">
+      Anterior</button
+    ><button type="button" (click)="store.nextPage()" [disabled]="!store.next()">Siguiente</button>
+  </nav>
 </section>

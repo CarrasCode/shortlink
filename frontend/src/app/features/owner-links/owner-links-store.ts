@@ -94,6 +94,11 @@ export class OwnerLinksStore {
       },
     });
   }
+  hideAnalytics(): void {
+    this.analyticsRequest += 1;
+    this.analyticsCode.set(null);
+    this.analyticsState.set(null);
+  }
   loadOwnerAnalytics(): void {
     const request = ++this.ownerAnalyticsRequest;
     this.ownerAnalyticsState.set({ phase: 'loading' });
@@ -117,18 +122,14 @@ export class OwnerLinksStore {
   filterTo(filter: Filter): void {
     this.history = [undefined];
     this.historyDepth.set(1);
-    this.analyticsRequest += 1;
-    this.analyticsCode.set(null);
-    this.analyticsState.set(null);
+    this.hideAnalytics();
     this.load(filter);
   }
   searchTo(query: string): void {
     this.query.set(query.trim());
     this.history = [undefined];
     this.historyDepth.set(1);
-    this.analyticsRequest += 1;
-    this.analyticsCode.set(null);
-    this.analyticsState.set(null);
+    this.hideAnalytics();
     this.load(this.filter());
   }
   nextPage(): void {
