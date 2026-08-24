@@ -15,6 +15,22 @@ The repository contains a verified backend foundation under `backend/`: Java 21,
 
 The completed Angular vertical provides the root create-link journey with trimmed submission, duplicate-request protection, safe error mapping, current-origin result construction, copy feedback and fallback, responsive accessible completion states, a relative API call, and a development proxy to the backend. Focused frontend tests run with the production build in frontend CI. Repository-owned Playwright evidence exercises the full stack in a real browser and runs in dedicated CI.
 
+## Reconciliation ledger (2026-08-24)
+
+This ledger is ordered by repository code and fresh executable evidence, active SDD, this brief, context/handoffs, Obsidian, and Engram discovery. Tests present in the repository are not execution evidence unless the command below has just passed.
+
+| Initiative | Status | Completion criteria | Evidence/reference | Priority score | Decision gate |
+|---|---|---|---|---:|---|
+| Anonymous creation and public redirect | implemented | PostgreSQL-backed creation and redirect preserve the documented contracts | Current repository implementation and archived vertical evidence | 8.8 | None for the delivered boundary |
+| Identity, owner management, and analytics | implemented | Authenticated ownership, lifecycle actions, and privacy-minimized observations remain within their verified boundaries | Current repository implementation; existing bounded handoffs | 8.2 | Production privacy and operations gates remain separate |
+| Custom alias suggestions | implemented | Conflict-only suggestions pass fresh focused frontend tests and build, preserving destination, explicit retry, no auto-submit, and focus behavior | Committed feature `2425117`; fresh Node `v24.19.0` evidence: 3 suites/91 tests PASS and production build PASS. The JIT setup remediation remains uncommitted in the working tree. | 6.8 | Keep the remediation uncommitted until its delivery boundary is handled |
+| Abuse-safety initiative | next | Differentiate anonymous/account rate limits by trusted identity and quota; review reputation asynchronously after creation, keep links provisional, block later when required, retry transient failures, and define privacy/retention | This reconciliation and the separate initiative boundary | 9.1 | Define identities, windows, quotas, degraded behavior, privacy, retention, retries, and operations |
+| Reputation provider selection | decision-blocked | Approve provider, contract, owner, quota, privacy, retention, and failure semantics before an adapter exists | Product decision gap; no provider selected | 7.0 | Maintainer/product decision required |
+| Rate-limit identity and quota policy | decision-blocked | Approve anonymous/account identities, proxy trust, windows, quotas, responses, and degraded behavior | Product decision gap; no runtime change in this reconciliation | 8.0 | Maintainer/product decision required |
+| Redis/Kafka durability and production topology | future | Add only through an approved consuming behavior and independently verified deployment gates | Architecture direction; not current application evidence | 5.4 | Explicit capability and operational evidence |
+
+Priority scores use product value (30%), security/operations (25%), dependencies (20%), inverse effort (10%), and portfolio value (15%). The separate abuse initiative is `next`; this change does not implement it.
+
 The backend provides normalized unique email registration, mandatory verification and resend, recovery/reset, verified login, JWT access and refresh tokens in HttpOnly cookies, CSRF protection, refresh rotation and reuse detection, global logout/recovery revocation, PostgreSQL-backed abuse controls, and generic Problem Details with `traceId`. Anonymous creation is preserved; authenticated creation stores the owner UUID, historical links remain unowned and unclaimable, and public redirects remain anonymous.
 
 Angular now provides registration, login, manual verification token entry, resend, recovery, manual reset token entry, session bootstrap, cross-tab session synchronization, security/revocation transition, bounded confirmed or degraded logout, and an authenticated owner dashboard. The browser-visible session remains binary, `anonymous | active`; `/api/v1/me` supplies only the verified email needed by the dashboard. Verified owners can optionally create aliases of 3-32 ASCII letters, digits, or hyphens, starting and ending with a letter or digit. Alias identity is case-insensitive while the submitted display form is preserved. Aliases resolve at `/r/{alias}`, appear in owner inventory, and follow the existing delete, restore, and expiry lifecycle. They cannot be changed or reused after reservation. Access and refresh cookies remain HttpOnly, XSRF protects mutations, and JWTs and tokens are not persisted in browser storage. Anonymous creation and exact eight-character root-code redirects remain intact. Full-stack Playwright uses ephemeral JWT keys and isolated test email-log delivery; production delivery can use the existing Spring Mail adapter with SES SMTP credentials while preserving manual token entry. No coverage tooling or percentage threshold is configured.
@@ -102,10 +118,12 @@ CloudFront, private S3 frontend hosting, and Route 53 are deferred future scale 
 9. Complete the Angular registration, verification, recovery, session, security-transition, and logout journey. Completed and independently verified with PASS WITH WARNINGS.
 10. Implement owner link management and listing as a separate bounded vertical. Completed and independently verified with PASS WITH WARNINGS.
 11. Implement verified-owner custom aliases and reconcile single-origin routing. Completed and locally verified.
-12. Deliver privacy-minimized owner analytics. Application behavior is complete; release gates remain open.
+12. Deliver privacy-minimized owner analytics. Application behavior is implemented; release gates remain open.
 13. Deliver PR1 production runtime contracts. Completed locally and independently verified with PASS WITH WARNINGS.
-14. Deliver PR2 shared-Caddy ingress, dedicated-network routing, recovery controls, and boundary evidence. Pending.
-15. Deliver PR3 final public documentation/evidence, then authorize publication and external deployment actions separately. Pending.
+14. Reconcile current state and prioritize the separate abuse-safety initiative. Completed through documentation reconciliation; committed alias behavior is implemented and the JIT setup remediation remains uncommitted.
+15. Deliver differentiated rate limits and asynchronous post-create reputation review after the decision gates above are approved. Next; no provider selected.
+16. Deliver PR2 shared-Caddy ingress, dedicated-network routing, recovery controls, and boundary evidence. Future/next after the abuse decision boundary.
+17. Deliver PR3 final public documentation/evidence, then authorize publication and external deployment actions separately. Future.
 
 Introduce Redis caching, Kafka events, or production email infrastructure only with a bounded vertical that consumes it. Do not add speculative infrastructure ahead of behavior.
 
@@ -130,11 +148,13 @@ Record these as decision gaps in future OpenSpec work; do not silently choose de
 - Custom expiration and lifecycle semantics beyond immutable aliases and the delivered 30-day restore window. Fixed configurable expiry and public `404`/`410` behavior already exist.
 - Analytics production gates: EU/EEA transparency and legal/privacy validation; legal basis, consent posture, and account-deletion treatment; GeoIP provider/license/update owner; deployed shared-Caddy trust, TLS, firewall/direct-backend denial, and proxy-chain evidence; retention/purge and freshness monitoring. The Spring primitive and local integrated harness are delivered, but these production conditions are not approved or enabled.
 - Redis caching boundaries, invalidation, degraded behavior, and rate-limiting policy.
+- Abuse-safety policy: differentiated anonymous/account rate limits, asynchronous post-create reputation review, provisional availability, later blocking, retries, privacy, and retention.
 - Kafka event contracts, delivery guarantees, consumers, and external integrations.
 - Public API error evolution, versioning, and OpenAPI publication policy.
 - Dashboard behavior beyond delivered owner inventory and lifecycle actions, additional Angular journeys, and supported browser policy.
 - Administration roles, moderation powers, and audit requirements.
 - SES account provisioning, region selection, production-access approval, credential rotation, bounce/complaint handling, and operational monitoring. Application delivery uses authenticated STARTTLS through the existing Spring Mail SMTP adapter.
+- Reputation provider selection, quota, identity, privacy, retention, retry, and owner policy remain decision-blocked; no provider is selected.
 
 ## Deployment Decision Gaps
 

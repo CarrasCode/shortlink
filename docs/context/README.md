@@ -99,7 +99,7 @@ Before ending a task context:
 | Frontend verification scope | Focused tests, frontend CI, and full-stack E2E are accepted; coverage measurement is intentionally not planned | [Current evidence](../product/shortlink-product-brief.md#current-evidence) |
 | VPS-only production gateway | PR1 runtime contracts delivered locally; PR2 shared-Caddy ingress/recovery and all external actions remain pending | [VPS-only Caddy gateway](../architecture/single-origin-cloudfront-gateway.md) |
 | Owner link management | Completed; PASS WITH WARNINGS; local lineage retained in its handoff | [Completed delivery handoff](handoffs/add-owner-link-management/final-delivery.md) |
-| Custom aliases | Completed and verified locally; no receipt approval or remote publication claimed | [Completed delivery handoff](handoffs/add-custom-aliases/final-delivery.md) |
+| Custom aliases | Implemented in committed feature `2425117`; fresh Node `v24.19.0` evidence is 3 suites/91 tests PASS and production build PASS. JIT setup remediation remains uncommitted. | [Current pointer](CURRENT.md) |
 | Link analytics | Application behavior and local Spring trusted-peer boundary completed; country remains disabled and privacy/operations gates are not approved | [Analytics release-gates handoff](handoffs/add-link-analytics/privacy-operations-release-gates.md) |
-| Next bounded sequence | Deliver PR2 shared-Caddy ingress/recovery integration, then PR3 final public documentation/evidence; external publication and deployment remain separately authorized | [Current pointer](CURRENT.md) |
+| Next bounded sequence | Define the separate abuse-safety initiative and resolve its provider/quota/identity gates before PR2 and PR3; external publication and deployment remain separately authorized | [Current pointer](CURRENT.md) |
 | Redis, Kafka, Mailpit, and OpenAPI | Add only with consuming behavior; not implemented | [Delivery sequence](../product/shortlink-product-brief.md#delivery-sequence) |
