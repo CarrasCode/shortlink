@@ -26,6 +26,38 @@ public class JdbcAnalyticsAggregateStore implements AnalyticsAggregateStore, Ana
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public AnalyticsReadSnapshot readOwner(UUID ownerId, LocalDate firstDay, LocalDate lastDay) {
+        var rows = jdbc.query("""
+                SELECT a.observed_on, a.country_code, a.bot_label, sum(a.total_count)
+                FROM link_analytics_daily a
+                JOIN short_links l ON l.id = a.link_id
+                JOIN users u ON u.id = l.owner_id
+                WHERE l.owner_id = ? AND u.verified_at IS NOT NULL
+                  AND a.observed_on BETWEEN ? AND ?
+                GROUP BY a.observed_on, a.country_code, a.bot_label
+                """, (rs, n) -> new AnalyticsDailyRow(rs.getDate(1).toLocalDate(), rs.getString(2),
+                rs.getString(3), rs.getLong(4)), ownerId, firstDay, lastDay);
+        Instant asOf = jdbc.query("""
+                SELECT max(a.updated_at)
+                FROM link_analytics_daily a
+                JOIN short_links l ON l.id = a.link_id
+                JOIN users u ON u.id = l.owner_id
+                WHERE l.owner_id = ? AND u.verified_at IS NOT NULL
+                  AND a.observed_on BETWEEN ? AND ?
+                """, rs -> rs.next() && rs.getTimestamp(1) != null
+                ? rs.getTimestamp(1).toInstant() : null, ownerId, firstDay, lastDay);
+        Long lifetime = jdbc.queryForObject("""
+                SELECT COALESCE(sum(a.total_count), 0)
+                FROM link_analytics_lifetime a
+                JOIN short_links l ON l.id = a.link_id
+                JOIN users u ON u.id = l.owner_id
+                WHERE l.owner_id = ? AND u.verified_at IS NOT NULL
+                """, Long.class, ownerId);
+        return new AnalyticsReadSnapshot(lifetime == null ? 0 : lifetime, rows, asOf);
+    }
+
+    @Override
     @Transactional
     public boolean record(AnalyticsObservation observation) {
         int lifetime = jdbc.update("""

@@ -14,8 +14,18 @@ public class OwnerAnalyticsService {
     }
     public OwnerAnalyticsResponse read(UUID owner, String code) {
         UUID link=links.find(owner,code).orElseThrow(AnalyticsNotFoundException::new);
-        LocalDate today=LocalDate.now(clock), start=AnalyticsRetention.start(today); AnalyticsReadSnapshot snapshot;
-        try { snapshot=reader.read(link,start,today); } catch (RuntimeException e) { throw new AnalyticsReadUnavailableException(e); }
+        LocalDate today=today(), start=AnalyticsRetention.start(today);
+        return readSnapshot(() -> reader.read(link, start, today), start, today);
+    }
+
+    public OwnerAnalyticsResponse readOwner(UUID owner) {
+        LocalDate today=today(), start=AnalyticsRetention.start(today);
+        return readSnapshot(() -> reader.readOwner(owner, start, today), start, today);
+    }
+
+    private OwnerAnalyticsResponse readSnapshot(Supplier<AnalyticsReadSnapshot> read, LocalDate start, LocalDate today) {
+        AnalyticsReadSnapshot snapshot;
+        try { snapshot=read.get(); } catch (RuntimeException e) { throw new AnalyticsReadUnavailableException(e); }
         Map<LocalDate,Long> days=new HashMap<>(); Map<String,Long> countries=new HashMap<>(); Map<String,Long> bots=new HashMap<>();
         bots.put(AnalyticsObservation.BOT_IDENTIFIED,0L); bots.put(AnalyticsObservation.NOT_IDENTIFIED_AS_BOT,0L);
         snapshot.daily().forEach(row -> { days.merge(row.date(),row.count(),Long::sum); bots.merge(row.botLabel(),row.count(),Long::sum); String c="ZZ".equals(row.countryCode())?"Unknown":row.countryCode(); countries.merge(c,row.count(),Long::sum); });
@@ -26,4 +36,6 @@ public class OwnerAnalyticsService {
         return new OwnerAnalyticsResponse(snapshot.lifetimeTotal(),daily,Map.copyOf(countries),Map.copyOf(bots),start,asOf,
                 !asOf.plus(FRESHNESS).isAfter(clock.instant()));
     }
+
+    private LocalDate today() { return LocalDate.now(clock); }
 }

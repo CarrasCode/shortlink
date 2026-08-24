@@ -39,6 +39,52 @@ class OwnerAnalyticsServiceTest {
     }
 
     @Test
+    void aggregatesAllOwnerLinksWithTheSamePrivacyAndZeroFillRules() {
+        var reader = mock(AnalyticsAggregateReader.class);
+        when(reader.readOwner(owner, LocalDate.of(2025, 1, 11), LocalDate.of(2026, 1, 10)))
+                .thenReturn(new AnalyticsReadSnapshot(14, List.of(
+                        new AnalyticsDailyRow(LocalDate.of(2026, 1, 10), "US",
+                                AnalyticsObservation.NOT_IDENTIFIED_AS_BOT, 8),
+                        new AnalyticsDailyRow(LocalDate.of(2026, 1, 8), "AR",
+                                AnalyticsObservation.BOT_IDENTIFIED, 4),
+                        new AnalyticsDailyRow(LocalDate.of(2026, 1, 8), "ZZ",
+                                AnalyticsObservation.NOT_IDENTIFIED_AS_BOT, 2)),
+                        Instant.parse("2026-01-10T11:59:00Z")));
+
+        var result = new OwnerAnalyticsService(reader, mock(AnalyticsOwnerLinkReader.class), clock)
+                .readOwner(owner);
+
+        assertThat(result.lifetimeTotal()).isEqualTo(14);
+        assertThat(result.daily()).hasSize(365).anySatisfy(day -> {
+            assertThat(day.date()).isEqualTo(LocalDate.of(2026, 1, 9));
+            assertThat(day.count()).isZero();
+        });
+        assertThat(result.countries()).containsEntry("US", 8L)
+                .containsEntry("Other", 4L).containsEntry("Unknown", 2L);
+        assertThat(result.botTotals()).containsEntry(AnalyticsObservation.BOT_IDENTIFIED, 4L)
+                .containsEntry(AnalyticsObservation.NOT_IDENTIFIED_AS_BOT, 10L);
+        verify(reader).readOwner(owner, LocalDate.of(2025, 1, 11), LocalDate.of(2026, 1, 10));
+        verify(reader, never()).read(any(), any(), any());
+    }
+
+    @Test
+    void returnsAnEmptyOwnerSummaryWithoutInventingDimensions() {
+        var reader = mock(AnalyticsAggregateReader.class);
+        when(reader.readOwner(any(), any(), any())).thenReturn(new AnalyticsReadSnapshot(0, List.of(), null));
+
+        var result = new OwnerAnalyticsService(reader, mock(AnalyticsOwnerLinkReader.class), clock)
+                .readOwner(owner);
+
+        assertThat(result.lifetimeTotal()).isZero();
+        assertThat(result.daily()).hasSize(365).allSatisfy(day -> assertThat(day.count()).isZero());
+        assertThat(result.countries()).isEmpty();
+        assertThat(result.botTotals()).hasSize(2)
+                .containsEntry(AnalyticsObservation.BOT_IDENTIFIED, 0L)
+                .containsEntry(AnalyticsObservation.NOT_IDENTIFIED_AS_BOT, 0L);
+        assertThat(result.stale()).isFalse();
+    }
+
+    @Test
     void hidesForeignUnownedAndUnverifiedLinksAndMarksOldDataStale() {
         var links = mock(AnalyticsOwnerLinkReader.class);
         when(links.find(owner, "foreign")).thenReturn(Optional.empty());
@@ -58,6 +104,10 @@ class OwnerAnalyticsServiceTest {
         when(reader.read(any(), any(), any())).thenThrow(new RuntimeException("database detail"));
         assertThatThrownBy(() -> new OwnerAnalyticsService(reader, (id, code) -> Optional.of(link), clock)
                 .read(owner, "code")).isInstanceOf(AnalyticsReadUnavailableException.class)
+                .hasMessage("Analytics are temporarily unavailable");
+        when(reader.readOwner(any(), any(), any())).thenThrow(new RuntimeException("database detail"));
+        assertThatThrownBy(() -> new OwnerAnalyticsService(reader, mock(AnalyticsOwnerLinkReader.class), clock)
+                .readOwner(owner)).isInstanceOf(AnalyticsReadUnavailableException.class)
                 .hasMessage("Analytics are temporarily unavailable");
     }
 }
