@@ -20,6 +20,7 @@ export class OwnerLinksStore {
   readonly listError = signal('');
   readonly analyticsCode = signal<string | null>(null);
   readonly analyticsState = signal<AnalyticsState | null>(null);
+  readonly ownerAnalyticsState = signal<AnalyticsState>({ phase: 'loading' });
   readonly canPrevious = computed(() => this.historyDepth() > 1);
   readonly mutationRevision = signal(0);
   private readonly historyDepth = signal(1);
@@ -80,6 +81,13 @@ export class OwnerLinksStore {
       error: () => this.analyticsState.set({ phase: 'error' }),
     });
   }
+  loadOwnerAnalytics(): void {
+    this.ownerAnalyticsState.set({ phase: 'loading' });
+    this.api.ownerAnalytics().subscribe({
+      next: (data) => this.ownerAnalyticsState.set({ phase: 'ready', data }),
+      error: () => this.ownerAnalyticsState.set({ phase: 'error' }),
+    });
+  }
   filterTo(filter: Filter): void {
     this.history = [undefined];
     this.historyDepth.set(1);
@@ -105,6 +113,7 @@ export class OwnerLinksStore {
       next: (p) => {
         this.profile.set(p);
         this.load();
+        this.loadOwnerAnalytics();
       },
       error: (e) => this.failList(e),
     });

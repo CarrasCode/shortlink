@@ -4,6 +4,31 @@
     @if (store.profile(); as profile) { <p class="email"><span>Cuenta verificada</span><strong>{{ profile.email }}</strong></p> }
   </header>
 
+  <section class="overview" aria-labelledby="overview-title">
+    <div class="section-heading">
+      <p class="kicker">Todos tus enlaces</p>
+      <h2 id="overview-title">Pulso global</h2>
+    </div>
+    @if (store.ownerAnalyticsState(); as state) {
+      @if (state.phase === 'loading') {
+        <p class="state-panel" role="status" aria-live="polite">Cargando el resumen global…</p>
+      }
+      @if (state.phase === 'error') {
+        <div class="state-panel error" role="alert">
+          <p>No pudimos cargar el resumen global.</p>
+          <button type="button" (click)="store.loadOwnerAnalytics()">Reintentar</button>
+        </div>
+      }
+      @if (state.phase === 'ready') {
+        <app-analytics-panel
+          [data]="state.data"
+          title="Resumen global"
+          ariaLabel="Resumen analítico de todos tus enlaces"
+        />
+      }
+    }
+  </section>
+
   <div class="toolbar">
     <label for="filter">Mostrar enlaces</label>
     <select id="filter" [value]="store.filter()" (change)="store.filterTo($any($event.target).value)">

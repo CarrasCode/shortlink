@@ -46,4 +46,7 @@ export class OwnerLinksApi {
   analytics(code: string): Observable<Analytics> {
     return this.http.get<Analytics>(`/api/v1/me/links/${code}/analytics`);
   }
+  ownerAnalytics(): Observable<Analytics> {
+    return this.http.get<Analytics>('/api/v1/me/analytics');
+  }
 }

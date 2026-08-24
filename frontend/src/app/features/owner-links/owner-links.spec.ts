@@ -5,6 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 import { OwnerLinksPage } from './owner-links-page';
 import { SessionStore } from '../auth/session-store';
 import { NotificationStore } from '../../shared/notifications/notification-store';
+import { Analytics } from './owner-links-api';
 
 describe('owner dashboard', () => {
   let fixture: ComponentFixture<OwnerLinksPage>;
@@ -25,6 +26,7 @@ describe('owner dashboard', () => {
   });
   afterEach(() => {
     TestBed.inject(NotificationStore).clear();
+    http.match('/api/v1/me/analytics').forEach((request) => request.flush(globalAnalytics));
     http.verify();
   });
   const page = () => fixture.nativeElement as HTMLElement;
@@ -39,6 +41,15 @@ describe('owner dashboard', () => {
     status: 'ACTIVE',
     deletedAt: null,
     restoreUntil: null,
+  };
+  const globalAnalytics: Analytics = {
+    lifetimeTotal: 12,
+    daily: [{ date: '2026-01-02', count: 4 }],
+    countries: { US: 8, Other: 3, Unknown: 1 },
+    botTotals: { BOT_IDENTIFIED: 2, NOT_IDENTIFIED_AS_BOT: 10 },
+    retentionStart: '2025-01-03',
+    dataAsOf: '2026-01-02T12:00:00Z',
+    stale: false,
   };
 
   it('loads the minimal profile and active links with exact relative requests', () => {
@@ -237,9 +248,9 @@ describe('owner dashboard', () => {
     fixture.detectChanges();
     expect(page().textContent).toContain('Redirecciones activas observadas');
     expect(page().textContent).toContain('7');
-    expect(page().textContent).not.toContain('US');
-    expect(page().textContent).not.toContain('Other');
-    expect(page().textContent).not.toContain('Unknown');
+    expect(page().textContent).toContain('Estados Unidos');
+    expect(page().textContent).toContain('Otros (Other)');
+    expect(page().textContent).toContain('Desconocido (Unknown)');
     expect(page().textContent).toContain('Automatizadas');
     expect(page().textContent).toContain('no visitas al destino');
     expect(page().textContent).toContain('no confirma que el resto del tráfico sea humano');
@@ -271,9 +282,53 @@ describe('owner dashboard', () => {
     expect(page().textContent).toContain('Las analíticas no están disponibles temporalmente');
   });
 
+  it('loads global analytics with accessible countries and retention metadata', () => {
+    http.expectOne('/api/v1/me').flush(data);
+    expect(page().textContent).toContain('Cargando el resumen global');
+    http
+      .expectOne('/api/v1/me/links?filter=active&limit=20')
+      .flush({ items: [], nextCursor: null });
+    flushGlobal();
+    fixture.detectChanges();
+
+    const overview = page().querySelector('.overview') as HTMLElement;
+    expect(overview.textContent).toContain('Resumen global');
+    expect(overview.textContent).toContain('12');
+    expect(overview.textContent).toContain('Desconocido (Unknown)');
+    expect(overview.textContent).toContain('El detalle diario se conserva desde');
+    expect(overview.querySelector('app-country-distribution-chart caption')?.textContent).toContain(
+      'Distribución de redirecciones por país',
+    );
+    expect(overview.querySelector('section')?.getAttribute('aria-label')).toBe(
+      'Resumen analítico de todos tus enlaces',
+    );
+  });
+
+  it('shows retryable global errors and an honest empty state', () => {
+    http.expectOne('/api/v1/me').flush(data);
+    http
+      .expectOne('/api/v1/me/links?filter=active&limit=20')
+      .flush({ items: [], nextCursor: null });
+    http.expectOne('/api/v1/me/analytics').flush({}, { status: 503, statusText: 'Unavailable' });
+    fixture.detectChanges();
+    expect(page().querySelector('.overview [role="alert"]')?.textContent).toContain(
+      'No pudimos cargar el resumen global',
+    );
+
+    (page().querySelector('.overview button') as HTMLButtonElement).click();
+    flushGlobal({ ...globalAnalytics, lifetimeTotal: 0, daily: [], countries: {} });
+    fixture.detectChanges();
+    expect(page().textContent).not.toContain('Todavía no hay redirecciones activas observadas');
+    expect(page().textContent).toContain('Todavía no hay distribución por país');
+  });
+
   function notificationMessages(): string[] {
     return TestBed.inject(NotificationStore)
       .notifications()
       .map((notification) => notification.message);
+  }
+
+  function flushGlobal(response = globalAnalytics): void {
+    http.expectOne('/api/v1/me/analytics').flush(response);
   }
 });
