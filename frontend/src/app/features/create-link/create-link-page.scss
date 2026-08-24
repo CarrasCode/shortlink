@@ -119,6 +119,34 @@ button:disabled {
   padding: 0.8rem 1rem;
   font-family: var(--mono);
 }
+.alias-suggestions {
+  margin-top: 0.8rem;
+}
+.alias-suggestions p {
+  margin-bottom: 0.5rem;
+  color: var(--warm-gray);
+  font-size: 0.78rem;
+}
+.suggestion-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+button.alias-suggestion {
+  min-height: 2.25rem;
+  padding: 0.4rem 0.7rem;
+  border-color: var(--border);
+  color: var(--carbon);
+  background: var(--ivory);
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+button.alias-suggestion:not(:disabled):hover {
+  border-color: var(--coral-action);
+  color: var(--coral-action-hover);
+  background: var(--surface);
+}
 .cutting-stage {
   position: relative;
   margin-top: 1.25rem;

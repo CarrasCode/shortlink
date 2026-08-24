@@ -23,6 +23,7 @@ import { SessionStore } from '../auth/session-store';
 import { NotificationStore } from '../../shared/notifications/notification-store';
 import { CreatedLinkResult } from '../create-link/created-link-result';
 import { CuttingScissors, snapshotMaterial } from '../create-link/cutting-scissors';
+import { ALIAS_VALIDATORS, suggestAliases } from '../create-link/alias-options';
 
 type CreatorState =
   | { phase: 'idle' | 'pending' }
@@ -39,7 +40,11 @@ type CreatorState =
 export class DashboardLinkCreator {
   readonly created = output<void>();
   protected readonly destination = new FormControl('', { nonNullable: true });
-  protected readonly alias = new FormControl('', { nonNullable: true });
+  protected readonly alias = new FormControl('', {
+    nonNullable: true,
+    validators: ALIAS_VALIDATORS,
+  });
+  protected readonly aliasSuggestions = signal<string[]>([]);
   protected readonly state = signal<CreatorState>({ phase: 'idle' });
   protected readonly animationCycle = signal(0);
   protected readonly resultReady = signal(false);
@@ -50,12 +55,18 @@ export class DashboardLinkCreator {
   private readonly router = inject(Router);
   private readonly session = inject(SessionStore);
   @ViewChild('feedback') private feedback?: ElementRef<HTMLElement>;
+  @ViewChild('aliasInput') private aliasInput?: ElementRef<HTMLInputElement>;
   @ViewChild(CuttingScissors) private cutter?: CuttingScissors;
   @ViewChild(CreatedLinkResult) private result?: CreatedLinkResult;
   private attempt = 0;
   private activeRequest?: Subscription;
 
   constructor() {
+    this.alias.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (!this.aliasSuggestions().length) return;
+      this.aliasSuggestions.set([]);
+      if (this.state().phase === 'error') this.state.set({ phase: 'idle' });
+    });
     merge(this.destination.valueChanges, this.alias.valueChanges)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
@@ -69,7 +80,12 @@ export class DashboardLinkCreator {
     if (this.state().phase === 'pending') return;
     const destination = this.destination.value.trim();
     if (!destination) return this.fail('Introduce una URL de destino.');
+    if (this.alias.invalid) {
+      this.alias.markAsTouched();
+      return this.fail(createLinkMessageFor('alias-invalid-format'));
+    }
 
+    this.aliasSuggestions.set([]);
     const attempt = ++this.attempt;
     this.animationCycle.set(attempt);
     this.resultReady.set(false);
@@ -98,13 +114,23 @@ export class DashboardLinkCreator {
           return;
         }
         const message = createLinkMessageFor(failure.kind);
-        if (isCreateLinkInputCorrection(failure.kind)) this.fail(message);
-        else {
+        if (isCreateLinkInputCorrection(failure.kind)) {
+          this.aliasSuggestions.set(
+            failure.kind === 'alias-conflict' ? suggestAliases(this.alias.value) : [],
+          );
+          this.fail(message);
+        } else {
           this.state.set({ phase: 'error', message });
           this.notifications.error(message);
         }
       },
     });
+  }
+
+  protected applyAliasSuggestion(suggestion: string): void {
+    this.alias.setValue(suggestion);
+    this.changeDetector.detectChanges();
+    this.aliasInput?.nativeElement.focus();
   }
 
   private revealResult(attempt: number, completed: boolean): void {

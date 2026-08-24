@@ -24,6 +24,7 @@ import { HomeSections } from './home-sections';
 import { CuttingScissors, snapshotMaterial } from './cutting-scissors';
 import { NotificationStore } from '../../shared/notifications/notification-store';
 import { CreatedLinkResult, QR_DOWNLOAD } from './created-link-result';
+import { ALIAS_VALIDATORS, suggestAliases } from './alias-options';
 
 @Component({
   selector: 'app-create-link-page',
@@ -34,7 +35,11 @@ import { CreatedLinkResult, QR_DOWNLOAD } from './created-link-result';
 })
 export class CreateLinkPage {
   protected readonly destination = new FormControl('', { nonNullable: true });
-  protected readonly alias = new FormControl('', { nonNullable: true });
+  protected readonly alias = new FormControl('', {
+    nonNullable: true,
+    validators: ALIAS_VALIDATORS,
+  });
+  protected readonly aliasSuggestions = signal<string[]>([]);
   protected readonly state = signal<JourneyState>({ phase: 'idle' });
   protected readonly animationCycle = signal(0);
   protected readonly resultReady = signal(false);
@@ -48,9 +53,15 @@ export class CreateLinkPage {
 
   @ViewChild(CreatedLinkResult) private result?: CreatedLinkResult;
   @ViewChild('error') private error?: ElementRef<HTMLElement>;
+  @ViewChild('aliasInput') private aliasInput?: ElementRef<HTMLInputElement>;
   @ViewChild(CuttingScissors) private cutter?: CuttingScissors;
 
   constructor() {
+    this.alias.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (!this.aliasSuggestions().length) return;
+      this.aliasSuggestions.set([]);
+      if (this.state().phase === 'error') this.state.set({ phase: 'idle' });
+    });
     merge(this.destination.valueChanges, this.alias.valueChanges)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
@@ -74,6 +85,13 @@ export class CreateLinkPage {
       return;
     }
 
+    if (this.session.state() === 'active' && this.alias.invalid) {
+      this.alias.markAsTouched();
+      this.failCreation('alias-invalid-format');
+      return;
+    }
+
+    this.aliasSuggestions.set([]);
     const attempt = ++this.attempt;
     this.animationCycle.set(attempt);
     this.resultReady.set(false);
@@ -103,6 +121,12 @@ export class CreateLinkPage {
     });
   }
 
+  protected applyAliasSuggestion(suggestion: string): void {
+    this.alias.setValue(suggestion);
+    this.changeDetector.detectChanges();
+    this.aliasInput?.nativeElement.focus();
+  }
+
   private revealResult(attempt: number, completed: boolean): void {
     if (!completed || attempt !== this.attempt || this.state().phase !== 'success') return;
     this.resultReady.set(true);
@@ -128,6 +152,7 @@ export class CreateLinkPage {
     const message = createLinkMessageFor(kind);
     const delivery = isCreateLinkInputCorrection(kind) ? 'inline' : 'toast';
     this.state.set({ phase: 'error', message, delivery });
+    this.aliasSuggestions.set(kind === 'alias-conflict' ? suggestAliases(this.alias.value) : []);
     this.cutter?.fail();
     if (delivery === 'inline') this.focusRegion('error');
     else this.notifications.error(message);

@@ -391,6 +391,79 @@ describe('owner dashboard', () => {
     expect(TestBed.inject(Router).url).toBe('/');
   });
 
+  it.each(['ab', '-invalid', 'invalid-', 'with space', 'a'.repeat(33)])(
+    'blocks dashboard alias %s before the POST',
+    (value) => {
+      loadDashboard();
+      const destination = page().querySelector('#dashboard-destination') as HTMLInputElement;
+      const alias = page().querySelector('#dashboard-alias') as HTMLInputElement;
+      destination.value = 'https://example.com/new';
+      destination.dispatchEvent(new Event('input', { bubbles: true }));
+      alias.value = value;
+      alias.dispatchEvent(new Event('input', { bubbles: true }));
+
+      page()
+        .querySelector('app-dashboard-link-creator form')
+        ?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      fixture.detectChanges();
+
+      http.expectNone('/api/v1/links');
+      expect(alias.getAttribute('aria-invalid')).toBe('true');
+      expect(page().textContent).toContain('Usa entre 3 y 32');
+      expect(page().querySelector('.alias-suggestions')).toBeNull();
+    },
+  );
+
+  it('shows dashboard suggestions only for conflict and applies one for explicit retry', () => {
+    loadDashboard();
+    const creator = page().querySelector('app-dashboard-link-creator') as HTMLElement;
+    const destination = creator.querySelector('#dashboard-destination') as HTMLInputElement;
+    const alias = creator.querySelector('#dashboard-alias') as HTMLInputElement;
+    destination.value = 'https://example.com/new';
+    destination.dispatchEvent(new Event('input', { bubbles: true }));
+    alias.value = 'My-Story';
+    alias.dispatchEvent(new Event('input', { bubbles: true }));
+
+    creator
+      .querySelector('form')
+      ?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    http
+      .expectOne('/api/v1/links')
+      .flush({ code: 'ALIAS_INVALID_FORMAT' }, { status: 400, statusText: 'Bad Request' });
+    fixture.detectChanges();
+    expect(creator.querySelector('.alias-suggestions')).toBeNull();
+
+    creator
+      .querySelector('form')
+      ?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    http
+      .expectOne('/api/v1/links')
+      .flush({ code: 'ALIAS_CANONICAL_CONFLICT' }, { status: 409, statusText: 'Conflict' });
+    fixture.detectChanges();
+    const suggestion = creator.querySelector('.alias-suggestion') as HTMLButtonElement;
+    const suggestedAlias = suggestion.textContent?.trim() as string;
+    expect(suggestion.type).toBe('button');
+    expect(suggestion.getAttribute('aria-label')).toContain('Usar el alias');
+
+    suggestion.click();
+    fixture.detectChanges();
+
+    expect(alias.value).toBe(suggestedAlias);
+    expect(destination.value).toBe('https://example.com/new');
+    expect(creator.querySelector('[role="alert"]')).toBeNull();
+    expect(creator.querySelector('.alias-suggestions')).toBeNull();
+    expect(document.activeElement).toBe(alias);
+    http.expectNone('/api/v1/links');
+
+    creator
+      .querySelector('form')
+      ?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    expect(http.expectOne('/api/v1/links').request.body).toEqual({
+      destination: 'https://example.com/new',
+      alias: suggestedAlias,
+    });
+  });
+
   it('expires the active session and routes to sign in when dashboard creation returns 401', async () => {
     http.expectOne('/api/v1/me').flush(data);
     flushGlobal();
@@ -570,6 +643,15 @@ describe('owner dashboard', () => {
     return TestBed.inject(NotificationStore)
       .notifications()
       .map((notification) => notification.message);
+  }
+
+  function loadDashboard(): void {
+    http.expectOne('/api/v1/me').flush(data);
+    flushGlobal();
+    http
+      .expectOne('/api/v1/me/links?filter=active&limit=20')
+      .flush({ items: [link], nextCursor: null });
+    fixture.detectChanges();
   }
 
   function flushGlobal(response = globalAnalytics): void {

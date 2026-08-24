@@ -978,12 +978,72 @@ describe('CreateLinkPage', () => {
     expect(fixture.nativeElement.querySelector('.url').textContent).toContain('/r/My-Story');
   });
 
+  it.each(['ab', '-invalid', 'invalid-', 'with space', 'a'.repeat(33)])(
+    'blocks backend-invalid alias %s before the POST',
+    (value) => {
+      TestBed.inject(SessionStore).state.set('active');
+      fixture.detectChanges();
+      const alias = fixture.nativeElement.querySelector('#alias') as HTMLInputElement;
+      alias.value = value;
+      alias.dispatchEvent(new Event('input', { bubbles: true }));
+
+      submitAtFormBoundary('https://example.com/story');
+
+      http.expectNone('/api/v1/links');
+      expect(alias.getAttribute('aria-invalid')).toBe('true');
+      expect(fixture.nativeElement.textContent).toContain('Usa entre 3 y 32');
+      expect(fixture.nativeElement.querySelector('.alias-suggestions')).toBeNull();
+    },
+  );
+
+  it('applies a conflict suggestion without submitting and uses it on explicit retry', () => {
+    TestBed.inject(SessionStore).state.set('active');
+    fixture.detectChanges();
+    const alias = fixture.nativeElement.querySelector('#alias') as HTMLInputElement;
+    alias.value = 'My-Story';
+    alias.dispatchEvent(new Event('input', { bubbles: true }));
+    submitAtFormBoundary('https://example.com/story');
+    http
+      .expectOne('/api/v1/links')
+      .flush({ code: 'ALIAS_CANONICAL_CONFLICT' }, { status: 409, statusText: 'Conflict' });
+    fixture.detectChanges();
+
+    const suggestion = fixture.nativeElement.querySelector(
+      '.alias-suggestion',
+    ) as HTMLButtonElement;
+    expect(suggestion.type).toBe('button');
+    expect(suggestion.getAttribute('aria-label')).toContain('Usar el alias');
+    const suggestedAlias = suggestion.textContent?.trim() as string;
+    suggestion.click();
+    fixture.detectChanges();
+
+    expect(alias.value).toBe(suggestedAlias);
+    expect((fixture.nativeElement.querySelector('#destination') as HTMLInputElement).value).toBe(
+      'https://example.com/story',
+    );
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.alias-suggestions')).toBeNull();
+    expect(document.activeElement).toBe(alias);
+    http.expectNone('/api/v1/links');
+
+    submitCurrentForm();
+    expect(http.expectOne('/api/v1/links').request.body).toEqual({
+      destination: 'https://example.com/story',
+      alias: suggestedAlias,
+    });
+  });
+
   it.each([
     ['ALIAS_INVALID_FORMAT', '3 y 32', 400],
     ['ALIAS_STRUCTURALLY_FORBIDDEN', 'no se puede usar', 422],
     ['ALIAS_RESERVED', 'no se puede usar', 422],
     ['ALIAS_CANONICAL_CONFLICT', 'no está disponible', 409],
   ])('keeps alias input-correction code %s inline', (code, message, status) => {
+    TestBed.inject(SessionStore).state.set('active');
+    fixture.detectChanges();
+    const alias = fixture.nativeElement.querySelector('#alias') as HTMLInputElement;
+    alias.value = 'My-Story';
+    alias.dispatchEvent(new Event('input', { bubbles: true }));
     submitAtFormBoundary('https://example.com/story');
     http
       .expectOne('/api/v1/links')
@@ -994,6 +1054,9 @@ describe('CreateLinkPage', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain(message);
     expect(fixture.nativeElement.textContent).not.toContain('reservation owner secret');
+    expect(fixture.nativeElement.querySelector('.alias-suggestions') !== null).toBe(
+      code === 'ALIAS_CANONICAL_CONFLICT',
+    );
   });
 
   it.each([
