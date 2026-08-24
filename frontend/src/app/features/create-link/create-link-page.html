@@ -9,41 +9,70 @@
     <form (submit)="$event.preventDefault(); submit()" aria-describedby="form-help">
       <label for="destination">URL de destino</label>
       <div class="input-row">
-        <input id="destination" name="destination" type="url" [formControl]="destination" (keydown.enter)="$event.preventDefault(); submit()" autocomplete="url" placeholder="https://ejemplo.com/una/ruta/muy/larga" />
-        <button type="submit" [disabled]="state().phase === 'pending'">{{ state().phase === 'pending' ? 'Acortando…' : 'Acortar' }}</button>
+        <input
+          id="destination"
+          name="destination"
+          type="url"
+          [formControl]="destination"
+          (keydown.enter)="$event.preventDefault(); submit()"
+          autocomplete="url"
+          placeholder="https://ejemplo.com/una/ruta/muy/larga"
+        />
+        <button type="submit" [disabled]="state().phase === 'pending'">
+          {{ state().phase === 'pending' ? 'Acortando…' : 'Acortar' }}
+        </button>
       </div>
-      <p id="form-help" class="help">Admite URL HTTP y HTTPS públicas. Validamos el destino antes de crear el enlace.</p>
+      <p id="form-help" class="help">
+        Admite URL HTTP y HTTPS públicas. Validamos el destino antes de crear el enlace.
+      </p>
 
       @if (session.state() === 'active') {
         <div class="alias-field">
           <label for="alias">Alias personalizado <span>Opcional</span></label>
-          <div class="alias-input"><span aria-hidden="true">/r/</span><input id="alias" name="alias" type="text" [formControl]="alias" autocomplete="off" minlength="3" maxlength="32" pattern="[A-Za-z0-9](?:[A-Za-z0-9-]{1,30}[A-Za-z0-9])?" aria-describedby="alias-help" /></div>
-          <p id="alias-help" class="help">Usa entre 3 y 32 letras, números o guiones, sin espacios.</p>
+          <input
+            id="alias"
+            name="alias"
+            type="text"
+            [formControl]="alias"
+            autocomplete="off"
+            minlength="3"
+            maxlength="32"
+            pattern="[A-Za-z0-9](?:[A-Za-z0-9-]{1,30}[A-Za-z0-9])?"
+            aria-describedby="alias-help"
+          />
+          <p id="alias-help" class="help">
+            Usa entre 3 y 32 letras, números o guiones, sin espacios.
+          </p>
         </div>
       }
 
-      <div class="cutting-stage" [attr.data-cycle]="animationCycle()" [attr.data-phase]="state().phase" role="group" aria-label="Creación del enlace corto">
+      <div
+        class="cutting-stage"
+        [attr.data-cycle]="animationCycle()"
+        [attr.data-phase]="state().phase"
+        role="group"
+        aria-label="Creación del enlace corto"
+      >
         @if (state(); as current) {
           <app-cutting-scissors>
             @if (current.phase === 'success') {
-              <div #result class="result" [class.ready]="resultReady()" [attr.inert]="resultReady() ? null : ''" [attr.aria-hidden]="!resultReady()" tabindex="-1">
-                <a class="url" [href]="current.url">{{ current.url }}</a>
-                <div class="result-actions" role="group" aria-label="Acciones del enlace corto">
-                  <button class="icon-action copy" type="button" (click)="copy()" aria-label="Copiar enlace corto" title="Copiar enlace corto">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="8" y="8" width="11" height="11" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></svg>
-                  </button>
-                  <button class="icon-action qr" type="button" (click)="downloadQrCode()" [disabled]="current.qr === 'pending'" aria-label="Descargar código QR" title="Descargar código QR">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM15 14h2v2h-2zM18 14h2v3h-2zM14 18h3v2h-3zM19 19h1v1h-1z" /></svg>
-                  </button>
-                </div>
-                @if (current.qr === 'pending') { <p class="feedback" role="status" aria-live="polite">Generando el código QR…</p> }
-              </div>
+              <app-created-link-result [url]="current.url" [ready]="resultReady()" />
             }
           </app-cutting-scissors>
-          @if (current.phase === 'pending') { <p class="feedback" role="status" aria-live="polite">Acortando el enlace…</p> }
-          @if (current.phase === 'error' && current.delivery === 'inline') { <p #error class="feedback error" tabindex="-1" role="alert" aria-live="assertive">{{ current.message }}</p> }
-          @if (current.phase === 'error' && current.delivery === 'toast') { <p class="feedback error">La creación no se completó.</p> }
-          @if (current.phase === 'success' && resultReady()) { <p class="completion-status" role="status" aria-live="polite">Enlace corto listo.</p> }
+          @if (current.phase === 'pending') {
+            <p class="feedback" role="status" aria-live="polite">Acortando el enlace…</p>
+          }
+          @if (current.phase === 'error' && current.delivery === 'inline') {
+            <p #error class="feedback error" tabindex="-1" role="alert" aria-live="assertive">
+              {{ current.message }}
+            </p>
+          }
+          @if (current.phase === 'error' && current.delivery === 'toast') {
+            <p class="feedback error">La creación no se completó.</p>
+          }
+          @if (current.phase === 'success' && resultReady()) {
+            <p class="completion-status" role="status" aria-live="polite">Enlace corto listo.</p>
+          }
         }
       </div>
     </form>

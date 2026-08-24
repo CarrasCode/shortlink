@@ -1,0 +1,92 @@
+:host {
+  display: contents;
+}
+.result {
+  position: absolute;
+  z-index: 8;
+  top: 3.2rem;
+  right: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.8rem 1rem;
+  align-items: center;
+  min-width: 0;
+  padding: 0.85rem 1rem 1rem;
+  clip-path: inset(0 0 100%);
+  opacity: 0;
+  pointer-events: none;
+}
+.result.ready {
+  position: relative;
+  top: auto;
+  right: auto;
+  left: auto;
+  clip-path: none;
+  opacity: 1;
+  pointer-events: auto;
+}
+.result:focus-visible {
+  outline: 3px solid var(--coral-action);
+  outline-offset: -3px;
+}
+.url {
+  display: block;
+  color: var(--carbon);
+  font: 700 clamp(1.05rem, 2.8vw, 1.45rem) var(--mono);
+  overflow-wrap: anywhere;
+}
+.result-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+.icon-action {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0.65rem;
+  border: 1px solid var(--coral-action);
+  border-radius: 0.75rem;
+  color: #fff;
+  background: var(--coral-action);
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    transform 0.18s ease;
+}
+.icon-action:not(:disabled):hover {
+  background: var(--coral-action-hover);
+  transform: translateY(-1px);
+}
+.icon-action:disabled {
+  cursor: wait;
+  opacity: 0.68;
+}
+.icon-action svg {
+  width: 1.3rem;
+  height: 1.3rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.icon-action.qr svg {
+  fill: currentColor;
+  stroke: none;
+}
+.feedback {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 680;
+}
+@media (max-width: 38rem) {
+  .result {
+    grid-template-columns: 1fr;
+  }
+  .result-actions {
+    justify-content: flex-end;
+  }
+}

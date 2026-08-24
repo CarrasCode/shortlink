@@ -19,17 +19,24 @@ export const CUTTER_ANIMATION = new InjectionToken<CutterAnimationRunner>('CUTTE
     typeof element.animate === 'function' ? element.animate(keyframes, options) : null,
 });
 
-export const CUTTER_REDUCED_MOTION = new InjectionToken<() => boolean>(
-  'CUTTER_REDUCED_MOTION',
-  {
-    factory: () => () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
-  },
-);
+export const CUTTER_REDUCED_MOTION = new InjectionToken<() => boolean>('CUTTER_REDUCED_MOTION', {
+  factory: () => () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
+});
+
+export function snapshotMaterial(value: string): string {
+  return value.length <= 96 ? value : `${value.slice(0, 95)}…`;
+}
 
 @Component({
   selector: 'app-cutting-scissors',
   template: `
-    <div #surface class="cut-track" [class.is-stable]="stable()" [attr.data-phase]="phase()" [attr.data-motion-cycle]="cycle">
+    <div
+      #surface
+      class="cut-track"
+      [class.is-stable]="stable()"
+      [attr.data-phase]="phase()"
+      [attr.data-motion-cycle]="cycle"
+    >
       <div #retained class="fragment retained-fragment">
         <span class="material-copy" aria-hidden="true">{{ material() }}</span>
         <ng-content />
@@ -41,8 +48,11 @@ export const CUTTER_REDUCED_MOTION = new InjectionToken<() => boolean>(
         </div>
       </div>
       <svg #scissors class="scissors" viewBox="0 0 62 46" aria-hidden="true" focusable="false">
-        <circle cx="12" cy="12" r="8"></circle><circle cx="12" cy="34" r="8"></circle>
-        <path #topBlade d="M18 16 53 35"></path><path #bottomBlade d="M18 30 53 11"></path><circle cx="25" cy="23" r="3"></circle>
+        <circle cx="12" cy="12" r="8"></circle>
+        <circle cx="12" cy="34" r="8"></circle>
+        <path #topBlade d="M18 16 53 35"></path>
+        <path #bottomBlade d="M18 30 53 11"></path>
+        <circle cx="25" cy="23" r="3"></circle>
       </svg>
       <span #spark class="cut-spark" aria-hidden="true"></span>
     </div>
@@ -123,7 +133,10 @@ export class CuttingScissors implements OnDestroy {
     if (this.reducedMotion()) return;
     this.play(
       this.scissors.nativeElement,
-      [{ transform: current === 'none' ? 'translateX(0) rotate(-7deg)' : current }, { transform: 'translateX(0) rotate(-7deg)' }],
+      [
+        { transform: current === 'none' ? 'translateX(0) rotate(-7deg)' : current },
+        { transform: 'translateX(0) rotate(-7deg)' },
+      ],
       { duration: 180, easing: 'ease-out', fill: 'forwards' },
       cycle,
     );
@@ -177,7 +190,10 @@ export class CuttingScissors implements OnDestroy {
     await Promise.all([
       this.play(
         this.offcut.nativeElement,
-        [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translate(95%, .6rem) rotate(5deg)' }],
+        [
+          { opacity: 1, transform: 'none' },
+          { opacity: 0, transform: 'translate(95%, .6rem) rotate(5deg)' },
+        ],
         { duration: 240, easing: 'cubic-bezier(.3,.7,.25,1)', fill: 'forwards' },
         cycle,
       ),
@@ -195,7 +211,11 @@ export class CuttingScissors implements OnDestroy {
         : null,
       this.play(
         this.spark.nativeElement,
-        [{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, offset: 0.35, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1.7)' }],
+        [
+          { opacity: 0, transform: 'scale(.4)' },
+          { opacity: 1, offset: 0.35, transform: 'scale(1)' },
+          { opacity: 0, transform: 'scale(1.7)' },
+        ],
         { duration: 180, easing: 'ease-out', fill: 'forwards' },
         cycle,
       ),

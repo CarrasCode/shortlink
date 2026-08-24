@@ -89,6 +89,42 @@ export function safePublicUrl(value: unknown): string | null {
   }
 }
 
+export function createLinkMessageFor(kind?: string): string {
+  switch (kind) {
+    case 'invalid-destination':
+      return INVALID_DESTINATION_MESSAGE;
+    case 'collision-exhausted':
+      return COLLISION_EXHAUSTED_MESSAGE;
+    case 'storage-unavailable':
+    case 'alias-persistence-unavailable':
+      return STORAGE_UNAVAILABLE_MESSAGE;
+    case 'alias-authentication-required':
+    case 'alias-verified-owner-required':
+      return ALIAS_SIGN_IN_MESSAGE;
+    case 'alias-invalid-format':
+      return ALIAS_INVALID_MESSAGE;
+    case 'alias-structurally-forbidden':
+    case 'alias-reserved':
+      return ALIAS_FORBIDDEN_MESSAGE;
+    case 'alias-conflict':
+      return ALIAS_CONFLICT_MESSAGE;
+    default:
+      return GENERIC_CREATE_LINK_MESSAGE;
+  }
+}
+
+export function isCreateLinkInputCorrection(kind?: string): boolean {
+  return [
+    'invalid-destination',
+    'alias-authentication-required',
+    'alias-verified-owner-required',
+    'alias-invalid-format',
+    'alias-structurally-forbidden',
+    'alias-reserved',
+    'alias-conflict',
+  ].includes(kind ?? '');
+}
+
 function isProblemDetails(value: unknown): value is ProblemDetails {
   return typeof value === 'object' && value !== null;
 }

@@ -66,7 +66,8 @@ describe('CreateLinkPage', () => {
 
     TestBed.inject(SessionStore).state.set('active');
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.alias-input span').textContent).toBe('/r/');
+    expect(fixture.nativeElement.querySelector('#alias')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.alias-input')).toBeNull();
 
     submitAtFormBoundary('https://example.com/story');
     http
@@ -96,7 +97,7 @@ describe('CreateLinkPage', () => {
     first.flush(response('first', `${location.origin}/r/first-alias`));
     fixture.detectChanges();
     (fixture.nativeElement.querySelector('.copy') as HTMLButtonElement).click();
-    await Promise.resolve();
+    await flushMicrotasks(3);
     fixture.detectChanges();
     expect(notificationMessages()).toContain('Enlace copiado.');
 
@@ -168,8 +169,8 @@ describe('CreateLinkPage', () => {
 
     expect(request.cancelled).toBe(true);
     expect(currentTrack().dataset['phase']).toBe('idle');
-    expect((animations[0].cancel as ReturnType<typeof vi.fn>)).toHaveBeenCalledOnce();
-    expect((animations[1].cancel as ReturnType<typeof vi.fn>)).toHaveBeenCalledOnce();
+    expect(animations[0].cancel as ReturnType<typeof vi.fn>).toHaveBeenCalledOnce();
+    expect(animations[1].cancel as ReturnType<typeof vi.fn>).toHaveBeenCalledOnce();
     expect(() => request.flush(response('stale'))).toThrow();
     expect(fixture.nativeElement.querySelector('.result')).toBeNull();
     resolveTravel();
@@ -239,9 +240,9 @@ describe('CreateLinkPage', () => {
 
     fixture.destroy();
     expect(pending.cancelled).toBe(true);
-    expect(animations.some((item) => (item.cancel as ReturnType<typeof vi.fn>).mock.calls.length)).toBe(
-      true,
-    );
+    expect(
+      animations.some((item) => (item.cancel as ReturnType<typeof vi.fn>).mock.calls.length),
+    ).toBe(true);
   });
 
   it('starts at origin and measures a fresh seam across three complete cycles', async () => {
@@ -264,9 +265,9 @@ describe('CreateLinkPage', () => {
       if (index > 0) {
         setDestination(`https://example.com/cycle-${index + 1}`);
         expect(
-          created.slice(0, created.length).every((item) =>
-            (item.cancel as ReturnType<typeof vi.fn>).mock.calls.length > 0,
-          ),
+          created
+            .slice(0, created.length)
+            .every((item) => (item.cancel as ReturnType<typeof vi.fn>).mock.calls.length > 0),
         ).toBe(true);
         submitCurrentForm();
       } else {
@@ -280,9 +281,7 @@ describe('CreateLinkPage', () => {
       ([, , options]) => (options as KeyframeAnimationOptions).delay === 140,
     );
     expect(travels).toHaveLength(3);
-    expect(
-      travels.map(([, keyframes]) => (keyframes as Keyframe[])[0]['transform']),
-    ).toEqual([
+    expect(travels.map(([, keyframes]) => (keyframes as Keyframe[])[0]['transform'])).toEqual([
       'translateX(0) rotate(-7deg)',
       'translateX(0) rotate(-7deg)',
       'translateX(0) rotate(-7deg)',
@@ -299,8 +298,12 @@ describe('CreateLinkPage', () => {
     const travel = new Promise<void>((resolve) => (resolveTravel = resolve));
     let call = 0;
     animationRunner.mockImplementation(() => animation(call++ === 1 ? travel : Promise.resolve()));
-    const topBlade = fixture.nativeElement.querySelector('.scissors path:first-of-type') as SVGPathElement;
-    const bottomBlade = fixture.nativeElement.querySelector('.scissors path:nth-of-type(2)') as SVGPathElement;
+    const topBlade = fixture.nativeElement.querySelector(
+      '.scissors path:first-of-type',
+    ) as SVGPathElement;
+    const bottomBlade = fixture.nativeElement.querySelector(
+      '.scissors path:nth-of-type(2)',
+    ) as SVGPathElement;
 
     submitAtFormBoundary('https://example.com/blades');
     http.expectOne('/api/v1/links').flush(response('blades'));
@@ -348,7 +351,9 @@ describe('CreateLinkPage', () => {
     await flushMicrotasks(10);
     expect(currentTrack().dataset['phase']).toBe('pending');
     expect(currentTrack().classList.contains('is-stable')).toBe(false);
-    expect(getComputedStyle(fixture.nativeElement.querySelector('.cut-seam')).display).not.toBe('none');
+    expect(getComputedStyle(fixture.nativeElement.querySelector('.cut-seam')).display).not.toBe(
+      'none',
+    );
     expect(heightAnimations(retained)).toHaveLength(0);
 
     resolveBlade();
@@ -411,7 +416,10 @@ describe('CreateLinkPage', () => {
   });
 
   it('cancels pending travel and retracts on error without clearing the submitted URL', () => {
-    const pendingAnimations = [animation(new Promise(() => undefined)), animation(new Promise(() => undefined))];
+    const pendingAnimations = [
+      animation(new Promise(() => undefined)),
+      animation(new Promise(() => undefined)),
+    ];
     let index = 0;
     animationRunner.mockImplementation(() => pendingAnimations[index++] ?? animation());
     submitAtFormBoundary('https://example.com/error');
@@ -420,8 +428,8 @@ describe('CreateLinkPage', () => {
       .flush({ code: 'INVALID_DESTINATION' }, { status: 400, statusText: 'Bad Request' });
     fixture.detectChanges();
 
-    expect((pendingAnimations[0].cancel as ReturnType<typeof vi.fn>)).toHaveBeenCalledOnce();
-    expect((pendingAnimations[1].cancel as ReturnType<typeof vi.fn>)).toHaveBeenCalledOnce();
+    expect(pendingAnimations[0].cancel as ReturnType<typeof vi.fn>).toHaveBeenCalledOnce();
+    expect(pendingAnimations[1].cancel as ReturnType<typeof vi.fn>).toHaveBeenCalledOnce();
     expect(animationRunner).toHaveBeenCalledTimes(3);
     expect(currentTrack().dataset['phase']).toBe('error');
     expect((fixture.nativeElement.querySelector('#destination') as HTMLInputElement).value).toBe(
@@ -447,7 +455,9 @@ describe('CreateLinkPage', () => {
     expect(fixture.nativeElement.querySelectorAll('[data-cut-edge="seam"]')).toHaveLength(1);
     expect(currentTrack().dataset['phase']).toBe('pending');
     expect(currentTrack().classList.contains('is-stable')).toBe(false);
-    expect(getComputedStyle(fixture.nativeElement.querySelector('.cut-seam')).display).not.toBe('none');
+    expect(getComputedStyle(fixture.nativeElement.querySelector('.cut-seam')).display).not.toBe(
+      'none',
+    );
     http.expectOne('/api/v1/links').flush(response('fallback'));
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.url').textContent).toContain('/fallback');
@@ -469,10 +479,7 @@ describe('CreateLinkPage', () => {
     expect(currentTrack().dataset['phase']).toBe('pending');
     expect(fixture.nativeElement.querySelector('.result')).toBeNull();
 
-    retry.flush(
-      { code: 'INVALID_DESTINATION' },
-      { status: 400, statusText: 'Bad Request' },
-    );
+    retry.flush({ code: 'INVALID_DESTINATION' }, { status: 400, statusText: 'Bad Request' });
     fixture.detectChanges();
     expect(currentTrack().dataset['phase']).toBe('error');
     expect((fixture.nativeElement.querySelector('#destination') as HTMLInputElement).value).toBe(
@@ -505,7 +512,7 @@ describe('CreateLinkPage', () => {
 
   async function settleCompletionFocus(): Promise<void> {
     fixture.detectChanges();
-    await Promise.resolve();
+    await flushMicrotasks(3);
     fixture.detectChanges();
   }
 
@@ -526,8 +533,7 @@ describe('CreateLinkPage', () => {
 
   function animationKeyframes(element: Element): Keyframe[] | undefined {
     return animationRunner.mock.calls.find(([target]) => target === element)?.[1] as
-      | Keyframe[]
-      | undefined;
+      Keyframe[] | undefined;
   }
 
   function bladeTipDistance(progress: number): number {
@@ -700,7 +706,7 @@ describe('CreateLinkPage', () => {
     const copy = fixture.nativeElement.querySelector('.copy') as HTMLButtonElement;
     copy.focus();
     copy.click();
-    await Promise.resolve();
+    await flushMicrotasks(3);
     fixture.detectChanges();
     expect(writeText).toHaveBeenCalledWith(`${location.origin}/copy-me`);
     expect(notificationMessages()).toContain('Enlace copiado.');
@@ -858,7 +864,7 @@ describe('CreateLinkPage', () => {
     http.expectOne('/api/v1/links').flush(response('copy-me'));
     fixture.detectChanges();
     (fixture.nativeElement.querySelector('.copy') as HTMLButtonElement).click();
-    await Promise.resolve();
+    await flushMicrotasks(3);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.url')).not.toBeNull();
     expect(notificationMessages().join(' ')).toContain('manualmente');
@@ -874,7 +880,7 @@ describe('CreateLinkPage', () => {
       http.expectOne('/api/v1/links').flush(response('fallback-copy'));
       fixture.detectChanges();
       (fixture.nativeElement.querySelector('.copy') as HTMLButtonElement).click();
-      await Promise.resolve();
+      await flushMicrotasks(3);
       fixture.detectChanges();
       expect(document.execCommand).toHaveBeenCalledWith('copy');
       expect(notificationMessages()).toContain('Enlace copiado.');
@@ -892,31 +898,34 @@ describe('CreateLinkPage', () => {
         throw new Error('Copy blocked');
       }),
     ],
-  ])('announces fallback failure when execCommand %s and removes its textarea', async (_, execCommand) => {
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: { writeText: () => Promise.reject(new Error('Clipboard blocked')) },
-    });
-    const original = document.execCommand;
-    document.execCommand = execCommand;
-    const textareaCount = document.body.querySelectorAll('textarea').length;
-    try {
-      submitAtFormBoundary('https://example.com/story');
-      http.expectOne('/api/v1/links').flush(response('fallback-failure'));
-      fixture.detectChanges();
-      (fixture.nativeElement.querySelector('.copy') as HTMLButtonElement).click();
-      await Promise.resolve();
-      fixture.detectChanges();
+  ])(
+    'announces fallback failure when execCommand %s and removes its textarea',
+    async (_, execCommand) => {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: () => Promise.reject(new Error('Clipboard blocked')) },
+      });
+      const original = document.execCommand;
+      document.execCommand = execCommand;
+      const textareaCount = document.body.querySelectorAll('textarea').length;
+      try {
+        submitAtFormBoundary('https://example.com/story');
+        http.expectOne('/api/v1/links').flush(response('fallback-failure'));
+        fixture.detectChanges();
+        (fixture.nativeElement.querySelector('.copy') as HTMLButtonElement).click();
+        await flushMicrotasks(3);
+        fixture.detectChanges();
 
-      expect(document.execCommand).toHaveBeenCalledWith('copy');
-      expect(notificationMessages()).toContain(
-        'No pudimos copiarlo. Selecciona la URL y cópiala manualmente.',
-      );
-      expect(document.body.querySelectorAll('textarea')).toHaveLength(textareaCount);
-    } finally {
-      document.execCommand = original;
-    }
-  });
+        expect(document.execCommand).toHaveBeenCalledWith('copy');
+        expect(notificationMessages()).toContain(
+          'No pudimos copiarlo. Selecciona la URL y cópiala manualmente.',
+        );
+        expect(document.body.querySelectorAll('textarea')).toHaveLength(textareaCount);
+      } finally {
+        document.execCommand = original;
+      }
+    },
+  );
 
   it('exposes keyboard-operable controls, focus targets, live regions, and wrapping result markup', () => {
     const form = fixture.nativeElement.querySelector('form');
@@ -936,13 +945,15 @@ describe('CreateLinkPage', () => {
     expect(result.closest('.cutting-stage')).toBe(stage);
     expect(stage.getAttribute('role')).toBe('group');
     expect(fixture.nativeElement.querySelector('.url').textContent).toContain('/wrap-me');
-    expect(getComputedStyle(fixture.nativeElement.querySelector('.url')).overflowWrap).toBe('anywhere');
+    expect(getComputedStyle(fixture.nativeElement.querySelector('.url')).overflowWrap).toBe(
+      'anywhere',
+    );
     expect(fixture.nativeElement.querySelector('.copy').type).toBe('button');
     expect(fixture.nativeElement.querySelector('.qr').type).toBe('button');
     expect(fixture.nativeElement.querySelector('.copy').closest('.result')).toBe(result);
-    expect(getComputedStyle(fixture.nativeElement.querySelector('.offcut-clip')).pointerEvents).toBe(
-      'none',
-    );
+    expect(
+      getComputedStyle(fixture.nativeElement.querySelector('.offcut-clip')).pointerEvents,
+    ).toBe('none');
     expect(getComputedStyle(result).pointerEvents).toBe('auto');
     expect(fixture.nativeElement.textContent).not.toContain('Enlace listo');
     expect(fixture.nativeElement.querySelectorAll('.completion-status')).toHaveLength(1);

@@ -1,0 +1,41 @@
+<div
+  #result
+  class="result"
+  [class.ready]="ready()"
+  [attr.inert]="ready() ? null : ''"
+  [attr.aria-hidden]="!ready()"
+  tabindex="-1"
+>
+  <a class="url" [href]="url()">{{ url() }}</a>
+  <div class="result-actions" role="group" aria-label="Acciones del enlace corto">
+    <button
+      class="icon-action copy"
+      type="button"
+      (click)="copy()"
+      aria-label="Copiar enlace corto"
+      title="Copiar enlace corto"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <rect x="8" y="8" width="11" height="11" rx="2" />
+        <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+      </svg>
+    </button>
+    <button
+      class="icon-action qr"
+      type="button"
+      (click)="downloadQrCode()"
+      [disabled]="qrPending()"
+      aria-label="Descargar código QR"
+      title="Descargar código QR"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path
+          d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM15 14h2v2h-2zM18 14h2v3h-2zM14 18h3v2h-3zM19 19h1v1h-1z"
+        />
+      </svg>
+    </button>
+  </div>
+  @if (qrPending()) {
+    <p class="feedback" role="status" aria-live="polite">Generando el código QR…</p>
+  }
+</div>
