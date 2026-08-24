@@ -1,0 +1,63 @@
+<section class="creator" aria-labelledby="dashboard-create-title">
+  <div class="creator-copy">
+    <p class="kicker">Nuevo enlace</p>
+    <h2 id="dashboard-create-title">Acortá sin salir del panel.</h2>
+    <p>El alias es opcional y queda reservado de forma permanente.</p>
+  </div>
+  <form (submit)="$event.preventDefault(); submit()">
+    <label for="dashboard-destination">URL de destino</label>
+    <div class="destination-row">
+      <input
+        id="dashboard-destination"
+        type="url"
+        autocomplete="url"
+        [formControl]="destination"
+        placeholder="https://ejemplo.com/ruta"
+        aria-describedby="dashboard-destination-help"
+      />
+      <button type="submit" [disabled]="state().phase === 'pending'">
+        {{ state().phase === 'pending' ? 'Acortando…' : 'Crear enlace' }}
+      </button>
+    </div>
+    <p id="dashboard-destination-help" class="help">Admite URL HTTP y HTTPS públicas.</p>
+    <label for="dashboard-alias">Alias personalizado <span>Opcional</span></label>
+    <input
+      id="dashboard-alias"
+      type="text"
+      autocomplete="off"
+      [formControl]="alias"
+      minlength="3"
+      maxlength="32"
+      pattern="[A-Za-z0-9](?:[A-Za-z0-9-]{1,30}[A-Za-z0-9])?"
+      aria-describedby="dashboard-alias-help"
+    />
+    <p id="dashboard-alias-help" class="help">3 a 32 letras, números o guiones; sin espacios.</p>
+
+    @if (state(); as current) {
+      <div
+        class="cutting-stage"
+        [attr.data-cycle]="animationCycle()"
+        [attr.data-phase]="state().phase"
+        role="group"
+        aria-label="Creación del enlace corto"
+      >
+        <app-cutting-scissors>
+          @if (current.phase === 'success') {
+            <app-created-link-result [url]="current.url" [ready]="resultReady()" />
+          }
+        </app-cutting-scissors>
+        @if (current.phase === 'pending') {
+          <p class="feedback" role="status" aria-live="polite">Acortando el enlace…</p>
+        }
+        @if (current.phase === 'error') {
+          <p #feedback class="feedback error" role="alert" aria-live="assertive" tabindex="-1">
+            {{ current.message }}
+          </p>
+        }
+        @if (current.phase === 'success' && resultReady()) {
+          <p class="completion-status" role="status" aria-live="polite">Enlace corto listo.</p>
+        }
+      </div>
+    }
+  </form>
+</section>

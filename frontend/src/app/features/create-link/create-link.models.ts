@@ -16,7 +16,7 @@ export interface ProblemDetails {
   traceId?: unknown;
 }
 
-export type CreateLinkFailure =
+export type CreateLinkFailure = (
   | { kind: 'invalid-destination' }
   | { kind: 'collision-exhausted' }
   | { kind: 'storage-unavailable' }
@@ -28,7 +28,8 @@ export type CreateLinkFailure =
   | { kind: 'alias-conflict' }
   | { kind: 'alias-persistence-unavailable' }
   | { kind: 'alias-persistence-failure' }
-  | { kind: 'generic' };
+  | { kind: 'generic' }
+) & { status?: number };
 
 export type JourneyState =
   | { phase: 'idle' | 'pending' }

@@ -2,10 +2,11 @@ import { CommonModule } from '@angular/common';
 import { AfterViewInit, Component, ElementRef, ViewChild, effect, inject } from '@angular/core';
 import { OwnerLinksStore } from './owner-links-store';
 import { AnalyticsPanel } from '../../shared/analytics/analytics-panel';
+import { DashboardLinkCreator } from './dashboard-link-creator';
 
 @Component({
   selector: 'app-owner-links-page',
-  imports: [CommonModule, AnalyticsPanel],
+  imports: [CommonModule, AnalyticsPanel, DashboardLinkCreator],
   providers: [OwnerLinksStore],
   templateUrl: './owner-links-page.html',
   styleUrl: './owner-links-page.scss',

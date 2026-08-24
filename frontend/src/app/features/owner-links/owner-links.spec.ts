@@ -84,7 +84,7 @@ describe('owner dashboard', () => {
       .expectOne('/api/v1/me/links?filter=active&limit=20')
       .flush({ items: [link], nextCursor: 'next' });
     fixture.detectChanges();
-    (page().querySelector('button:not([data-action="restore"])') as HTMLButtonElement).click();
+    (page().querySelector('.link-card .actions .secondary') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(page().textContent).toContain('¿Quieres eliminar el enlace Ab12cd34?');
     (page().querySelector('.confirm button') as HTMLButtonElement).click();
@@ -320,6 +320,143 @@ describe('owner dashboard', () => {
     fixture.detectChanges();
     expect(page().textContent).not.toContain('Todavía no hay redirecciones activas observadas');
     expect(page().textContent).toContain('Todavía no hay distribución por país');
+  });
+
+  it('creates an aliased link in place and refreshes the list and global summary', async () => {
+    http.expectOne('/api/v1/me').flush(data);
+    flushGlobal();
+    http
+      .expectOne('/api/v1/me/links?filter=active&limit=20')
+      .flush({ items: [link], nextCursor: null });
+    fixture.detectChanges();
+    const creator = page().querySelector('app-dashboard-link-creator') as HTMLElement;
+    const destination = creator.querySelector('#dashboard-destination') as HTMLInputElement;
+    const alias = creator.querySelector('#dashboard-alias') as HTMLInputElement;
+    destination.value = ' https://example.com/new ';
+    destination.dispatchEvent(new Event('input'));
+    alias.value = 'My-New-Link';
+    alias.dispatchEvent(new Event('input'));
+    creator.querySelector('form')?.dispatchEvent(new Event('submit'));
+
+    const creation = http.expectOne('/api/v1/links');
+    expect(creation.request.body).toEqual({
+      destination: 'https://example.com/new',
+      alias: 'My-New-Link',
+    });
+    creation.flush({
+      code: 'New12abc',
+      alias: 'My-New-Link',
+      expiresAt: '2027-01-01T00:00:00Z',
+      publicUrl: 'https://short.link/r/My-New-Link',
+    });
+    http
+      .expectOne('/api/v1/me/links?filter=active&limit=20')
+      .flush({ items: [{ ...link, code: 'New12abc' }], nextCursor: null });
+    flushGlobal({ ...globalAnalytics, lifetimeTotal: 13 });
+    fixture.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(creator.textContent).toContain('https://short.link/r/My-New-Link');
+    expect(creator.querySelector('app-created-link-result')).not.toBeNull();
+    expect(creator.querySelector('.result')?.closest('.retained-fragment')).not.toBeNull();
+    expect(creator.querySelector('.copy')?.getAttribute('aria-label')).toBe('Copiar enlace corto');
+    expect(creator.querySelector('.qr')?.getAttribute('aria-label')).toBe('Descargar código QR');
+    expect(notificationMessages()).toContain('Enlace creado.');
+    expect(TestBed.inject(Router).url).toBe('/');
+  });
+
+  it('expires the active session and routes to sign in when dashboard creation returns 401', async () => {
+    http.expectOne('/api/v1/me').flush(data);
+    flushGlobal();
+    http
+      .expectOne('/api/v1/me/links?filter=active&limit=20')
+      .flush({ items: [link], nextCursor: null });
+    TestBed.inject(SessionStore).markActive();
+    fixture.detectChanges();
+
+    const destination = page().querySelector('#dashboard-destination') as HTMLInputElement;
+    destination.value = 'https://example.com/new';
+    destination.dispatchEvent(new Event('input'));
+    page().querySelector('app-dashboard-link-creator form')?.dispatchEvent(new Event('submit'));
+    http
+      .expectOne('/api/v1/links')
+      .flush({ code: 'AUTHENTICATION_FAILED' }, { status: 401, statusText: 'Unauthorized' });
+
+    await fixture.whenStable();
+    expect(TestBed.inject(SessionStore).state()).toBe('anonymous');
+    expect(TestBed.inject(SessionStore).securityNotice()).toBe(true);
+    expect(TestBed.inject(Router).url).toBe('/app/login');
+    expect(notificationMessages()).toEqual([]);
+  });
+
+  it('ignores stale boot list and global responses after a created-link refresh', () => {
+    http.expectOne('/api/v1/me').flush(data);
+    fixture.detectChanges();
+    const destination = page().querySelector('#dashboard-destination') as HTMLInputElement;
+    destination.value = 'https://example.com/new';
+    destination.dispatchEvent(new Event('input'));
+    page().querySelector('app-dashboard-link-creator form')?.dispatchEvent(new Event('submit'));
+    http.expectOne('/api/v1/links').flush({
+      code: 'New12abc',
+      alias: null,
+      expiresAt: '2027-01-01T00:00:00Z',
+      publicUrl: 'https://short.link/New12abc',
+    });
+
+    const lists = http.match('/api/v1/me/links?filter=active&limit=20');
+    const summaries = http.match('/api/v1/me/analytics');
+    expect(lists).toHaveLength(2);
+    expect(summaries).toHaveLength(2);
+    lists[1].flush({ items: [{ ...link, code: 'New12abc' }], nextCursor: null });
+    summaries[1].flush({ ...globalAnalytics, lifetimeTotal: 13 });
+    lists[0].flush({ items: [link], nextCursor: null });
+    summaries[0].flush(globalAnalytics);
+    fixture.detectChanges();
+
+    expect(page().querySelector('.link-card .code')?.textContent).toBe('New12abc');
+    expect((page().querySelector('.overview') as HTMLElement).textContent).toContain('13');
+  });
+
+  it('ignores an older per-link analytics response after selecting another link', () => {
+    const second = { ...link, code: 'Ef56gh78', shortUrl: 'https://short.link/Ef56gh78' };
+    http.expectOne('/api/v1/me').flush(data);
+    flushGlobal();
+    http
+      .expectOne('/api/v1/me/links?filter=active&limit=20')
+      .flush({ items: [link, second], nextCursor: null });
+    fixture.detectChanges();
+
+    const buttons = page().querySelectorAll<HTMLButtonElement>('[data-action="analytics"]');
+    buttons[0].click();
+    buttons[1].click();
+    const first = http.expectOne('/api/v1/me/links/Ab12cd34/analytics');
+    http
+      .expectOne('/api/v1/me/links/Ef56gh78/analytics')
+      .flush({ ...globalAnalytics, lifetimeTotal: 22 });
+    first.flush({ ...globalAnalytics, lifetimeTotal: 11 });
+    fixture.detectChanges();
+
+    const detail = page().querySelector('#analytics-Ef56gh78') as HTMLElement;
+    expect(detail.textContent).toContain('22');
+    expect(detail.textContent).not.toContain('11');
+    expect(page().querySelector('#analytics-Ab12cd34')).toBeNull();
+  });
+
+  it('removes alias prefix decoration while preserving its label and validation help', () => {
+    http.expectOne('/api/v1/me').flush(data);
+    flushGlobal();
+    http
+      .expectOne('/api/v1/me/links?filter=active&limit=20')
+      .flush({ items: [], nextCursor: null });
+    fixture.detectChanges();
+
+    const alias = page().querySelector('#dashboard-alias') as HTMLInputElement;
+    expect(alias).not.toBeNull();
+    expect(alias.getAttribute('aria-describedby')).toBe('dashboard-alias-help');
+    expect(page().querySelector('label[for="dashboard-alias"]')?.textContent).toContain(
+      'Alias personalizado',
+    );
+    expect(page().querySelector('.alias-row')).toBeNull();
   });
 
   function notificationMessages(): string[] {

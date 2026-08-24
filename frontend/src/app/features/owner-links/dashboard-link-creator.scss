@@ -1,0 +1,114 @@
+:host {
+  display: block;
+}
+.creator {
+  display: grid;
+  grid-template-columns: minmax(14rem, 0.65fr) minmax(0, 1.35fr);
+  gap: clamp(1.5rem, 5vw, 4rem);
+  margin: 2rem 0;
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 1.35);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.creator-copy {
+  align-self: center;
+}
+.kicker,
+h2,
+p {
+  margin-top: 0;
+}
+.kicker {
+  margin-bottom: 0.45rem;
+  color: var(--coral-action);
+  font-weight: 750;
+}
+h2 {
+  margin-bottom: 0.8rem;
+  font-size: clamp(1.9rem, 4vw, 3.4rem);
+  line-height: 0.96;
+  letter-spacing: -0.055em;
+}
+.creator-copy > p:last-child,
+.help {
+  color: var(--warm-gray);
+}
+label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+  font-size: 0.82rem;
+  font-weight: 720;
+}
+label:not(:first-child) {
+  margin-top: 1.2rem;
+}
+label span {
+  color: var(--warm-gray);
+  font-weight: 500;
+}
+.destination-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.6rem;
+}
+input {
+  width: 100%;
+  min-width: 0;
+  min-height: 3rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 0.7rem;
+  color: var(--carbon);
+  background: var(--ivory);
+  font-family: var(--mono);
+}
+button {
+  min-height: 3rem;
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--coral-action);
+  border-radius: 0.7rem;
+  color: #fff;
+  background: var(--coral-action);
+  font-weight: 720;
+  cursor: pointer;
+}
+button:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+.help {
+  margin: 0.45rem 0 0;
+  font-size: 0.75rem;
+}
+.cutting-stage {
+  position: relative;
+  margin-top: 1.25rem;
+}
+.feedback {
+  margin: 0.45rem 0 0;
+  font-weight: 680;
+}
+.error {
+  color: var(--danger);
+}
+.completion-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 48rem) {
+  .creator {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 34rem) {
+  .destination-row {
+    grid-template-columns: 1fr;
+  }
+}

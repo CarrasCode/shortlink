@@ -4,6 +4,8 @@
     @if (store.profile(); as profile) { <p class="email"><span>Cuenta verificada</span><strong>{{ profile.email }}</strong></p> }
   </header>
 
+  <app-dashboard-link-creator (created)="store.linkCreated()" />
+
   <section class="overview" aria-labelledby="overview-title">
     <div class="section-heading">
       <p class="kicker">Todos tus enlaces</p>
@@ -70,7 +72,7 @@
         </div>
 
         @if (store.analyticsCode() === link.code) {
-          <div class="analytics-state">
+          <div class="analytics-state" [id]="'analytics-' + link.code">
             @if (store.analyticsState(); as state) {
               @if (state.phase === 'loading') { <p role="status">Cargando analíticas…</p> }
               @if (state.phase === 'error') { <p role="alert">Las analíticas no están disponibles temporalmente. Inténtalo más tarde.</p> }

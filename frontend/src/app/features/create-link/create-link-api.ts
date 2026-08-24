@@ -48,32 +48,33 @@ export class CreateLinkApi {
 export function mapCreateLinkFailure(error: unknown): CreateLinkFailure {
   const body = error instanceof HttpErrorResponse ? error.error : error;
   const code = isProblemDetails(body) && typeof body.code === 'string' ? body.code : undefined;
+  const status = error instanceof HttpErrorResponse ? error.status : undefined;
 
   switch (code) {
     case 'INVALID_DESTINATION':
-      return { kind: 'invalid-destination' };
+      return { kind: 'invalid-destination', status };
     case 'CODE_COLLISION_EXHAUSTED':
-      return { kind: 'collision-exhausted' };
+      return { kind: 'collision-exhausted', status };
     case 'LINK_STORAGE_UNAVAILABLE':
-      return { kind: 'storage-unavailable' };
+      return { kind: 'storage-unavailable', status };
     case 'ALIAS_AUTHENTICATION_REQUIRED':
-      return { kind: 'alias-authentication-required' };
+      return { kind: 'alias-authentication-required', status };
     case 'ALIAS_VERIFIED_OWNER_REQUIRED':
-      return { kind: 'alias-verified-owner-required' };
+      return { kind: 'alias-verified-owner-required', status };
     case 'ALIAS_INVALID_FORMAT':
-      return { kind: 'alias-invalid-format' };
+      return { kind: 'alias-invalid-format', status };
     case 'ALIAS_STRUCTURALLY_FORBIDDEN':
-      return { kind: 'alias-structurally-forbidden' };
+      return { kind: 'alias-structurally-forbidden', status };
     case 'ALIAS_RESERVED':
-      return { kind: 'alias-reserved' };
+      return { kind: 'alias-reserved', status };
     case 'ALIAS_CANONICAL_CONFLICT':
-      return { kind: 'alias-conflict' };
+      return { kind: 'alias-conflict', status };
     case 'ALIAS_PERSISTENCE_UNAVAILABLE':
-      return { kind: 'alias-persistence-unavailable' };
+      return { kind: 'alias-persistence-unavailable', status };
     case 'ALIAS_PERSISTENCE_FAILURE':
-      return { kind: 'alias-persistence-failure' };
+      return { kind: 'alias-persistence-failure', status };
     default:
-      return { kind: 'generic' };
+      return { kind: 'generic', status };
   }
 }
 

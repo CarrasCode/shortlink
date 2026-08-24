@@ -29,17 +29,24 @@ export class OwnerLinksStore {
   private router = inject(Router);
   private session = inject(SessionStore);
   private notifications = inject(NotificationStore);
+  private listRequest = 0;
+  private analyticsRequest = 0;
+  private ownerAnalyticsRequest = 0;
   load(filter = this.filter(), cursor?: string): void {
+    const request = ++this.listRequest;
     this.filter.set(filter);
     this.listError.set('');
     this.phase.set('loading');
     this.api.list(filter, cursor).subscribe({
       next: (p) => {
+        if (request !== this.listRequest) return;
         this.items.set(p.items);
         this.next.set(p.nextCursor);
         this.phase.set(p.items.length ? 'ready' : 'empty');
       },
-      error: (e) => this.failList(e),
+      error: (e) => {
+        if (request === this.listRequest) this.failList(e);
+      },
     });
   }
   start(code: string): void {
@@ -74,19 +81,37 @@ export class OwnerLinksStore {
     });
   }
   showAnalytics(code: string): void {
+    const request = ++this.analyticsRequest;
     this.analyticsCode.set(code);
     this.analyticsState.set({ phase: 'loading' });
     this.api.analytics(code).subscribe({
-      next: (data) => this.analyticsState.set({ phase: 'ready', data }),
-      error: () => this.analyticsState.set({ phase: 'error' }),
+      next: (data) => {
+        if (request === this.analyticsRequest) this.analyticsState.set({ phase: 'ready', data });
+      },
+      error: () => {
+        if (request === this.analyticsRequest) this.analyticsState.set({ phase: 'error' });
+      },
     });
   }
   loadOwnerAnalytics(): void {
+    const request = ++this.ownerAnalyticsRequest;
     this.ownerAnalyticsState.set({ phase: 'loading' });
     this.api.ownerAnalytics().subscribe({
-      next: (data) => this.ownerAnalyticsState.set({ phase: 'ready', data }),
-      error: () => this.ownerAnalyticsState.set({ phase: 'error' }),
+      next: (data) => {
+        if (request === this.ownerAnalyticsRequest)
+          this.ownerAnalyticsState.set({ phase: 'ready', data });
+      },
+      error: (e) => {
+        if (request !== this.ownerAnalyticsRequest) return;
+        if (e.status === 401) this.loseSession();
+        else this.ownerAnalyticsState.set({ phase: 'error' });
+      },
     });
+  }
+  linkCreated(): void {
+    this.mutationRevision.update((value) => value + 1);
+    this.load(this.filter());
+    this.loadOwnerAnalytics();
   }
   filterTo(filter: Filter): void {
     this.history = [undefined];
