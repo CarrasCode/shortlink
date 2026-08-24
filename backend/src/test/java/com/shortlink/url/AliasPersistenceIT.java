@@ -70,7 +70,7 @@ class AliasPersistenceIT {
         assertThat(resolver.resolveAlias("MY-STORY").id()).isEqualTo(link.id());
         mvc.perform(get("/r/mY-sToRy")).andExpect(status().isFound())
                 .andExpect(header().string("Location", "https://example.com/alias"));
-        assertThat(ownerLinks.list(owner, OwnerLinkFilter.ACTIVE, 20, null, Instant.now()).items().getFirst())
+        assertThat(ownerLinks.list(owner, OwnerLinkFilter.ACTIVE, 20, null, null, Instant.now()).items().getFirst())
                 .satisfies(view -> {
                     assertThat(view.alias()).isEqualTo("My-Story");
                     assertThat(view.shortUrl()).isEqualTo("https://shortlink.local/r/My-Story");

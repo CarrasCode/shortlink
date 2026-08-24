@@ -34,8 +34,8 @@ class OwnerLinkManagementPersistenceIT {
         jdbc.update("insert into users(id,email,password_hash,created_at) values(?,?,?,?)",owner,owner+"@x", "hash", java.sql.Timestamp.from(now));
         jdbc.update("insert into users(id,email,password_hash,created_at) values(?,?,?,?)",foreign,foreign+"@x", "hash", java.sql.Timestamp.from(now));
         add(owner,"Aaaaaaaa",now.minusSeconds(1),now.plusSeconds(100)); add(owner,"Bbbbbbbb",now.minusSeconds(2),now.minusSeconds(1)); add(owner,"Dddddddd",now.minusSeconds(3),now.plusSeconds(100)); add(foreign,"Cccccccc",now,now.plusSeconds(100));
-        OwnerLinkPage page=store.list(owner,OwnerLinkFilter.ACTIVE,1,null,now); assertThat(page.items()).extracting(OwnerLinkView::code).containsExactly("Aaaaaaaa"); assertThat(page.nextCursor()).isNotBlank();
-        var after=cursors.decode(page.nextCursor()); assertThat(store.list(owner,OwnerLinkFilter.ACTIVE,1,after,now).items()).extracting(OwnerLinkView::code).containsExactly("Dddddddd");
+        OwnerLinkPage page=store.list(owner,OwnerLinkFilter.ACTIVE,1,null,null,now); assertThat(page.items()).extracting(OwnerLinkView::code).containsExactly("Aaaaaaaa"); assertThat(page.nextCursor()).isNotBlank();
+        var after=cursors.decode(page.nextCursor()); assertThat(store.list(owner,OwnerLinkFilter.ACTIVE,1,null,after,now).items()).extracting(OwnerLinkView::code).containsExactly("Dddddddd");
      assertThat(store.delete(owner,"Aaaaaaaa",now)).isTrue();
      var window=jdbc.queryForObject("select deleted_at,restore_until from short_links where owner_id=? and code=?",(rs,n)->new Instant[]{rs.getTimestamp(1).toInstant(),rs.getTimestamp(2).toInstant()},owner,"Aaaaaaaa");
      assertThat(Duration.between(window[0],window[1])).isEqualTo(Duration.ofDays(30));
@@ -53,12 +53,48 @@ class OwnerLinkManagementPersistenceIT {
         add(owner, anchorCode, now.minusSeconds(1), now.plusSeconds(100));
         add(owner, nextCode, now.minusSeconds(2), now.plusSeconds(100));
         add(owner, lastCode, now.minusSeconds(3), now.plusSeconds(100));
-        OwnerLinkPage first = store.list(owner, OwnerLinkFilter.ACTIVE, 1, null, now);
+        OwnerLinkPage first = store.list(owner, OwnerLinkFilter.ACTIVE, 1, null, null, now);
         var anchor = cursors.decode(first.nextCursor());
         assertThat(store.delete(owner, anchorCode, now)).isTrue();
         add(owner, newerCode, now, now.plusSeconds(100));
-        assertThat(store.list(owner, OwnerLinkFilter.ACTIVE, 1, anchor, now).items())
+        assertThat(store.list(owner, OwnerLinkFilter.ACTIVE, 1, null, anchor, now).items())
                 .extracting(OwnerLinkView::code).containsExactly(nextCode);
+    }
+
+    @Test void searchesAllOwnerLinksByAliasCodeAndDestinationWithFiltersAndPagination() {
+        UUID owner = UUID.randomUUID(), foreign = UUID.randomUUID();
+        Instant now = Instant.parse("2026-01-10T00:00:00Z");
+        addUser(owner, now); addUser(foreign, now);
+        add(owner, "CodeHit1", now.minusSeconds(1), now.plusSeconds(100));
+        addAlias(owner, "Alias001", "My-Story", now.minusSeconds(2), now.plusSeconds(100));
+        add(owner, "DestHit1", now.minusSeconds(3), now.minusSeconds(1));
+        jdbc.update("update short_links set destination=? where owner_id=? and code=?", "https://example.com/special-destination", owner, "DestHit1");
+        add(foreign, "Foreign1", now, now.plusSeconds(100));
+        jdbc.update("update short_links set destination=? where owner_id=? and code=?", "https://example.com/special-destination", foreign, "Foreign1");
+
+        assertThat(store.list(owner, OwnerLinkFilter.ALL, 20, "codehit1", null, now).items())
+                .extracting(OwnerLinkView::code).containsExactly("CodeHit1");
+        assertThat(store.list(owner, OwnerLinkFilter.ALL, 20, "my-story", null, now).items())
+                .extracting(OwnerLinkView::code).containsExactly("Alias001");
+        assertThat(store.list(owner, OwnerLinkFilter.EXPIRED, 20, "special-destination", null, now).items())
+                .extracting(OwnerLinkView::code).containsExactly("DestHit1");
+        assertThat(store.list(owner, OwnerLinkFilter.ACTIVE, 20, "special-destination", null, now).items()).isEmpty();
+
+        jdbc.update("update short_links set destination=? where owner_id=? and code in (?,?)", "https://example.com/paged", owner, "CodeHit1", "Alias001");
+        OwnerLinkPage first = store.list(owner, OwnerLinkFilter.ACTIVE, 1, "paged", null, now);
+        assertThat(first.items()).hasSize(1);
+        assertThat(cursors.decode(first.nextCursor()).query()).isEqualTo("paged");
+        assertThat(store.list(owner, OwnerLinkFilter.ACTIVE, 1, "paged", cursors.decode(first.nextCursor()), now).items()).hasSize(1);
+    }
+
+    @Test void treatsSqlWildcardCharactersAsLiteralSearchText() {
+        UUID owner = UUID.randomUUID(); Instant now = Instant.parse("2026-01-10T00:00:00Z");
+        addUser(owner, now);
+        add(owner, "Literal1", now.minusSeconds(1), now.plusSeconds(100));
+        add(owner, "Ordinary", now.minusSeconds(2), now.plusSeconds(100));
+        jdbc.update("update short_links set destination=? where owner_id=? and code=?", "https://example.com/100%_literal", owner, "Literal1");
+        assertThat(store.list(owner, OwnerLinkFilter.ACTIVE, 20, "%_", null, now).items())
+                .extracting(OwnerLinkView::code).containsExactly("Literal1");
     }
 
     @Test void competingDeleteAndRestoreResolveByCommitOrder() throws Exception {
@@ -98,6 +134,11 @@ class OwnerLinkManagementPersistenceIT {
 
     private void addUser(UUID id, Instant created) {
         jdbc.update("insert into users(id,email,password_hash,created_at) values(?,?,?,?)", id, id + "@x", "hash", java.sql.Timestamp.from(created));
+    }
+    private void addAlias(UUID owner, String code, String alias, Instant created, Instant expiry) {
+        jdbc.update("insert into short_links(id,code,destination,status,created_at,expires_at,owner_id,alias_display,alias_canonical) values(?,?,?,'ACTIVE',?,?,?,?,?)",
+                UUID.randomUUID(), code, "https://x/" + code, java.sql.Timestamp.from(created),
+                java.sql.Timestamp.from(expiry), owner, alias, alias.toLowerCase(Locale.ROOT));
     }
     private static void await(java.util.concurrent.CountDownLatch latch) {
         try { latch.await(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); throw new RuntimeException(e); }

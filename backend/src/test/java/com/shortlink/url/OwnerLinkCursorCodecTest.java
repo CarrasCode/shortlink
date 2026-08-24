@@ -22,7 +22,16 @@ class OwnerLinkCursorCodecTest {
         assertThat(value.owner()).isEqualTo(owner);
         assertThat(value.filter()).isEqualTo(OwnerLinkFilter.ACTIVE);
         assertThat(value.limit()).isEqualTo(20);
+        assertThat(value.query()).isNull();
         assertThat(value.createdAt()).isEqualTo(created);
+    }
+
+    @Test void roundTripsQueryBoundCursorWithoutChangingNoQueryFormat() {
+        String legacy = codec.encode(owner, OwnerLinkFilter.ACTIVE, 20, created, owner);
+        String searched = codec.encode(owner, OwnerLinkFilter.ACTIVE, 20, "my-story", created, owner);
+        assertThat(Base64.getUrlDecoder().decode(legacy)[0]).isEqualTo((byte) 1);
+        assertThat(Base64.getUrlDecoder().decode(searched)[0]).isEqualTo((byte) 2);
+        assertThat(codec.decode(searched).query()).isEqualTo("my-story");
     }
 
     @Test void rejectsTamperingVersionMalformedAndBindingChanges() {

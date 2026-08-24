@@ -14,16 +14,22 @@ class OwnerLinkManagementServiceTest {
     private static final UUID OWNER = UUID.randomUUID();
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-01-10T00:00:00Z"), ZoneOffset.UTC);
 
-    @Test void validatesFilterAndLimitAndBindsCursorToOwnerFilterAndLimit() {
+    @Test void validatesAndNormalizesQueryAndBindsCursorToCompleteRequestIdentity() {
         var store = mock(OwnerLinkStore.class);
         var codec = new OwnerLinkCursorCodec("secret");
         var service = new OwnerLinkManagementService(store, codec, CLOCK);
-        when(store.list(any(), any(), anyInt(), isNull(), any())).thenReturn(new OwnerLinkPage(List.of(), null));
-        assertThat(service.list(OWNER, null, 20, null).items()).isEmpty();
-        assertThatThrownBy(() -> service.list(OWNER, "bad", 20, null)).isInstanceOf(InvalidOwnerLinkQueryException.class);
-        assertThatThrownBy(() -> service.list(OWNER, "active", 101, null)).isInstanceOf(InvalidOwnerLinkQueryException.class);
+        when(store.list(any(), any(), anyInt(), nullable(String.class), isNull(), any())).thenReturn(new OwnerLinkPage(List.of(), null));
+        assertThat(service.list(OWNER, null, 20, null, "  My-Story  ").items()).isEmpty();
+        verify(store).list(OWNER, OwnerLinkFilter.ACTIVE, 20, "my-story", null, CLOCK.instant());
+        assertThat(service.list(OWNER, null, 20, null, "   ").items()).isEmpty();
+        verify(store).list(OWNER, OwnerLinkFilter.ACTIVE, 20, null, null, CLOCK.instant());
+        assertThatThrownBy(() -> service.list(OWNER, "bad", 20, null, null)).isInstanceOf(InvalidOwnerLinkQueryException.class);
+        assertThatThrownBy(() -> service.list(OWNER, "active", 101, null, null)).isInstanceOf(InvalidOwnerLinkQueryException.class);
+        assertThatThrownBy(() -> service.list(OWNER, "active", 20, null, "x".repeat(201))).isInstanceOf(InvalidOwnerLinkQueryException.class);
         String cursor = codec.encode(UUID.randomUUID(), OwnerLinkFilter.ACTIVE, 20, Instant.now(), UUID.randomUUID());
-        assertThatThrownBy(() -> service.list(OWNER, "active", 20, cursor)).isInstanceOf(InvalidOwnerLinkCursorException.class);
+        assertThatThrownBy(() -> service.list(OWNER, "active", 20, cursor, null)).isInstanceOf(InvalidOwnerLinkCursorException.class);
+        String searched = codec.encode(OWNER, OwnerLinkFilter.ACTIVE, 20, "first", Instant.now(), UUID.randomUUID());
+        assertThatThrownBy(() -> service.list(OWNER, "active", 20, searched, "second")).isInstanceOf(InvalidOwnerLinkCursorException.class);
     }
 
     @Test void delegatesOwnerOnlyLifecycleAndPreservesSemanticOutcomes() {
