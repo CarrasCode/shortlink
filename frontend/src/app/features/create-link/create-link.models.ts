@@ -32,5 +32,10 @@ export type CreateLinkFailure =
 
 export type JourneyState =
   | { phase: 'idle' | 'pending' }
-  | { phase: 'success'; url: string; copy: 'idle' | 'success' | 'failure' }
+  | {
+      phase: 'success';
+      url: string;
+      copy: 'idle' | 'success' | 'failure';
+      qr: 'idle' | 'pending' | 'success' | 'failure';
+    }
   | { phase: 'error'; message: string };

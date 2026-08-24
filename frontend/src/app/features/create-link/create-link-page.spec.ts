@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
-import { CreateLinkPage } from './create-link-page';
+import { CreateLinkPage, QR_DOWNLOAD, downloadQrPng } from './create-link-page';
 import { SessionStore } from '../auth/session-store';
 import { CUTTER_ANIMATION, CUTTER_REDUCED_MOTION } from './cutting-scissors';
 
@@ -11,10 +11,12 @@ describe('CreateLinkPage', () => {
   let fixture: ComponentFixture<CreateLinkPage>;
   let http: HttpTestingController;
   let animationRunner: ReturnType<typeof vi.fn>;
+  let qrDownload: ReturnType<typeof vi.fn>;
   let reducedMotion: boolean;
 
   beforeEach(async () => {
     animationRunner = vi.fn(() => null);
+    qrDownload = vi.fn().mockResolvedValue(undefined);
     reducedMotion = false;
     await TestBed.configureTestingModule({
       imports: [CreateLinkPage],
@@ -24,6 +26,7 @@ describe('CreateLinkPage', () => {
         provideRouter([]),
         { provide: CUTTER_ANIMATION, useFactory: () => animationRunner },
         { provide: CUTTER_REDUCED_MOTION, useFactory: () => () => reducedMotion },
+        { provide: QR_DOWNLOAD, useFactory: () => qrDownload },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(CreateLinkPage);
@@ -697,6 +700,138 @@ describe('CreateLinkPage', () => {
     http.expectOne('/api/v1/links');
   });
 
+  it('renders adjacent accessible SVG actions without textual icon content', () => {
+    submitAtFormBoundary('https://example.com/story');
+    http.expectOne('/api/v1/links').flush(response('icon-actions'));
+    fixture.detectChanges();
+
+    const actions = fixture.nativeElement.querySelector('.result-actions');
+    const copy = actions.querySelector('.copy') as HTMLButtonElement;
+    const qr = actions.querySelector('.qr') as HTMLButtonElement;
+    expect(copy.getAttribute('aria-label')).toBe('Copiar enlace corto');
+    expect(qr.getAttribute('aria-label')).toBe('Descargar código QR');
+    expect(copy.textContent?.trim()).toBe('');
+    expect(qr.textContent?.trim()).toBe('');
+    expect(copy.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    expect(qr.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    expect(copy.nextElementSibling).toBe(qr);
+  });
+
+  it('downloads a QR directly from the validated public URL and announces success', async () => {
+    submitAtFormBoundary('https://example.com/story');
+    http
+      .expectOne('/api/v1/links')
+      .flush(response('qr-download', 'https://runtime.example/r/My-Story'));
+    fixture.detectChanges();
+
+    (fixture.nativeElement.querySelector('.qr') as HTMLButtonElement).click();
+    await Promise.resolve();
+    fixture.detectChanges();
+
+    expect(qrDownload).toHaveBeenCalledOnce();
+    expect(qrDownload).toHaveBeenCalledWith('https://runtime.example/r/My-Story');
+    expect(fixture.nativeElement.textContent).toContain('Código QR descargado.');
+    expect(fixture.nativeElement.querySelector('.feedback.copied').getAttribute('role')).toBe(
+      'status',
+    );
+    expect(fixture.nativeElement.querySelector('canvas, img, dialog')).toBeNull();
+  });
+
+  it('renders the QR matrix as a PNG download and releases the temporary object URL', async () => {
+    const fillRect = vi.fn();
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+    const createObjectUrl = vi.fn(() => 'blob:curtu-qr');
+    const revokeObjectUrl = vi.fn();
+    const originalGetContext = HTMLCanvasElement.prototype.getContext;
+    const originalToBlob = HTMLCanvasElement.prototype.toBlob;
+    const originalCreateObjectUrl = URL.createObjectURL;
+    const originalRevokeObjectUrl = URL.revokeObjectURL;
+    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+      configurable: true,
+      value: vi.fn(() => ({ fillRect, fillStyle: '' })),
+    });
+    Object.defineProperty(HTMLCanvasElement.prototype, 'toBlob', {
+      configurable: true,
+      value: vi.fn((callback: BlobCallback, type?: string) => {
+        expect(type).toBe('image/png');
+        callback(new Blob(['png'], { type: 'image/png' }));
+      }),
+    });
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: createObjectUrl });
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: revokeObjectUrl });
+
+    try {
+      await downloadQrPng('https://runtime.example/r/My-Story');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(fillRect).toHaveBeenCalled();
+      expect(createObjectUrl).toHaveBeenCalledWith(expect.any(Blob));
+      expect(click).toHaveBeenCalledOnce();
+      const clickedAnchor = click.mock.instances[0] as HTMLAnchorElement;
+      expect(clickedAnchor.download).toBe('curtu-qr.png');
+      expect(clickedAnchor.href).toBe('blob:curtu-qr');
+      expect(revokeObjectUrl).toHaveBeenCalledWith('blob:curtu-qr');
+    } finally {
+      click.mockRestore();
+      Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+        configurable: true,
+        value: originalGetContext,
+      });
+      Object.defineProperty(HTMLCanvasElement.prototype, 'toBlob', {
+        configurable: true,
+        value: originalToBlob,
+      });
+      Object.defineProperty(URL, 'createObjectURL', {
+        configurable: true,
+        value: originalCreateObjectUrl,
+      });
+      Object.defineProperty(URL, 'revokeObjectURL', {
+        configurable: true,
+        value: originalRevokeObjectUrl,
+      });
+    }
+  });
+
+  it('announces QR generation failure and allows a retry', async () => {
+    qrDownload.mockRejectedValueOnce(new Error('Canvas unavailable'));
+    submitAtFormBoundary('https://example.com/story');
+    http.expectOne('/api/v1/links').flush(response('qr-failure'));
+    fixture.detectChanges();
+
+    const qr = fixture.nativeElement.querySelector('.qr') as HTMLButtonElement;
+    qr.click();
+    await Promise.resolve();
+    fixture.detectChanges();
+
+    const failure = fixture.nativeElement.querySelector('.feedback.error');
+    expect(failure.textContent).toContain('No pudimos generar el código QR. Inténtalo de nuevo.');
+    expect(failure.getAttribute('role')).toBe('alert');
+    expect(qr.disabled).toBe(false);
+  });
+
+  it('drops stale QR completion feedback when the result resets', async () => {
+    let finishDownload!: () => void;
+    qrDownload.mockReturnValueOnce(new Promise<void>((resolve) => (finishDownload = resolve)));
+    submitAtFormBoundary('https://example.com/story');
+    http.expectOne('/api/v1/links').flush(response('stale-qr'));
+    fixture.detectChanges();
+
+    (fixture.nativeElement.querySelector('.qr') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Generando el código QR');
+
+    setDestination('https://example.com/replacement');
+    finishDownload();
+    await Promise.resolve();
+    fixture.detectChanges();
+
+    expect(currentTrack().dataset['phase']).toBe('idle');
+    expect(fixture.nativeElement.querySelector('.result')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('Código QR descargado.');
+  });
+
   it('keeps the result available when clipboard access fails', async () => {
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
@@ -786,6 +921,7 @@ describe('CreateLinkPage', () => {
     expect(fixture.nativeElement.querySelector('.url').textContent).toContain('/wrap-me');
     expect(getComputedStyle(fixture.nativeElement.querySelector('.url')).overflowWrap).toBe('anywhere');
     expect(fixture.nativeElement.querySelector('.copy').type).toBe('button');
+    expect(fixture.nativeElement.querySelector('.qr').type).toBe('button');
     expect(fixture.nativeElement.querySelector('.copy').closest('.result')).toBe(result);
     expect(getComputedStyle(fixture.nativeElement.querySelector('.offcut-clip')).pointerEvents).toBe(
       'none',

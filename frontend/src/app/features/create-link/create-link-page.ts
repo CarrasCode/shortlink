@@ -4,6 +4,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  InjectionToken,
   ViewChild,
   inject,
   signal,
@@ -11,6 +12,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Subscription, merge } from 'rxjs';
+import { encode } from 'uqr';
 
 import {
   COLLISION_EXHAUSTED_MESSAGE,
@@ -29,6 +31,10 @@ import { SessionStore } from '../auth/session-store';
 import { HomeSections } from './home-sections';
 import { CuttingScissors } from './cutting-scissors';
 
+export const QR_DOWNLOAD = new InjectionToken<(url: string) => Promise<void>>('QR_DOWNLOAD', {
+  factory: () => downloadQrPng,
+});
+
 @Component({
   selector: 'app-create-link-page',
   imports: [CommonModule, ReactiveFormsModule, HomeSections, CuttingScissors],
@@ -46,6 +52,7 @@ export class CreateLinkPage {
   private readonly api = inject(CreateLinkApi);
   private readonly destroyRef = inject(DestroyRef);
   private readonly changeDetector = inject(ChangeDetectorRef);
+  private readonly downloadQr = inject(QR_DOWNLOAD);
   private attempt = 0;
   private activeRequest?: Subscription;
 
@@ -91,7 +98,7 @@ export class CreateLinkPage {
           this.focusRegion('error');
           return;
         }
-        this.state.set({ phase: 'success', url, copy: 'idle' });
+        this.state.set({ phase: 'success', url, copy: 'idle', qr: 'idle' });
         const completion = this.cutter?.complete() ?? true;
         if (typeof completion === 'boolean') this.revealResult(attempt, completion);
         else void completion.then((completed) => this.revealResult(attempt, completed));
@@ -149,11 +156,63 @@ export class CreateLinkPage {
     }
   }
 
+  protected async downloadQrCode(): Promise<void> {
+    const current = this.state();
+    if (current.phase !== 'success' || current.qr === 'pending') return;
+    const attempt = this.attempt;
+    this.state.update((state) => (state.phase === 'success' ? { ...state, qr: 'pending' } : state));
+    try {
+      await this.downloadQr(current.url);
+      if (attempt === this.attempt && this.state().phase === 'success') {
+        this.state.update((state) =>
+          state.phase === 'success' ? { ...state, qr: 'success' } : state,
+        );
+      }
+    } catch {
+      if (attempt === this.attempt && this.state().phase === 'success') {
+        this.state.update((state) =>
+          state.phase === 'success' ? { ...state, qr: 'failure' } : state,
+        );
+      }
+    }
+  }
+
   private focusRegion(region: 'result' | 'error'): void {
     this.changeDetector.detectChanges();
     const element = region === 'result' ? this.result?.nativeElement : this.error?.nativeElement;
     element?.focus();
   }
+}
+
+export async function downloadQrPng(url: string): Promise<void> {
+  const { data, size } = encode(url, { border: 4, ecc: 'M' });
+  const scale = Math.max(1, Math.floor(1024 / size));
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size * scale;
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('Canvas unavailable');
+
+  context.fillStyle = '#ffffff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.fillStyle = '#111111';
+  data.forEach((row, y) =>
+    row.forEach((dark, x) => {
+      if (dark) context.fillRect(x * scale, y * scale, scale, scale);
+    }),
+  );
+
+  const blob = await new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob(
+      (value) => (value ? resolve(value) : reject(new Error('PNG generation failed'))),
+      'image/png',
+    ),
+  );
+  const objectUrl = URL.createObjectURL(blob);
+  const download = document.createElement('a');
+  download.href = objectUrl;
+  download.download = 'curtu-qr.png';
+  download.click();
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
 }
 
 function snapshotMaterial(value: string): string {
