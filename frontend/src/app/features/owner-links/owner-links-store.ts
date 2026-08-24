@@ -10,6 +10,7 @@ export type AnalyticsState =
 @Injectable()
 export class OwnerLinksStore {
   readonly filter = signal<Filter>('active');
+  readonly query = signal('');
   readonly items = signal<Link[]>([]);
   readonly next = signal<string | null>(null);
   readonly profile = signal<Profile | null>(null);
@@ -37,7 +38,7 @@ export class OwnerLinksStore {
     this.filter.set(filter);
     this.listError.set('');
     this.phase.set('loading');
-    this.api.list(filter, cursor).subscribe({
+    this.api.list(filter, this.query(), cursor).subscribe({
       next: (p) => {
         if (request !== this.listRequest) return;
         this.items.set(p.items);
@@ -116,7 +117,19 @@ export class OwnerLinksStore {
   filterTo(filter: Filter): void {
     this.history = [undefined];
     this.historyDepth.set(1);
+    this.analyticsRequest += 1;
+    this.analyticsCode.set(null);
+    this.analyticsState.set(null);
     this.load(filter);
+  }
+  searchTo(query: string): void {
+    this.query.set(query.trim());
+    this.history = [undefined];
+    this.historyDepth.set(1);
+    this.analyticsRequest += 1;
+    this.analyticsCode.set(null);
+    this.analyticsState.set(null);
+    this.load(this.filter());
   }
   nextPage(): void {
     const c = this.next();

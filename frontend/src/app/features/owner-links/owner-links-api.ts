@@ -32,8 +32,9 @@ export class OwnerLinksApi {
   profile(): Observable<Profile> {
     return this.http.get<Profile>('/api/v1/me');
   }
-  list(filter: Filter, cursor?: string): Observable<Page> {
+  list(filter: Filter, query: string, cursor?: string): Observable<Page> {
     let params = new HttpParams().set('filter', filter).set('limit', 20);
+    if (query) params = params.set('q', query);
     if (cursor) params = params.set('cursor', cursor);
     return this.http.get<Page>('/api/v1/me/links', { params });
   }

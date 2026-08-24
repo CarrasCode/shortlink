@@ -32,15 +32,40 @@
   </section>
 
   <div class="toolbar">
-    <label for="filter">Mostrar enlaces</label>
-    <select id="filter" [value]="store.filter()" (change)="store.filterTo($any($event.target).value)">
-      <option value="active">Activos</option><option value="expired">Expirados</option><option value="all">Todos, incluidos los eliminados</option>
-    </select>
+    <div class="filter-control">
+      <label for="filter">Mostrar enlaces</label>
+      <select id="filter" [value]="store.filter()" (change)="store.filterTo($any($event.target).value)">
+        <option value="active">Activos</option><option value="expired">Expirados</option><option value="all">Todos, incluidos los eliminados</option>
+      </select>
+    </div>
+    <form class="search" role="search" (submit)="$event.preventDefault(); submitSearch()">
+      <label for="link-search">Buscar en tus enlaces</label>
+      <div class="search-row">
+        <input
+          id="link-search"
+          type="search"
+          [formControl]="search"
+          maxlength="200"
+          autocomplete="off"
+          placeholder="Alias, código o destino"
+        />
+        <button type="submit">Buscar</button>
+        @if (search.value || store.query()) {
+          <button class="secondary" type="button" (click)="clearSearch()">Limpiar</button>
+        }
+      </div>
+    </form>
     <p class="live" role="status" aria-live="polite">{{ store.phase() === 'loading' ? 'Cargando tus enlaces…' : '' }}</p>
   </div>
 
   @if (store.phase() === 'error') { <p id="owner-error" class="state-panel error" role="alert" aria-live="assertive" tabindex="-1">{{ store.listError() }}</p> }
-  @if (store.phase() === 'empty') { <p class="state-panel empty">No hay enlaces para este filtro.</p> }
+  @if (store.phase() === 'empty') {
+    <p class="state-panel empty">
+      {{ store.query()
+        ? 'No encontramos enlaces que coincidan con tu búsqueda y este filtro.'
+        : 'No hay enlaces para este filtro.' }}
+    </p>
+  }
   @if (store.phase() === 'confirming') {
     <div id="delete-confirm" class="confirm" role="alert" aria-live="assertive" tabindex="-1">
       <p><strong>Confirmar eliminación</strong>¿Quieres eliminar el enlace {{ store.confirmationCode() }}?</p>

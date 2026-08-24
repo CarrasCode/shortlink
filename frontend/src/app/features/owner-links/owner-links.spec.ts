@@ -459,6 +459,81 @@ describe('owner dashboard', () => {
     expect(page().querySelector('.alias-row')).toBeNull();
   });
 
+  it('searches owner-wide, keeps query through filters and pagination, and clears it', () => {
+    http.expectOne('/api/v1/me').flush(data);
+    flushGlobal();
+    http
+      .expectOne('/api/v1/me/links?filter=active&limit=20')
+      .flush({ items: [link], nextCursor: null });
+    fixture.detectChanges();
+
+    const search = page().querySelector('#link-search') as HTMLInputElement;
+    search.value = 'My-Story';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    page().querySelector('.search')?.dispatchEvent(new Event('submit', { cancelable: true }));
+    fixture.detectChanges();
+    expect(page().querySelector('.live')?.textContent).toContain('Cargando tus enlaces');
+    http
+      .expectOne('/api/v1/me/links?filter=active&limit=20&q=My-Story')
+      .flush({ items: [link], nextCursor: 'searched-next' });
+    fixture.detectChanges();
+
+    (page().querySelector('.pagination button:last-child') as HTMLButtonElement).click();
+    http
+      .expectOne('/api/v1/me/links?filter=active&limit=20&q=My-Story&cursor=searched-next')
+      .flush({ items: [link], nextCursor: null });
+    fixture.detectChanges();
+
+    (page().querySelector('#filter') as HTMLSelectElement).value = 'expired';
+    (page().querySelector('#filter') as HTMLSelectElement).dispatchEvent(new Event('change'));
+    http
+      .expectOne('/api/v1/me/links?filter=expired&limit=20&q=My-Story')
+      .flush({ items: [], nextCursor: null });
+    fixture.detectChanges();
+    expect(page().textContent).toContain('coincidan con tu búsqueda y este filtro');
+
+    (page().querySelector('.search .secondary') as HTMLButtonElement).click();
+    http.expectOne('/api/v1/me/links?filter=expired&limit=20').flush({ items: [], nextCursor: null });
+    fixture.detectChanges();
+    expect(search.value).toBe('');
+    expect(page().textContent).toContain('No hay enlaces para este filtro');
+  });
+
+  it('ignores stale search responses and exposes the existing retryable list error', () => {
+    http.expectOne('/api/v1/me').flush(data);
+    flushGlobal();
+    http
+      .expectOne('/api/v1/me/links?filter=active&limit=20')
+      .flush({ items: [link], nextCursor: null });
+    fixture.detectChanges();
+
+    const search = page().querySelector('#link-search') as HTMLInputElement;
+    const submit = (query: string) => {
+      search.value = query;
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+      page().querySelector('.search')?.dispatchEvent(new Event('submit', { cancelable: true }));
+      fixture.detectChanges();
+    };
+    submit('first');
+    const first = http.expectOne('/api/v1/me/links?filter=active&limit=20&q=first');
+    submit('second');
+    http
+      .expectOne('/api/v1/me/links?filter=active&limit=20&q=second')
+      .flush({ items: [{ ...link, code: 'Second22' }], nextCursor: null });
+    first.flush({ items: [{ ...link, code: 'First111' }], nextCursor: null });
+    fixture.detectChanges();
+    expect(page().querySelector('.code')?.textContent).toBe('Second22');
+
+    submit('failure');
+    http
+      .expectOne('/api/v1/me/links?filter=active&limit=20&q=failure')
+      .flush({}, { status: 503, statusText: 'Unavailable' });
+    fixture.detectChanges();
+    expect(page().querySelector('#owner-error')?.textContent).toContain(
+      'No pudimos cargar tus enlaces',
+    );
+  });
+
   function notificationMessages(): string[] {
     return TestBed.inject(NotificationStore)
       .notifications()
