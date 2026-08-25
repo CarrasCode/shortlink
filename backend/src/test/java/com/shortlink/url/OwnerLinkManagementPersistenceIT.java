@@ -29,6 +29,12 @@ class OwnerLinkManagementPersistenceIT {
     @Autowired JdbcTemplate jdbc; @Autowired OwnerLinkStore store; @Autowired OwnerLinkCursorCodec cursors;
     @Autowired org.springframework.transaction.PlatformTransactionManager transactionManager;
 
+    @org.junit.jupiter.api.BeforeEach void cleanFixtures() {
+        jdbc.update("delete from url_reputation_review_audit"); jdbc.update("delete from url_reputation_review_attempts");
+        jdbc.update("delete from url_reputation_review_jobs"); jdbc.update("delete from url_reputation_reviews");
+        jdbc.update("delete from short_link_identifier_reservations"); jdbc.update("delete from short_links"); jdbc.update("delete from users");
+    }
+
     @Test void ownerScopedKeysetFiltersAndLifecycleAreAtomic() {
         UUID owner=UUID.randomUUID(), foreign=UUID.randomUUID(); Instant now=Instant.now();
         jdbc.update("insert into users(id,email,password_hash,created_at) values(?,?,?,?)",owner,owner+"@x", "hash", java.sql.Timestamp.from(now));
@@ -97,6 +103,31 @@ class OwnerLinkManagementPersistenceIT {
                 .extracting(OwnerLinkView::code).containsExactly("Literal1");
     }
 
+    @Test void projectsOnlyTheOwnerReviewAndLeavesHistoricalLinksNull() {
+        UUID owner = UUID.randomUUID(), foreign = UUID.randomUUID();
+        Instant now = Instant.parse("2026-01-10T00:00:00Z");
+        addUser(owner, now); addUser(foreign, now);
+        add(owner, "Review01", now.minusSeconds(1), now.plusSeconds(100));
+        add(owner, "History1", now.minusSeconds(2), now.plusSeconds(100));
+        add(foreign, "Foreign1", now.minusSeconds(3), now.plusSeconds(100));
+        UUID reviewedId = jdbc.queryForObject("select id from short_links where owner_id=? and code=?", UUID.class, owner, "Review01");
+        UUID foreignId = jdbc.queryForObject("select id from short_links where owner_id=? and code=?", UUID.class, foreign, "Foreign1");
+        jdbc.update("insert into url_reputation_reviews(link_id,status,checked_at) values(?, 'BLOCKED', ?)", reviewedId, java.sql.Timestamp.from(now));
+        jdbc.update("insert into url_reputation_reviews(link_id,status) values(?, 'REVIEWED')", foreignId);
+
+        var countingJdbc = new CountingJdbcTemplate(java.util.Objects.requireNonNull(jdbc.getDataSource()));
+        var batchedStore = new com.shortlink.url.infrastructure.persistence.JdbcOwnerLinkStore(countingJdbc, cursors,
+                new com.shortlink.url.infrastructure.configuration.UrlProperties(Duration.ofDays(30), "https://shortlink.local"));
+        OwnerLinkPage page = batchedStore.list(owner, OwnerLinkFilter.ALL, 20, null, null, now);
+        var byCode = new java.util.HashMap<String, com.shortlink.reputation.application.ReputationOwnerProjection>();
+        page.items().forEach(item -> byCode.put(item.code(), item.reputation()));
+        assertThat(byCode.get("Review01").status()).isEqualTo(com.shortlink.reputation.domain.ReputationStatus.BLOCKED);
+        assertThat(byCode.get("Review01").checkedAt()).isEqualTo(now);
+        assertThat(byCode.get("History1")).isNull();
+        assertThat(byCode).doesNotContainKey("Foreign1");
+        assertThat(countingJdbc.queries).isEqualTo(1);
+    }
+
     @Test void competingDeleteAndRestoreResolveByCommitOrder() throws Exception {
         UUID owner = UUID.randomUUID(); Instant now = Instant.parse("2026-01-10T00:00:00Z");
         addUser(owner, now); add(owner, "Rrrrrrrr", now.minusSeconds(1), now.plusSeconds(100));
@@ -106,7 +137,7 @@ class OwnerLinkManagementPersistenceIT {
         var delete = java.util.concurrent.CompletableFuture.runAsync(() -> new TransactionTemplate(transactionManager).executeWithoutResult(tx -> {
             jdbc.queryForObject("select id from short_links where owner_id=? and code=? for update", UUID.class, owner, "Rrrrrrrr");
             deleteLocked.countDown(); await(allowDeleteCommit);
-            jdbc.update("update short_links set deleted_at=clock_timestamp(), restore_until=clock_timestamp()+interval '30 days' where owner_id=? and code=?", owner, "Rrrrrrrr");
+            jdbc.update("update short_links s set deleted_at=stamp.deleted_at, restore_until=stamp.deleted_at+interval '30 days' from (select clock_timestamp() deleted_at) stamp where s.owner_id=? and s.code=?", owner, "Rrrrrrrr");
         }));
         deleteLocked.await();
         var restore = java.util.concurrent.CompletableFuture.supplyAsync(() -> { restoreStarted.countDown(); return store.restore(owner, "Rrrrrrrr", now); });
@@ -142,6 +173,14 @@ class OwnerLinkManagementPersistenceIT {
     }
     private static void await(java.util.concurrent.CountDownLatch latch) {
         try { latch.await(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); throw new RuntimeException(e); }
+    }
+    private static final class CountingJdbcTemplate extends JdbcTemplate {
+        private int queries;
+        private CountingJdbcTemplate(javax.sql.DataSource dataSource) { super(dataSource); }
+        @Override public <T> java.util.List<T> query(String sql, org.springframework.jdbc.core.RowMapper<T> mapper, Object... args) {
+            queries++;
+            return super.query(sql, mapper, args);
+        }
     }
     private static String code() { return UUID.randomUUID().toString().replace("-", "").substring(0, 8); }
 }
