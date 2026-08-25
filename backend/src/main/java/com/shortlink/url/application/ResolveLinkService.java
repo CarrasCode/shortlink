@@ -2,17 +2,28 @@ package com.shortlink.url.application;
 
 import com.shortlink.url.domain.ShortLink;
 import com.shortlink.url.domain.ShortLinkStatus;
+import com.shortlink.reputation.application.ReputationReviewStore;
+import com.shortlink.reputation.domain.ReputationStatus;
+import com.shortlink.reputation.infrastructure.configuration.ReputationProperties;
 import java.time.Clock;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 @Service
 public class ResolveLinkService {
     private final ShortLinkStore store;
     private final Clock clock;
+    private final ReputationReviewStore reputation;
+    private final ReputationProperties reputationProperties;
 
     public ResolveLinkService(ShortLinkStore store, Clock clock) {
-        this.store = store;
-        this.clock = clock;
+        this(store, clock, null, ReputationProperties.disabledDefaults());
+    }
+
+    @Autowired
+    public ResolveLinkService(ShortLinkStore store, Clock clock, ReputationReviewStore reputation,
+                              ReputationProperties reputationProperties) {
+        this.store = store; this.clock = clock; this.reputation = reputation; this.reputationProperties = reputationProperties;
     }
 
     public ShortLink resolve(String code) {
@@ -31,6 +42,10 @@ public class ResolveLinkService {
         }
         if (lifecycleStatus == ShortLinkStatus.EXPIRED) {
             throw new LinkExpiredException();
+        }
+        if (reputationProperties.enforcementAllowed() && reputation != null
+                && reputation.findByLinkId(link.id()).map(r -> r.status() == ReputationStatus.BLOCKED).orElse(false)) {
+            throw new LinkNotFoundException();
         }
         return link;
     }
