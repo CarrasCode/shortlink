@@ -1,3 +1,5 @@
+import '@angular/compiler';
+
 class TestResizeObserver implements ResizeObserver {
   observe(): void {}
   unobserve(): void {}
