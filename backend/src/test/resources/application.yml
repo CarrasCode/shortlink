@@ -29,3 +29,21 @@ identity:
     refresh-ttl: 7d
     secure-cookies: true
     key-id: shortlink-test
+
+link-creation:
+  rate-limit:
+    ip-hmac-secret: explicit-test-link-creation-hmac-secret-32b
+    anonymous:
+      per-minute: 5
+      per-day: 50
+    owner:
+      per-minute: 20
+      per-day: 500
+    owner-ip:
+      per-minute: 100
+      per-day: 5000
+    minute-window: 1m
+    day-window: 1d
+    cleanup-age: 48h
+    cleanup-interval: 1h
+    cleanup-batch-size: 500
