@@ -26,7 +26,7 @@ public class JpaShortLinkStore implements ShortLinkStore {
     }
 
     @Override
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional(propagation = Propagation.REQUIRED)
     public ShortLink insert(ShortLink link) {
         try {
             return repository.saveAndFlush(new ShortLinkEntity(link)).toDomain();

@@ -13,17 +13,23 @@ public class CreateLinkService {
     public static final int MAX_ATTEMPTS = 5;
     private final DestinationValidator validator;
     private final CodeGenerator generator;
-    private final ShortLinkStore store;
+    private final CreateLinkTransaction transaction;
     private final Clock clock;
     private final UrlProperties properties;
 
-    public CreateLinkService(DestinationValidator validator, CodeGenerator generator, ShortLinkStore store,
+    @org.springframework.beans.factory.annotation.Autowired
+    public CreateLinkService(DestinationValidator validator, CodeGenerator generator, CreateLinkTransaction transaction,
                              Clock clock, UrlProperties properties) {
         this.validator = validator;
         this.generator = generator;
-        this.store = store;
+        this.transaction = transaction;
         this.clock = clock;
         this.properties = properties;
+    }
+
+    public CreateLinkService(DestinationValidator validator, CodeGenerator generator, ShortLinkStore store,
+                             Clock clock, UrlProperties properties) {
+        this(validator, generator, new CreateLinkTransaction(store, (linkId, destination) -> { }), clock, properties);
     }
 
     public ShortLink create(String destination) {
@@ -43,7 +49,7 @@ public class CreateLinkService {
                     ShortLinkStatus.ACTIVE, now, now.plus(properties.lifetime()), ownerId, null, null,
                     alias == null ? null : alias.display(), alias == null ? null : alias.canonical());
             try {
-                return store.insert(link);
+                return transaction.persist(link);
             } catch (CodeCollision collision) {
                 if (attempt == MAX_ATTEMPTS) {
                     throw new CodeCollisionExhaustedException();

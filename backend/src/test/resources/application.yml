@@ -47,3 +47,14 @@ link-creation:
     cleanup-age: 48h
     cleanup-interval: 1h
     cleanup-batch-size: 500
+
+reputation:
+  provider-calls-enabled: false
+  worker-enabled: false
+  enforcement-enabled: false
+  account-approved: false
+  terms-approved: false
+  url-processing-approved: false
+  warning-approved: false
+  freshness-approved: false
+  review-deadline: 24h
