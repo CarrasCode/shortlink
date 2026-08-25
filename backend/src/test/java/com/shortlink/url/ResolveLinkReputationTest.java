@@ -12,6 +12,7 @@ import com.shortlink.url.application.ResolveLinkService;
 import com.shortlink.url.application.ShortLinkStore;
 import com.shortlink.url.domain.ShortLink;
 import com.shortlink.url.domain.ShortLinkStatus;
+import com.shortlink.reputation.infrastructure.configuration.ReputationMode;
 import com.shortlink.reputation.infrastructure.configuration.ReputationProperties;
 import java.time.Clock;
 import java.time.Instant;
@@ -33,28 +34,15 @@ class ResolveLinkReputationTest {
                 com.shortlink.reputation.domain.ReputationMatch.MALWARE, 1, now.minusSeconds(10), now.minusSeconds(1),
                 now.plusSeconds(3600), null, null)));
 
-        var enforced = new ResolveLinkService(links, Clock.fixed(now, ZoneOffset.UTC), reviews, enabled(true, true));
+        var enforced = new ResolveLinkService(links, Clock.fixed(now, ZoneOffset.UTC), reviews, properties(ReputationMode.ENFORCE));
         assertThatThrownBy(() -> enforced.resolve(link.code())).isInstanceOf(LinkNotFoundException.class);
-        var observeOnly = new ResolveLinkService(links, Clock.fixed(now, ZoneOffset.UTC), reviews, enabled(false, false));
+        var observeOnly = new ResolveLinkService(links, Clock.fixed(now, ZoneOffset.UTC), reviews, properties(ReputationMode.OBSERVE));
         observeOnly.resolve(link.code());
+        var disabled = new ResolveLinkService(links, Clock.fixed(now, ZoneOffset.UTC), reviews, ReputationProperties.disabledDefaults());
+        disabled.resolve(link.code());
     }
 
-    @Test
-    void enforcementFlagCannotBlockBeforeEvidenceGate() {
-        Instant now = Instant.parse("2026-01-10T00:00:00Z");
-        ShortLinkStore links = mock(ShortLinkStore.class);
-        ReputationReviewStore reviews = mock(ReputationReviewStore.class);
-        ShortLink link = new ShortLink(UUID.randomUUID(), "Ab12cd34", "https://example.test", ShortLinkStatus.ACTIVE,
-                now.minusSeconds(60), now.plusSeconds(60));
-        when(links.findByCode(link.code())).thenReturn(Optional.of(link));
-        when(reviews.findByLinkId(link.id())).thenReturn(Optional.of(new ReputationReview(link.id(), ReputationStatus.BLOCKED,
-                com.shortlink.reputation.domain.ReputationMatch.MALWARE, 1, now.minusSeconds(10), now.minusSeconds(1),
-                now.plusSeconds(3600), null, null)));
-        new ResolveLinkService(links, Clock.fixed(now, ZoneOffset.UTC), reviews, enabled(true, false)).resolve(link.code());
-    }
-
-    private static ReputationProperties enabled(boolean enforcement, boolean evidenceReady) {
-        return new ReputationProperties(true, true, enforcement, true, true, true, true, true,
-                java.time.Duration.ofHours(24), true, true, true, "https://webrisk.googleapis.com", "key", true, evidenceReady);
+    private static ReputationProperties properties(ReputationMode mode) {
+        return new ReputationProperties(mode, "key");
     }
 }

@@ -49,12 +49,5 @@ link-creation:
     cleanup-batch-size: 500
 
 reputation:
-  provider-calls-enabled: false
-  worker-enabled: false
-  enforcement-enabled: false
-  account-approved: false
-  terms-approved: false
-  url-processing-approved: false
-  warning-approved: false
-  freshness-approved: false
-  review-deadline: 24h
+  mode: disabled
+  backend-key:

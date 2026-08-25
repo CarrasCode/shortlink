@@ -4,9 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.shortlink.reputation.application.ReputationLookupResult;
+import com.shortlink.reputation.infrastructure.configuration.ReputationMode;
 import com.shortlink.reputation.infrastructure.configuration.ReputationProperties;
 import com.shortlink.reputation.infrastructure.provider.WebRiskLookupProvider;
-import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
@@ -36,7 +36,6 @@ class WebRiskLookupProviderTest {
     }
 
     private static ReputationProperties enabled() {
-        return new ReputationProperties(true, true, false, true, true, true, true, true, Duration.ofHours(24),
-                true, true, true, "https://webrisk.googleapis.com", "backend-key");
+        return new ReputationProperties(ReputationMode.OBSERVE, "backend-key");
     }
 }

@@ -7,6 +7,7 @@ import com.shortlink.reputation.application.ReputationProvider;
 import com.shortlink.reputation.application.ReviewJobStore;
 import com.shortlink.reputation.application.ReviewWorker;
 import com.shortlink.reputation.domain.ReputationMatch;
+import com.shortlink.reputation.infrastructure.configuration.ReputationMode;
 import com.shortlink.reputation.infrastructure.configuration.ReputationProperties;
 import java.time.Clock;
 import java.time.Instant;
@@ -40,23 +41,12 @@ class ReviewWorkerTest {
     }
 
     @Test
-    void closedWorkerGateMakesNoProviderCall() {
+    void disabledModeMakesNoClaimOrProviderCall() {
         FakeStore store = new FakeStore(); AtomicInteger calls = new AtomicInteger();
         ReputationProperties p = ReputationProperties.disabledDefaults();
         new ReviewWorker(store, ignored -> { calls.incrementAndGet(); return new ReputationLookupResult(null); }, p,
                 Clock.fixed(NOW, ZoneOffset.UTC), java.time.Duration.ofHours(1)).runOnce();
         assertThat(calls).hasValue(0); assertThat(store.attempts).isZero();
-    }
-
-    @Test
-    void workerAndProviderCallsAreIndependentSwitches() {
-        FakeStore store = new FakeStore(); AtomicInteger calls = new AtomicInteger();
-        ReputationProperties p = new ReputationProperties(false, true, false, false, false, false, false, false,
-                java.time.Duration.ofHours(24), false, false, false, "https://webrisk.googleapis.com", "", true, false);
-        assertThat(new ReviewWorker(store, ignored -> { calls.incrementAndGet(); return new ReputationLookupResult(null); }, p,
-                Clock.fixed(NOW, ZoneOffset.UTC), java.time.Duration.ofHours(1)).runOnce()).isFalse();
-        assertThat(calls).hasValue(0);
-        assertThat(store.attempts).isZero();
     }
 
     @Test
@@ -96,8 +86,7 @@ class ReviewWorkerTest {
     }
 
     private static ReviewWorker worker(FakeStore store, ReputationProvider provider) {
-        ReputationProperties p = new ReputationProperties(true, true, false, true, true, true, true, true,
-                java.time.Duration.ofHours(24), true, true, true, "https://webrisk.googleapis.com", "key", true, false);
+        ReputationProperties p = new ReputationProperties(ReputationMode.OBSERVE, "key");
         return new ReviewWorker(store, provider, p, Clock.fixed(NOW, ZoneOffset.UTC), java.time.Duration.ofHours(1));
     }
 

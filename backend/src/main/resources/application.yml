@@ -87,19 +87,5 @@ reputation:
   maintenance:
     enabled: ${SHORTLINK_REPUTATION_MAINTENANCE_ENABLED:false}
     actor: ${SHORTLINK_REPUTATION_MAINTENANCE_ACTOR:}
-  provider-calls-enabled: ${SHORTLINK_REPUTATION_PROVIDER_CALLS_ENABLED:false}
-  worker-enabled: ${SHORTLINK_REPUTATION_WORKER_ENABLED:false}
-  enforcement-enabled: ${SHORTLINK_REPUTATION_ENFORCEMENT_ENABLED:false}
-  account-approved: ${SHORTLINK_REPUTATION_ACCOUNT_APPROVED:false}
-  terms-approved: ${SHORTLINK_REPUTATION_TERMS_APPROVED:false}
-  url-processing-approved: ${SHORTLINK_REPUTATION_URL_PROCESSING_APPROVED:false}
-  warning-approved: ${SHORTLINK_REPUTATION_WARNING_APPROVED:false}
-  freshness-approved: ${SHORTLINK_REPUTATION_FRESHNESS_APPROVED:false}
-  backend-key-restricted: ${SHORTLINK_REPUTATION_BACKEND_KEY_RESTRICTED:false}
-  dedicated-cloud-project: ${SHORTLINK_REPUTATION_DEDICATED_CLOUD_PROJECT:false}
-  tls-endpoint: ${SHORTLINK_REPUTATION_TLS_ENDPOINT:true}
-  observe-only-enabled: ${SHORTLINK_REPUTATION_OBSERVE_ONLY_ENABLED:false}
-  evidence-ready: ${SHORTLINK_REPUTATION_EVIDENCE_READY:false}
-  endpoint: ${SHORTLINK_REPUTATION_ENDPOINT:https://webrisk.googleapis.com}
+  mode: ${SHORTLINK_REPUTATION_MODE:disabled}
   backend-key: ${SHORTLINK_REPUTATION_BACKEND_KEY:}
-  review-deadline: ${SHORTLINK_REPUTATION_REVIEW_DEADLINE:24h}

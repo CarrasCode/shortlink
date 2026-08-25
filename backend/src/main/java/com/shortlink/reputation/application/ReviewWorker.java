@@ -27,12 +27,11 @@ public class ReviewWorker {
         this.store = store; this.provider = provider; this.properties = properties; this.clock = clock; this.lease = lease;
     }
 
-    @Scheduled(fixedDelayString = "${SHORTLINK_REPUTATION_WORKER_DELAY:1000}")
-    public void scheduled() { if (properties.workerEnabled()) runOnce(); }
+    @Scheduled(fixedDelay = 1000)
+    public void scheduled() { runOnce(); }
 
     public boolean runOnce() {
-        if (!properties.workerEnabled()
-                || (!properties.observeOnlyRecordingAllowed() && !properties.enforcementAllowed())) return false;
+        if (!properties.providerCallsAllowed()) return false;
         Instant now = clock.instant();
         ReviewJobStore.Claim job = store.claimDue(now, lease);
         if (job == null) return false;

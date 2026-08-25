@@ -1,65 +1,63 @@
 package com.shortlink.reputation;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.shortlink.reputation.infrastructure.configuration.ReputationMode;
 import com.shortlink.reputation.infrastructure.configuration.ReputationProperties;
-import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 class ReputationPropertiesTest {
     @Test
-    void defaultsKeepProviderWorkerAndEnforcementDisabled() {
+    void disabledModeKeepsProviderWorkerAndEnforcementDisabled() {
         var properties = ReputationProperties.disabledDefaults();
-        assertThat(properties.providerCallsEnabled()).isFalse();
-        assertThat(properties.workerEnabled()).isFalse();
-        assertThat(properties.enforcementEnabled()).isFalse();
+        assertThat(properties.mode()).isEqualTo(ReputationMode.DISABLED);
         assertThat(properties.providerCallsAllowed()).isFalse();
-        assertThat(properties.reviewDeadline()).isEqualTo(Duration.ofHours(24));
-        assertThat(properties.observeOnlyEnabled()).isFalse();
-        assertThat(properties.evidenceReady()).isFalse();
+        assertThat(properties.enforcementAllowed()).isFalse();
     }
 
     @Test
-    void enforcementRequiresEvidenceAndEveryExternalGate() {
-        var gated = new ReputationProperties(true, false, true, true, true, true, true, true,
-                Duration.ofHours(24), true, true, true, "https://webrisk.googleapis.com", "key", false, false);
-        assertThat(gated.enforcementAllowed()).isFalse();
-        var ready = new ReputationProperties(true, false, true, true, true, true, true, true,
-                Duration.ofHours(24), true, true, true, "https://webrisk.googleapis.com", "key", false, true);
-        assertThat(ready.enforcementAllowed()).isTrue();
-        boolean[][] gates = {
-                {false, true, true, true, true, true, true, true},
-                {true, false, true, true, true, true, true, true},
-                {true, true, false, true, true, true, true, true},
-                {true, true, true, false, true, true, true, true},
-                {true, true, true, true, false, true, true, true},
-                {true, true, true, true, true, false, true, true},
-                {true, true, true, true, true, true, false, true},
-                {true, true, true, true, true, true, true, false}
-        };
-        for (boolean[] gate : gates) {
-            var closed = new ReputationProperties(true, false, true, gate[0], gate[1], gate[2], gate[3], gate[4],
-                    Duration.ofHours(24), gate[5], gate[6], gate[7], "https://webrisk.googleapis.com", "key", false, true);
-            assertThat(closed.providerCallsAllowed()).isFalse();
-            assertThat(closed.enforcementAllowed()).isFalse();
-        }
-    }
+    void activeModesEnableReviewAndOnlyEnforceBlocksRedirects() {
+        var observe = new ReputationProperties(ReputationMode.OBSERVE, "key");
+        var enforce = new ReputationProperties(ReputationMode.ENFORCE, "key");
 
-    @Test
-    void observeOnlyIsIndependentFromEnforcement() {
-        var observe = new ReputationProperties(true, true, false, true, true, true, true, true,
-                Duration.ofHours(24), true, true, true, "https://webrisk.googleapis.com", "key", true, false);
         assertThat(observe.providerCallsAllowed()).isTrue();
-        assertThat(observe.observeOnlyRecordingAllowed()).isTrue();
         assertThat(observe.enforcementAllowed()).isFalse();
+        assertThat(enforce.providerCallsAllowed()).isTrue();
+        assertThat(enforce.enforcementAllowed()).isTrue();
     }
 
     @Test
-    void bindsTheConfigurationPropertiesRecordThroughSpring() {
+    void activeModesRequireANonblankBackendKey() {
+        assertThatThrownBy(() -> new ReputationProperties(ReputationMode.OBSERVE, " "))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("backend-key is required");
+        assertThatThrownBy(() -> new ReputationProperties(ReputationMode.ENFORCE, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("backend-key is required");
+    }
+
+    @Test
+    void bindsLowercaseModesThroughSpring() {
         new ApplicationContextRunner()
                 .withUserConfiguration(com.shortlink.reputation.infrastructure.configuration.ReputationConfiguration.class)
-                .withPropertyValues("reputation.review-deadline=24h")
-                .run(context -> assertThat(context).hasSingleBean(ReputationProperties.class));
+                .withPropertyValues("reputation.mode=observe", "reputation.backend-key=test-key")
+                .run(context -> {
+                    assertThat(context).hasSingleBean(ReputationProperties.class);
+                    assertThat(context.getBean(ReputationProperties.class).mode()).isEqualTo(ReputationMode.OBSERVE);
+                });
+    }
+
+    @Test
+    void failsStartupWhenAnActiveModeHasNoBackendKey() {
+        new ApplicationContextRunner()
+                .withUserConfiguration(com.shortlink.reputation.infrastructure.configuration.ReputationConfiguration.class)
+                .withPropertyValues("reputation.mode=enforce", "reputation.backend-key=")
+                .run(context -> {
+                    assertThat(context).hasFailed();
+                    assertThat(context.getStartupFailure()).hasRootCauseMessage(
+                            "reputation.backend-key is required when reputation.mode is active");
+                });
     }
 }

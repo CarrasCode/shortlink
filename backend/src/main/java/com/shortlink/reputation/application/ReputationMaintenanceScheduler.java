@@ -21,7 +21,7 @@ public class ReputationMaintenanceScheduler {
         this.clock = clock;
     }
 
-    @Scheduled(fixedDelayString = "${SHORTLINK_REPUTATION_MAINTENANCE_DELAY:3600000}")
+    @Scheduled(fixedDelay = 3600000)
     public void run() {
         Instant now = clock.instant();
         store.scheduleBlockedRevalidations(now);

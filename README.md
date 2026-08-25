@@ -41,6 +41,58 @@ docker compose up -d --wait postgres
 
 See [`frontend/README.md`](frontend/README.md) for local UI and full-stack browser commands.
 
+## URL Reputation Configuration
+
+### Quick path: disabled local mode
+
+Create an ignored local environment file without replacing one that already exists:
+
+```bash
+test -e .env.local || cp .env.example .env.local
+docker compose --env-file .env.local up -d --wait postgres
+set -a
+. ./.env.local
+set +a
+(cd backend && ./mvnw spring-boot:run)
+```
+
+The tracked example uses `SHORTLINK_REPUTATION_MODE=disabled`. No review job is claimed and no destination is sent to Google, but every eligible new link still receives a durable `PENDING` review job and remains provisionally available. Automatic maintenance still runs using its built-in hourly schedule.
+
+Root Compose only starts PostgreSQL, so it does not pass reputation variables to a backend container. Production Compose already loads the complete backend environment through `env_file`; keep production values in that protected file rather than duplicating them in Compose.
+
+### Activation modes
+
+| Mode | Configuration | Behavior |
+|---|---|---|
+| `disabled` | Keep `.env.example` unchanged; the key may remain blank. | Persists `PENDING` jobs without claiming them, calling Google, or enforcing blocked verdicts. |
+| `observe` | Set the mode and provide a nonblank backend key. | Claims jobs, calls Google, and records verdicts without changing redirects. |
+| `enforce` | Set the mode and provide a nonblank backend key after completing the checklist below. | Performs reviews and makes `BLOCKED` verdicts return the generic not-found response. |
+
+`observe` and `enforce` fail application startup when `SHORTLINK_REPUTATION_BACKEND_KEY` is blank. The Web Risk endpoint is fixed to `https://webrisk.googleapis.com`, the review deadline is fixed at 24 hours, and worker and maintenance delays use implementation defaults of 1 second and 1 hour. They are not routine environment settings.
+
+Before selecting `enforce`, run in `observe` and record evidence that account and billing setup, accepted terms, URL-processing disclosure, user warning behavior, verdict freshness, restricted key scope, dedicated project, TLS transport, and observed results are acceptable for deployment. Selecting `enforce` is the explicit operator decision that this checklist is complete; there is no second evidence toggle.
+
+### Google Web Risk values
+
+1. Create or select a dedicated Google Cloud project, then enable billing for it.
+2. Enable Web Risk API: `gcloud services enable webrisk.googleapis.com`.
+3. In Google Cloud Credentials/API Keys, create a standard API key.
+4. Restrict the key to Web Risk API. For production with a stable egress IP, also add a server IP application restriction.
+5. Put the key only in `.env.local` or the protected production environment as `SHORTLINK_REPUTATION_BACKEND_KEY`. Never commit it.
+6. Start with `SHORTLINK_REPUTATION_MODE=observe`, collect the deployment evidence above, and select `enforce` only after accepting it. The Lookup API sends one encoded URL per GET request and can repeat `threatTypes` for multiple threat categories.
+
+Official references, verified 2026-08-11:
+
+- [Detect malicious URLs](https://cloud.google.com/web-risk/docs/detect-malicious-urls)
+- [Web Risk Lookup API](https://cloud.google.com/web-risk/docs/lookup-api)
+- [Manage API keys](https://cloud.google.com/docs/authentication/api-keys)
+
+### Advanced manual maintenance
+
+Protected, non-public manual approve, unblock, and replay commands retain a separate authorization gate. Set `SHORTLINK_REPUTATION_MAINTENANCE_ENABLED=true` and `SHORTLINK_REPUTATION_MAINTENANCE_ACTOR=<dedicated-actor>` only in the protected operator environment when invoking those commands. These settings are intentionally absent from `.env.example`, do not enable a public endpoint, and do not control automatic revalidation or purge maintenance.
+
+Secrets previously placed in `.env.local` must be rotated because that file's values were accidentally exposed in prior session logs. Never commit or quote those values.
+
 ## Production Email
 
 Email delivery defaults to `IDENTITY_EMAIL_MODE=log`. To deliver through an Amazon SES SMTP endpoint, set `IDENTITY_EMAIL_MODE=smtp` and provide these backend environment variables:
