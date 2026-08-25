@@ -4,6 +4,9 @@ import com.shortlink.url.application.CreateLinkService;
 import com.shortlink.url.application.ResolveLinkService;
 import com.shortlink.url.application.AliasAuthenticationRequiredException;
 import com.shortlink.url.application.AliasVerifiedOwnerRequiredException;
+import com.shortlink.url.application.LinkCreationRateLimitService;
+import com.shortlink.url.application.LinkCreationRateLimitUnavailableException;
+import com.shortlink.gateway.TrustedCaddyClientIpResolver;
 import com.shortlink.caller.CallerContext;
 import com.shortlink.url.domain.ShortLink;
 import com.shortlink.url.infrastructure.configuration.UrlProperties;
@@ -27,20 +30,33 @@ public class UrlController {
     private final CallerContext caller;
     private final UrlProperties properties;
     private final AnalyticsObserver observer;
+    private final LinkCreationRateLimitService rateLimit;
+    private final TrustedCaddyClientIpResolver clientIpResolver;
 
     @Autowired
     public UrlController(CreateLinkService creator, ResolveLinkService resolver, CallerContext caller,
-                         UrlProperties properties, AnalyticsObserver observer) {
+                         UrlProperties properties, AnalyticsObserver observer,
+                         LinkCreationRateLimitService rateLimit,
+                         TrustedCaddyClientIpResolver clientIpResolver) {
         this.creator = creator;
         this.resolver = resolver;
         this.caller = caller;
         this.properties = properties;
         this.observer = observer;
+        this.rateLimit = rateLimit;
+        this.clientIpResolver = clientIpResolver;
     }
 
     public UrlController(CreateLinkService creator, ResolveLinkService resolver, CallerContext caller,
                          UrlProperties properties) {
-        this(creator, resolver, caller, properties, (link, peer, userAgent, clientIp) -> { });
+        this(creator, resolver, caller, properties, (link, peer, userAgent, clientIp) -> { },
+                null, new TrustedCaddyClientIpResolver(java.util.Set.of()));
+    }
+
+    public UrlController(CreateLinkService creator, ResolveLinkService resolver, CallerContext caller,
+                         UrlProperties properties, AnalyticsObserver observer) {
+        this(creator, resolver, caller, properties, observer, null,
+                new TrustedCaddyClientIpResolver(java.util.Set.of()));
     }
 
     public UrlController(CreateLinkService creator, ResolveLinkService resolver, CallerContext caller) {
@@ -51,9 +67,22 @@ public class UrlController {
         this(creator, resolver, () -> java.util.Optional.empty());
     }
 
+    public UrlController(CreateLinkService creator, ResolveLinkService resolver, CallerContext caller,
+                         UrlProperties properties, AnalyticsObserver observer,
+                         LinkCreationRateLimitService rateLimit) {
+        this(creator, resolver, caller, properties, observer, rateLimit,
+                new TrustedCaddyClientIpResolver(java.util.Set.of()));
+    }
+
     @PostMapping("/api/v1/links")
-    public ResponseEntity<CreateLinkResponse> create(@RequestBody CreateLinkRequest request) {
+    public ResponseEntity<CreateLinkResponse> create(@RequestBody CreateLinkRequest request,
+                                                     HttpServletRequest httpRequest) {
         java.util.UUID owner = caller.callerId().orElse(null);
+        String effectiveIp = clientIpResolver.resolveOrRemote(httpRequest.getRemoteAddr(),
+                        httpRequest.getHeader("X-ShortLink-Client-IP"))
+                .orElseThrow(() -> new LinkCreationRateLimitUnavailableException(
+                        new IllegalArgumentException("remote address is not a valid IP literal")));
+        if (rateLimit != null) rateLimit.enforce(owner, effectiveIp);
         if (request.alias() != null) {
             if (owner == null) throw new AliasAuthenticationRequiredException();
             if (!caller.verified()) throw new AliasVerifiedOwnerRequiredException();

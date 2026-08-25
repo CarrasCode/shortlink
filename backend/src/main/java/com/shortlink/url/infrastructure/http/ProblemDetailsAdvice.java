@@ -17,6 +17,8 @@ import com.shortlink.url.application.AliasReservedException;
 import com.shortlink.url.application.AliasCanonicalConflictException;
 import com.shortlink.url.application.AliasPersistenceUnavailableException;
 import com.shortlink.url.application.AliasPersistenceFailureException;
+import com.shortlink.url.application.LinkCreationRateLimitedException;
+import com.shortlink.url.application.LinkCreationRateLimitUnavailableException;
 import com.shortlink.analytics.AnalyticsNotFoundException;
 import com.shortlink.analytics.AnalyticsReadUnavailableException;
 import com.shortlink.url.infrastructure.observability.TraceIdFilter;
@@ -70,14 +72,35 @@ public class ProblemDetailsAdvice {
         return problem(HttpStatus.SERVICE_UNAVAILABLE, "LINK_STORAGE_UNAVAILABLE", ex.getMessage(), request);
     }
 
+    @ExceptionHandler(LinkCreationRateLimitedException.class)
+    ResponseEntity<ProblemDetail> rateLimited(LinkCreationRateLimitedException ex, HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .header("Retry-After", Long.toString(Math.max(0, ex.retryAfterSeconds())))
+                .body(problemBody(HttpStatus.TOO_MANY_REQUESTS, "LINK_CREATION_RATE_LIMITED",
+                        "The request is invalid", request));
+    }
+
+    @ExceptionHandler(LinkCreationRateLimitUnavailableException.class)
+    ResponseEntity<ProblemDetail> rateLimitUnavailable(HttpServletRequest request) {
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "LINK_CREATION_RATE_LIMIT_UNAVAILABLE",
+                "The request is invalid", request);
+    }
+
     private ResponseEntity<ProblemDetail> problem(HttpStatus status, String code, String detail,
                                                    HttpServletRequest request) {
+        return ResponseEntity.status(status).contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problemBody(status, code, detail, request));
+    }
+
+    private ProblemDetail problemBody(HttpStatus status, String code, String detail,
+                                      HttpServletRequest request) {
         ProblemDetail body = ProblemDetail.forStatusAndDetail(status, detail);
         body.setType(URI.create("urn:shortlink:problem:" + code.toLowerCase(java.util.Locale.ROOT)));
         body.setTitle(status.getReasonPhrase());
         body.setInstance(URI.create(request.getRequestURI()));
         body.setProperty("code", code);
         body.setProperty("traceId", TraceIdFilter.traceId(request));
-        return ResponseEntity.status(status).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(body);
+        return body;
     }
 }

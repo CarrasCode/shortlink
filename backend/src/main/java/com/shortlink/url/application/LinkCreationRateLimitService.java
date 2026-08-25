@@ -10,6 +10,7 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
+import org.springframework.scheduling.annotation.Scheduled;
 
 @Service
 public class LinkCreationRateLimitService {
@@ -43,6 +44,11 @@ public class LinkCreationRateLimitService {
 
     public int cleanup() {
         return store.purge(properties.cleanupAge(), properties.cleanupBatchSize());
+    }
+
+    @Scheduled(fixedDelay = 3_600_000L)
+    public void scheduledCleanup() {
+        cleanup();
     }
 
     private static void add(List<LinkCreationRateLimitStore.Bucket> buckets, String kind, String key,

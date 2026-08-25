@@ -49,6 +49,22 @@ class TrustedCaddyClientIpResolverTest {
     }
 
     @Test
+    void fallsBackToNormalizedRemoteAddressWhenPeerIsUntrusted() {
+        TrustedCaddyClientIpResolver resolver = new TrustedCaddyClientIpResolver(Set.of("10.0.0.5"));
+
+        assertThat(resolver.resolveOrRemote("192.0.2.001", "203.0.113.10"))
+                .contains("192.0.2.1");
+    }
+
+    @Test
+    void usesHeaderOnlyForConfiguredPeer() {
+        TrustedCaddyClientIpResolver resolver = new TrustedCaddyClientIpResolver(Set.of("10.0.0.5"));
+
+        assertThat(resolver.resolveOrRemote("10.0.0.5", "203.0.113.010"))
+                .contains("203.0.113.10");
+    }
+
+    @Test
     void ignoresInvalidConfiguredPeersAndFailsClosed() {
         TrustedCaddyClientIpResolver resolver = new TrustedCaddyClientIpResolver(
                 List.of("caddy.internal", "10.0.0.999", "2001:db8::5%eth0", "203.0.113.1,203.0.113.2"));

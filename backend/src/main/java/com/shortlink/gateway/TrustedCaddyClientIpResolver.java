@@ -31,6 +31,10 @@ public final class TrustedCaddyClientIpResolver {
         return normalizeIp(clientIp);
     }
 
+    public Optional<String> resolveOrRemote(String peerAddress, String clientIp) {
+        return resolve(peerAddress, clientIp).or(() -> normalizeIp(peerAddress));
+    }
+
     private static Optional<String> normalizeIp(String value) {
         if (value == null || value.isBlank() || !value.equals(value.trim())
                 || value.indexOf(',') >= 0 || value.indexOf('%') >= 0) {

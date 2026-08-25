@@ -3,12 +3,16 @@ package com.shortlink.url;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.shortlink.url.application.CreateLinkService;
@@ -16,6 +20,9 @@ import com.shortlink.url.application.LinkExpiredException;
 import com.shortlink.url.application.LinkNotFoundException;
 import com.shortlink.url.application.InvalidDestinationException;
 import com.shortlink.url.application.CodeCollisionExhaustedException;
+import com.shortlink.url.application.LinkCreationRateLimitedException;
+import com.shortlink.url.application.LinkCreationRateLimitService;
+import com.shortlink.url.application.LinkCreationRateLimitUnavailableException;
 import com.shortlink.url.application.ResolveLinkService;
 import com.shortlink.url.domain.ShortLink;
 import com.shortlink.url.domain.ShortLinkStatus;
@@ -26,6 +33,7 @@ import com.shortlink.analytics.AnalyticsObserver;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import com.shortlink.gateway.TrustedCaddyClientIpResolver;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
@@ -200,5 +208,49 @@ class UrlControllerMockMvcTest {
         verify(observer, org.mockito.Mockito.times(2)).offer(org.mockito.ArgumentMatchers.same(link),
                 org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void enforcesRateLimitBeforeAliasValidationAndReturnsPrivate429() throws Exception {
+        LinkCreationRateLimitService limits = mock(LinkCreationRateLimitService.class);
+        doThrow(new LinkCreationRateLimitedException(9)).when(limits).enforce(null, "192.0.2.1");
+        mvc = MockMvcBuilders.standaloneSetup(new UrlController(creator, resolver, () -> Optional.empty(),
+                        new com.shortlink.url.infrastructure.configuration.UrlProperties(
+                                java.time.Duration.ofDays(30), "https://shortlink.local"),
+                        (link, peer, userAgent, clientIp) -> { }, limits,
+                        new TrustedCaddyClientIpResolver(java.util.Set.of("10.0.0.5"))))
+                .setControllerAdvice(new ProblemDetailsAdvice()).build();
+
+        mvc.perform(post("/api/v1/links").with(request -> { request.setRemoteAddr("192.0.2.1"); return request; })
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"destination\":\"bad\",\"alias\":\"bad\"}"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "9"))
+                .andExpect(jsonPath("$.code").value("LINK_CREATION_RATE_LIMITED"))
+                .andExpect(jsonPath("$.traceId").isNotEmpty())
+                .andExpect(jsonPath("$.detail").value("The request is invalid"))
+                .andExpect(content().string(not(containsString("192.0.2.1"))));
+        verifyNoInteractions(creator);
+    }
+
+    @Test
+    void mapsQuotaStorageFailureToFailClosed503() throws Exception {
+        LinkCreationRateLimitService limits = mock(LinkCreationRateLimitService.class);
+        doThrow(new LinkCreationRateLimitUnavailableException(new RuntimeException("secret")))
+                .when(limits).enforce(null, "192.0.2.1");
+        mvc = MockMvcBuilders.standaloneSetup(new UrlController(creator, resolver, () -> Optional.empty(),
+                        new com.shortlink.url.infrastructure.configuration.UrlProperties(
+                                java.time.Duration.ofDays(30), "https://shortlink.local"),
+                        (link, peer, userAgent, clientIp) -> { }, limits,
+                        new TrustedCaddyClientIpResolver(java.util.Set.of())))
+                .setControllerAdvice(new ProblemDetailsAdvice()).build();
+
+        mvc.perform(post("/api/v1/links").with(request -> { request.setRemoteAddr("192.0.2.1"); return request; })
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"destination\":\"https://example.com\"}"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("LINK_CREATION_RATE_LIMIT_UNAVAILABLE"))
+                .andExpect(jsonPath("$.detail").value("The request is invalid"));
+        verifyNoInteractions(creator);
     }
 }
