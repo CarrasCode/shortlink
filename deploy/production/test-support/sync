@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+fake=${SHORTLINK_FAKE_DOCKER_DIR:?}
+target=${2:-}
+test ! -f "$fake/fail-sync-file" || test "$target" = "${SHORTLINK_ROOT:?}"
+test ! -f "$fake/fail-sync-directory" || test "$target" != "${SHORTLINK_ROOT:?}"

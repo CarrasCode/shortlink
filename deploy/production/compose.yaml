@@ -11,6 +11,7 @@ services:
     restart: "no"
 
   frontend:
+    image: ${SHORTLINK_FRONTEND_IMAGE:-shortlink-frontend-local}
     build:
       context: ../../frontend
       dockerfile: Dockerfile
@@ -29,6 +30,7 @@ services:
       retries: 3
 
   backend:
+    image: ${SHORTLINK_BACKEND_IMAGE:-shortlink-backend-local}
     build:
       context: ../../backend
       dockerfile: Dockerfile

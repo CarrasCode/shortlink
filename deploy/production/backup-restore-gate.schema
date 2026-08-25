@@ -1,8 +1,10 @@
-schema: backup-restore-gate/v1
-destination: required-encrypted-off-server
-encryption: required
-retention: required-daily-and-monthly
-integrity: required
-restore: required-before-activation
+schema: backup-restore-gate/v2-temporary-local-risk
+destination: same-vps-local-temporarily-accepted
+off-server: deferred-required-before-disaster-recovery-claim
+encryption-at-rest: deferred-temporary-risk
+retention: deferred-manual-temporary-risk
+integrity: required-pg-restore-list-before-activation
+restore: required-isolated-database-before-activation
 migrations: forward-only-compatible
 rollback: application-only-no-database-rollback
+claim: no-disaster-recovery

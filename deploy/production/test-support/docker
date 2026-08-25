@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+fake=${SHORTLINK_FAKE_DOCKER_DIR:?}
+image_id() { local digest; digest=$(printf '%s' "$1" | sha256sum | cut -d ' ' -f 1); printf 'sha256:%s\n' "$digest"; }
+legacy_front=$(image_id "shortlink-frontend:${SHORTLINK_FAKE_LEGACY_SHA:?}")
+legacy_back=$(image_id "shortlink-backend:${SHORTLINK_FAKE_LEGACY_SHA:?}")
+printf '%q ' "$@" >> "$fake/commands"
+printf '\n' >> "$fake/commands"
+
+if test "${1:-}" = compose && test "${2:-}" = version; then printf 'v2.30.0\n'; exit; fi
+if test "${1:-}" = network && test "${2:-}" = inspect; then test ! -f "$fake/fail-network"; exit; fi
+if test "${1:-}" = image && test "${2:-}" = tag; then exit; fi
+if test "${1:-}" = image && test "${2:-}" = inspect; then
+  reference=${@: -1}
+  format=${4:-}
+  if [[ $format == *'.Id'* ]]; then
+    if [[ $reference == sha256:* ]]; then printf '%s\n' "$reference"
+    else image_id "$reference"; fi
+  else
+    if [[ $reference =~ :([0-9a-f]{40})$ ]]; then printf '%s\n' "${BASH_REMATCH[1]}"
+    else printf '%s\n' "${SHORTLINK_FAKE_LEGACY_SHA:?}"; fi
+  fi
+  exit
+fi
+if test "${1:-}" = inspect; then
+  format=${3:-}
+  container=${4:-}
+  case "$format" in
+    *State.Running*) printf 'true\n' ;;
+    *State.Health*) test ! -f "$fake/fail-health" && printf 'healthy\n' || printf 'unhealthy\n' ;;
+    *'.Image'*)
+      if [[ $container == *frontend* ]]; then test ! -f "$fake/running-frontend" && printf '%s\n' "$legacy_front" || printf '%s\n' "$(< "$fake/running-frontend")"
+      else test ! -f "$fake/running-backend" && printf '%s\n' "$legacy_back" || printf '%s\n' "$(< "$fake/running-backend")"; fi
+      ;;
+    *) exit 1 ;;
+  esac
+  exit
+fi
+test "${1:-}" = compose || exit 1
+shift
+while test "$#" -gt 0; do
+  case "$1" in
+    build) test ! -f "$fake/fail-build"; exit ;;
+    ps) printf 'cid-%s\n' "${3:-}"; exit ;;
+    up)
+      test ! -f "$fake/fail-up" || exit 1
+      printf '%s\n' "${SHORTLINK_FRONTEND_IMAGE:?}" > "$fake/running-frontend"
+      printf '%s\n' "${SHORTLINK_BACKEND_IMAGE:?}" > "$fake/running-backend"
+      test ! -f "$fake/fail-health-after-up" || touch "$fake/fail-health"
+      exit
+      ;;
+    config) exit ;;
+    exec) break ;;
+  esac
+  shift
+done
+joined=" $* "
+case "$joined" in
+  *' pg_dump '*) test ! -f "$fake/fail-dump" && printf 'FAKE-DUMP' ;;
+  *' pg_restore --list '*) test ! -f "$fake/fail-integrity" ;;
+  *' createdb '*) test ! -f "$fake/fail-create-restore" ;;
+  *' pg_restore --exit-on-error '*) test ! -f "$fake/fail-restore" ;;
+  *' psql '*) test ! -f "$fake/fail-restore" ;;
+  *' dropdb '*) test ! -f "$fake/fail-drop" ;;
+  *) exit 1 ;;
+esac
