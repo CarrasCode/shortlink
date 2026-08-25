@@ -105,6 +105,11 @@
         <div class="link-main">
           <div class="identity">
             <span class="primary-identity">{{ link.alias ?? link.code }}</span>
+            @if (link.reputation; as reputation) {
+              <span class="status reputation" [attr.aria-label]="'Reputation review: ' + reputation.status">
+                {{ reputation.status === 'PENDING' ? 'Pending review' : reputation.status === 'REVIEWED' ? 'Reviewed' : 'Blocked' }}
+              </span>
+            }
             @if (link.status === 'ACTIVE') {
               <span class="sr-only">Estado: activo.</span>
             } @else {

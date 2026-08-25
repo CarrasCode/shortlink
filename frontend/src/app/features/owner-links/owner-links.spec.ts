@@ -40,6 +40,7 @@ describe('owner dashboard', () => {
     status: 'ACTIVE',
     deletedAt: null,
     restoreUntil: null,
+    reputation: null,
   };
   const globalAnalytics: Analytics = {
     lifetimeTotal: 12,
@@ -64,6 +65,27 @@ describe('owner dashboard', () => {
     expect(page().textContent).toContain('Expira');
     expect(page().textContent).not.toContain('2026-01-01T00:00:00Z');
     expect(page().textContent).not.toContain('ownerId');
+  });
+
+  it('renders only the approved simple reputation states and omits historical null copy', () => {
+    http.expectOne('/api/v1/me').flush(data);
+    flushGlobal();
+    http.expectOne('/api/v1/me/links?filter=active&limit=20').flush({
+      items: [
+        { ...link, code: 'Pending1', reputation: { status: 'PENDING', checkedAt: null, verdictExpiresAt: null } },
+        { ...link, code: 'Reviewed1', reputation: { status: 'REVIEWED', checkedAt: '2026-01-01T00:00:00Z', verdictExpiresAt: null } },
+        { ...link, code: 'Blocked1', reputation: { status: 'BLOCKED', checkedAt: '2026-01-01T00:00:00Z', verdictExpiresAt: '2026-01-02T00:00:00Z' } },
+        { ...link, code: 'Historical', reputation: null },
+      ],
+      nextCursor: null,
+    });
+    fixture.detectChanges();
+    expect(page().textContent).toContain('Pending review');
+    expect(page().textContent).toContain('Reviewed');
+    expect(page().textContent).toContain('Blocked');
+    const historical = [...page().querySelectorAll('.link-card')].find((card) => card.textContent?.includes('Historical')) as HTMLElement;
+    expect(historical.textContent).not.toContain('Pending review');
+    expect(historical.textContent).not.toContain('Blocked');
   });
 
   it('displays a custom alias and its alias-aware public URL', () => {
