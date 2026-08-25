@@ -1076,6 +1076,52 @@ describe('CreateLinkPage', () => {
     expect(fixture.nativeElement.textContent).not.toContain('reservation owner secret');
   });
 
+  it.each([null, '-1', 'not-a-number', '0', '86401'])(
+    'does not wait or retry for unsafe Retry-After %s',
+    (retryAfter) => {
+      setDestination('https://example.com/preserved');
+      submitCurrentForm();
+      const request = http.expectOne('/api/v1/links');
+      request.flush(
+        { code: 'LINK_CREATION_RATE_LIMITED', detail: 'private', traceId: 'secret' },
+        {
+          status: 429,
+          statusText: 'Too Many Requests',
+          headers: retryAfter === null ? undefined : { 'Retry-After': retryAfter },
+        },
+      );
+      fixture.detectChanges();
+
+      expect((fixture.nativeElement.querySelector('#destination') as HTMLInputElement).value).toBe(
+        'https://example.com/preserved',
+      );
+      expect(fixture.nativeElement.querySelectorAll('[role="alert"]')).toHaveLength(1);
+      expect(fixture.nativeElement.querySelector('button[type="submit"]').disabled).toBe(false);
+      expect(fixture.nativeElement.textContent).not.toContain('private');
+      submitCurrentForm();
+      http.expectOne('/api/v1/links').flush(response('retry'));
+    },
+  );
+
+  it('disables submission for a bounded rate-limit wait without updating the announcement', () => {
+    setDestination('https://example.com/preserved');
+    submitCurrentForm();
+    http
+      .expectOne('/api/v1/links')
+      .flush(
+        { code: 'LINK_CREATION_RATE_LIMITED' },
+        { status: 429, statusText: 'Too Many Requests', headers: { 'Retry-After': '30' } },
+      );
+    fixture.detectChanges();
+
+    const message = fixture.nativeElement.querySelector('[role="alert"]').textContent;
+    expect(fixture.nativeElement.querySelector('button[type="submit"]').disabled).toBe(true);
+    expect(fixture.nativeElement.querySelectorAll('[role="alert"]')).toHaveLength(1);
+    submitCurrentForm();
+    http.expectNone('/api/v1/links');
+    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toBe(message);
+  });
+
   function notificationMessages(): string[] {
     return TestBed.inject(NotificationStore)
       .notifications()

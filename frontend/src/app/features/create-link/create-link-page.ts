@@ -17,6 +17,7 @@ import {
   isCreateLinkInputCorrection,
   safePublicUrl,
 } from './create-link-api';
+import { CreateLinkRateLimitState } from './create-link-rate-limit-state';
 import { downloadQrPng } from './create-link-actions';
 import { JourneyState } from './create-link.models';
 import { SessionStore } from '../auth/session-store';
@@ -43,6 +44,7 @@ export class CreateLinkPage {
   protected readonly state = signal<JourneyState>({ phase: 'idle' });
   protected readonly animationCycle = signal(0);
   protected readonly resultReady = signal(false);
+  protected readonly rateLimit = inject(CreateLinkRateLimitState);
   protected readonly session = inject(SessionStore);
   private readonly api = inject(CreateLinkApi);
   private readonly destroyRef = inject(DestroyRef);
@@ -72,7 +74,7 @@ export class CreateLinkPage {
   }
 
   protected submit(): void {
-    if (this.state().phase === 'pending') return;
+    if (this.state().phase === 'pending' || this.rateLimit.blocked()) return;
 
     const value = this.destination.value.trim();
     if (!value) {
@@ -113,10 +115,10 @@ export class CreateLinkPage {
         if (typeof completion === 'boolean') this.revealResult(attempt, completion);
         else void completion.then((completed) => this.revealResult(attempt, completed));
       },
-      error: (failure: { kind?: string }) => {
+      error: (failure: { kind?: string; retryAfterSeconds?: number }) => {
         if (attempt !== this.attempt) return;
         this.activeRequest = undefined;
-        this.failCreation(failure.kind);
+        this.failCreation(failure.kind, failure.retryAfterSeconds);
       },
     });
   }
@@ -148,10 +150,12 @@ export class CreateLinkPage {
     this.activeRequest = undefined;
   }
 
-  private failCreation(kind?: string): void {
+  private failCreation(kind?: string, retryAfterSeconds?: number): void {
     const message = createLinkMessageFor(kind);
-    const delivery = isCreateLinkInputCorrection(kind) ? 'inline' : 'toast';
+    const delivery =
+      isCreateLinkInputCorrection(kind) || kind === 'rate-limited' ? 'inline' : 'toast';
     this.state.set({ phase: 'error', message, delivery });
+    if (kind === 'rate-limited') this.rateLimit.block(retryAfterSeconds);
     this.aliasSuggestions.set(kind === 'alias-conflict' ? suggestAliases(this.alias.value) : []);
     this.cutter?.fail();
     if (delivery === 'inline') this.focusRegion('error');

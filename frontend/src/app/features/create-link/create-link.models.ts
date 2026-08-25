@@ -28,6 +28,7 @@ export type CreateLinkFailure = (
   | { kind: 'alias-conflict' }
   | { kind: 'alias-persistence-unavailable' }
   | { kind: 'alias-persistence-failure' }
+  | { kind: 'rate-limited'; retryAfterSeconds?: number }
   | { kind: 'generic' }
 ) & { status?: number };
 

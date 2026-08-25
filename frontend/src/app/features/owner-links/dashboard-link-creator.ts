@@ -19,6 +19,7 @@ import {
   isCreateLinkInputCorrection,
   safePublicUrl,
 } from '../create-link/create-link-api';
+import { CreateLinkRateLimitState } from '../create-link/create-link-rate-limit-state';
 import { SessionStore } from '../auth/session-store';
 import { NotificationStore } from '../../shared/notifications/notification-store';
 import { CreatedLinkResult } from '../create-link/created-link-result';
@@ -48,6 +49,7 @@ export class DashboardLinkCreator {
   protected readonly state = signal<CreatorState>({ phase: 'idle' });
   protected readonly animationCycle = signal(0);
   protected readonly resultReady = signal(false);
+  protected readonly rateLimit = inject(CreateLinkRateLimitState);
   private readonly api = inject(CreateLinkApi);
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
@@ -77,7 +79,7 @@ export class DashboardLinkCreator {
   }
 
   protected submit(): void {
-    if (this.state().phase === 'pending') return;
+    if (this.state().phase === 'pending' || this.rateLimit.blocked()) return;
     const destination = this.destination.value.trim();
     if (!destination) return this.fail('Introduce una URL de destino.');
     if (this.alias.invalid) {
@@ -105,7 +107,7 @@ export class DashboardLinkCreator {
         if (typeof completion === 'boolean') this.revealResult(attempt, completion);
         else void completion.then((completed) => this.revealResult(attempt, completed));
       },
-      error: (failure: { kind?: string; status?: number }) => {
+      error: (failure: { kind?: string; status?: number; retryAfterSeconds?: number }) => {
         if (attempt !== this.attempt) return;
         this.activeRequest = undefined;
         if (failure.status === 401) {
@@ -114,7 +116,10 @@ export class DashboardLinkCreator {
           return;
         }
         const message = createLinkMessageFor(failure.kind);
-        if (isCreateLinkInputCorrection(failure.kind)) {
+        if (failure.kind === 'rate-limited') {
+          this.rateLimit.block(failure.retryAfterSeconds);
+          this.fail(createLinkMessageFor(failure.kind));
+        } else if (isCreateLinkInputCorrection(failure.kind)) {
           this.aliasSuggestions.set(
             failure.kind === 'alias-conflict' ? suggestAliases(this.alias.value) : [],
           );

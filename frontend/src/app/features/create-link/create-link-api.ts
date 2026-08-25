@@ -20,6 +20,8 @@ export const ALIAS_INVALID_MESSAGE =
   'Usa entre 3 y 32 letras, números o guiones. Empieza y termina con una letra o un número.';
 export const ALIAS_FORBIDDEN_MESSAGE = 'Ese alias no se puede usar.';
 export const ALIAS_CONFLICT_MESSAGE = 'Ese alias no está disponible. Elige otro.';
+export const RATE_LIMITED_CREATE_LINK_MESSAGE =
+  'No pudimos crear el enlace corto ahora. Inténtalo de nuevo más tarde.';
 
 @Injectable()
 export class CreateLinkApi {
@@ -49,6 +51,17 @@ export function mapCreateLinkFailure(error: unknown): CreateLinkFailure {
   const body = error instanceof HttpErrorResponse ? error.error : error;
   const code = isProblemDetails(body) && typeof body.code === 'string' ? body.code : undefined;
   const status = error instanceof HttpErrorResponse ? error.status : undefined;
+
+  if (status === 429 && code === 'LINK_CREATION_RATE_LIMITED') {
+    const retryAfterSeconds = parseRetryAfter(
+      error instanceof HttpErrorResponse ? error.headers.get('Retry-After') : null,
+    );
+    return {
+      kind: 'rate-limited',
+      ...(retryAfterSeconds === undefined ? {} : { retryAfterSeconds }),
+      status,
+    };
+  }
 
   switch (code) {
     case 'INVALID_DESTINATION':
@@ -109,9 +122,17 @@ export function createLinkMessageFor(kind?: string): string {
       return ALIAS_FORBIDDEN_MESSAGE;
     case 'alias-conflict':
       return ALIAS_CONFLICT_MESSAGE;
+    case 'rate-limited':
+      return RATE_LIMITED_CREATE_LINK_MESSAGE;
     default:
       return GENERIC_CREATE_LINK_MESSAGE;
   }
+}
+
+export function parseRetryAfter(value: string | null): number | undefined {
+  if (value === null || !/^\d+$/.test(value.trim())) return undefined;
+  const seconds = Number(value.trim());
+  return Number.isSafeInteger(seconds) && seconds > 0 && seconds <= 86_400 ? seconds : undefined;
 }
 
 export function isCreateLinkInputCorrection(kind?: string): boolean {

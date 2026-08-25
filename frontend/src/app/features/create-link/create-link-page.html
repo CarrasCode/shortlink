@@ -18,7 +18,7 @@
           autocomplete="url"
           placeholder="https://ejemplo.com/una/ruta/muy/larga"
         />
-        <button type="submit" [disabled]="state().phase === 'pending'">
+        <button type="submit" [disabled]="state().phase === 'pending' || rateLimit.blocked()">
           {{ state().phase === 'pending' ? 'Acortando…' : 'Acortar' }}
         </button>
       </div>

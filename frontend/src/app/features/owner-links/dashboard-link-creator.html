@@ -15,7 +15,7 @@
         placeholder="https://ejemplo.com/ruta"
         aria-describedby="dashboard-destination-help"
       />
-      <button type="submit" [disabled]="state().phase === 'pending'">
+      <button type="submit" [disabled]="state().phase === 'pending' || rateLimit.blocked()">
         {{ state().phase === 'pending' ? 'Acortando…' : 'Crear enlace' }}
       </button>
     </div>
