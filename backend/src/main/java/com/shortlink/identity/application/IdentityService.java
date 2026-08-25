@@ -29,7 +29,6 @@ public class IdentityService {
     @Transactional public void recover(String rawEmail, String abuseKey) { action(rawEmail, abuseKey, "recover", "RESET", Duration.ofMinutes(30), false); }
     @Transactional public void verify(String token) { consume(token,"VERIFY", true); }
     @Transactional public void reset(String token, String password) { if (!IdentityRules.passwordIsValid(password)) throw new IdentityActionInvalidException(); UUID user=consume(token,"RESET",false); if (!repository.reset(user,encoder.encode(password))) throw new IdentityActionInvalidException(); repository.revokeAll(user,now()); }
-    public boolean unverifiedLogin(String rawEmail, String password) { try { return !repository.verified(IdentityRules.email(rawEmail)); } catch (IllegalArgumentException e) { return false; } }
     public Profile profile(UUID user) { return repository.profile(user); }
     public record Profile(String email, boolean emailVerified) { }
     private void action(String raw, String key, String op, String purpose, Duration ttl, boolean verification) { if (!allowed(op,key)) return; String address; try { address=IdentityRules.email(raw); } catch (IllegalArgumentException e) { return; } UUID user=repository.user(address); if (user != null && (verification ? !repository.verified(address) : true)) send(user,address,purpose,ttl); }

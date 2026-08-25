@@ -80,6 +80,25 @@ class IdentityControllerAuthenticationFailureTest {
                           .isEmpty());
   }
 
+  @Test
+  void verifiedPasswordForUnverifiedAccountReturnsDistinctProblemCode()
+      throws Exception {
+    when(authentication.login("owner@example.com", "correct-password",
+                              "127.0.0.1"))
+        .thenThrow(new AuthenticationService.EmailVerificationRequired());
+
+    mvc.perform(post("/api/v1/auth/login")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"email\":\"owner@example.com\",\"password\":"
+                             + "\"correct-password\"}"))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.code").value("EMAIL_VERIFICATION_REQUIRED"))
+        .andExpect(jsonPath("$.email").doesNotExist())
+        .andExpect(result
+                   -> assertThat(result.getResponse().getHeaders("Set-Cookie"))
+                          .isEmpty());
+  }
+
   private static String withoutExpires(String header) {
     return header.replaceFirst("Expires=[^;]+; ", "");
   }

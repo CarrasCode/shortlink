@@ -21,7 +21,8 @@ public class AuthenticationService {
     public JwtTokenService.Issued login(String email, String password, String abuseKey) {
         if (!repository.abuseAllowed("login:"+(abuseKey==null?"unknown":abuseKey),clock.instant(),abuse.maxAttempts(),abuse.window())) throw new AuthenticationFailure();
         IdentityRepository.UserCredentials c = repository.credentials(email);
-        if (c == null || !c.verified() || !encoder.matches(password, c.passwordHash())) throw new AuthenticationFailure();
+        if (c == null || !encoder.matches(password, c.passwordHash())) throw new AuthenticationFailure();
+        if (!c.verified()) throw new EmailVerificationRequired();
         return issue(c.id(), c.epoch());
     }
     @Transactional(noRollbackFor=RefreshReuse.class) public JwtTokenService.Issued refresh(String serialized) {
@@ -38,5 +39,6 @@ public class AuthenticationService {
     private UUID user(SignedJWT jwt) { try { return UUID.fromString(jwt.getJWTClaimsSet().getSubject()); } catch (Exception e) { throw new AuthenticationFailure(); } }
     public static String hash(String value) { try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8))); } catch (Exception e) { throw new IllegalStateException(e); } }
     public static class AuthenticationFailure extends RuntimeException { }
+    public static class EmailVerificationRequired extends RuntimeException { }
     public static class RefreshReuse extends RuntimeException { }
 }
