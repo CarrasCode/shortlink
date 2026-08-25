@@ -58,6 +58,17 @@ describe('CreateLinkPage', () => {
     );
   });
 
+  it('distinguishes immediate URL validation from post-create protections', () => {
+    const help = fixture.nativeElement.querySelector('#form-help') as HTMLElement;
+    const protection = fixture.nativeElement.querySelector('.validation') as HTMLElement;
+
+    expect(help.textContent).toContain('Antes de crear, comprobamos su estructura');
+    expect(help.textContent).toContain('La reputación se revisa después');
+    expect(protection.textContent).toContain('El enlace puede funcionar mientras está pendiente');
+    expect(protection.textContent).toContain('se bloquea si resulta peligroso');
+    expect(protection.textContent).toContain('uso anónimo o con cuenta');
+  });
+
   it('keeps alias presentation host-neutral while preserving the API-provided result', () => {
     expect(fixture.nativeElement.textContent).toContain('Ejemplo ilustrativo');
     expect(fixture.nativeElement.textContent).toContain('/a83Jk');

@@ -72,20 +72,51 @@ describe('owner dashboard', () => {
     flushGlobal();
     http.expectOne('/api/v1/me/links?filter=active&limit=20').flush({
       items: [
-        { ...link, code: 'Pending1', reputation: { status: 'PENDING', checkedAt: null, verdictExpiresAt: null } },
-        { ...link, code: 'Reviewed1', reputation: { status: 'REVIEWED', checkedAt: '2026-01-01T00:00:00Z', verdictExpiresAt: null } },
-        { ...link, code: 'Blocked1', reputation: { status: 'BLOCKED', checkedAt: '2026-01-01T00:00:00Z', verdictExpiresAt: '2026-01-02T00:00:00Z' } },
+        {
+          ...link,
+          code: 'Pending1',
+          reputation: { status: 'PENDING', checkedAt: null, verdictExpiresAt: null },
+        },
+        {
+          ...link,
+          code: 'Reviewed1',
+          reputation: {
+            status: 'REVIEWED',
+            checkedAt: '2026-01-01T00:00:00Z',
+            verdictExpiresAt: null,
+          },
+        },
+        {
+          ...link,
+          code: 'Blocked1',
+          reputation: {
+            status: 'BLOCKED',
+            checkedAt: '2026-01-01T00:00:00Z',
+            verdictExpiresAt: '2026-01-02T00:00:00Z',
+          },
+        },
         { ...link, code: 'Historical', reputation: null },
       ],
       nextCursor: null,
     });
     fixture.detectChanges();
-    expect(page().textContent).toContain('Pending review');
-    expect(page().textContent).toContain('Reviewed');
-    expect(page().textContent).toContain('Blocked');
-    const historical = [...page().querySelectorAll('.link-card')].find((card) => card.textContent?.includes('Historical')) as HTMLElement;
-    expect(historical.textContent).not.toContain('Pending review');
-    expect(historical.textContent).not.toContain('Blocked');
+    expect(page().textContent).toContain('Pendiente de revisión');
+    expect(page().textContent).toContain('Revisado');
+    expect(page().textContent).toContain('Bloqueado');
+    expect(
+      [...page().querySelectorAll('.reputation')].map((status) =>
+        status.getAttribute('aria-label'),
+      ),
+    ).toEqual([
+      'Revisión de reputación: pendiente',
+      'Revisión de reputación: revisado',
+      'Revisión de reputación: bloqueado',
+    ]);
+    const historical = [...page().querySelectorAll('.link-card')].find((card) =>
+      card.textContent?.includes('Historical'),
+    ) as HTMLElement;
+    expect(historical.textContent).not.toContain('Pendiente de revisión');
+    expect(historical.textContent).not.toContain('Bloqueado');
   });
 
   it('displays a custom alias and its alias-aware public URL', () => {

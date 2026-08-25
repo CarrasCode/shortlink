@@ -23,7 +23,8 @@
         </button>
       </div>
       <p id="form-help" class="help">
-        Admite URL HTTP y HTTPS públicas. Validamos el destino antes de crear el enlace.
+        Admite URL HTTP y HTTPS públicas. Antes de crear, comprobamos su estructura y que no apunte
+        a redes privadas. La reputación se revisa después.
       </p>
 
       @if (session.state() === 'active') {
