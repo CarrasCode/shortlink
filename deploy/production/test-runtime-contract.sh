@@ -7,9 +7,25 @@ compose="$root/deploy/production/compose.yaml"
 fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
 has() { grep -Fq -- "$2" "$1" || fail "$2 missing from $1"; }
 env_file=''
-negative=''
-cleanup() { rm -f "$env_file" "$negative" /tmp/shortlink-secret-check.out; }
+missing_hmac=''
+short_hmac=''
+valid_hmac=''
+cleanup() { rm -f "$env_file" "$missing_hmac" "$short_hmac" "$valid_hmac" /tmp/shortlink-secret-check.out; }
 trap cleanup EXIT
+
+write_secret_fixture() {
+  local file=$1
+  {
+    printf 'DB_URL=jdbc:postgresql://postgres:5432/shortlink\nDB_USERNAME=placeholder\nDB_PASSWORD=placeholder\n'
+    printf 'POSTGRES_DB=shortlink\nPOSTGRES_USER=placeholder\nPOSTGRES_PASSWORD=placeholder\n'
+    printf 'SHORTLINK_CURSOR_SECRET=placeholder\nIDENTITY_JWT_PRIVATE_KEY=placeholder\nIDENTITY_JWT_PUBLIC_KEY=placeholder\n'
+    printf 'SHORTLINK_PUBLIC_ORIGIN=https://shortlink.example\n'
+    if test "$#" -eq 2; then
+      printf 'SHORTLINK_LINK_CREATION_RATE_LIMIT_IP_HMAC_SECRET=%s\n' "$2"
+    fi
+  } > "$file"
+  chmod 0400 "$file"
+}
 
 for file in frontend/Dockerfile frontend/.dockerignore backend/Dockerfile backend/.dockerignore \
   deploy/production/compose.yaml deploy/production/secrets.schema \
@@ -42,18 +58,33 @@ if grep -Eq '^\s+- "?[0-9]+:|published:' "$compose"; then fail 'application or d
 if grep -Eq 'POSTGRES_PASSWORD:|DB_PASSWORD:' "$compose"; then fail 'secret value in Compose'; fi
 
 has "$root/deploy/production/secrets.schema" 'DB_PASSWORD'
+has "$root/deploy/production/secrets.schema" 'SHORTLINK_LINK_CREATION_RATE_LIMIT_IP_HMAC_SECRET=required-minimum-32-utf8-bytes'
 has "$root/deploy/production/release-manifest.schema" 'revision: required-full-sha'
 has "$root/deploy/production/backup-restore-gate.schema" 'restore: required-before-activation'
 has "$root/deploy/production/validate-secrets.sh" '0400'
 
-negative=$(mktemp)
-trap 'rm -f "$negative"' EXIT
-printf 'DB_URL=jdbc:postgresql://postgres:5432/shortlink\nDB_USERNAME=placeholder\nDB_PASSWORD=placeholder\nPOSTGRES_DB=shortlink\nPOSTGRES_USER=placeholder\nPOSTGRES_PASSWORD=placeholder\n' > "$negative"
-chmod 0400 "$negative"
-if bash "$root/deploy/production/validate-secrets.sh" "$negative" >/tmp/shortlink-secret-check.out 2>&1; then
-  fail 'incomplete secret fixture was accepted'
+missing_hmac=$(mktemp)
+short_hmac=$(mktemp)
+valid_hmac=$(mktemp)
+short_value=$(printf 'x%.0s' {1..31})
+valid_value=$(printf 'y%.0s' {1..32})
+write_secret_fixture "$missing_hmac"
+write_secret_fixture "$short_hmac" "$short_value"
+write_secret_fixture "$valid_hmac" "$valid_value"
+
+if bash "$root/deploy/production/validate-secrets.sh" "$missing_hmac" >/tmp/shortlink-secret-check.out 2>&1; then
+  fail 'missing HMAC secret was accepted'
 fi
-if grep -Eq 'placeholder|DB_PASSWORD=' /tmp/shortlink-secret-check.out; then
+if bash "$root/deploy/production/validate-secrets.sh" "$short_hmac" >/tmp/shortlink-secret-check.out 2>&1; then
+  fail 'short HMAC secret was accepted'
+fi
+if grep -Eq 'placeholder|DB_PASSWORD=' /tmp/shortlink-secret-check.out || grep -Fq "$short_value" /tmp/shortlink-secret-check.out; then
+  fail 'secret validator exposed a value'
+fi
+if ! bash "$root/deploy/production/validate-secrets.sh" "$valid_hmac" >/tmp/shortlink-secret-check.out 2>&1; then
+  fail 'valid HMAC secret was rejected'
+fi
+if grep -Eq 'placeholder|DB_PASSWORD=' /tmp/shortlink-secret-check.out || grep -Fq "$valid_value" /tmp/shortlink-secret-check.out; then
   fail 'secret validator exposed a value'
 fi
 
