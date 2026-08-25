@@ -68,6 +68,7 @@ describe('authentication foundation', () => {
 
   it('maps Problem Details to safe semantic failures only', () => {
     expect(mapAuthFailure({ error: { code: 'AUTHENTICATION_FAILED', detail: 'secret', traceId: 'id' } })).toEqual({ kind: 'generic' });
+    expect(mapAuthFailure({ error: { code: 'EMAIL_VERIFICATION_REQUIRED', detail: 'secret' } })).toEqual({ kind: 'verification-required' });
     expect(mapAuthFailure({ error: { code: 'REFRESH_TOKEN_REUSE_DETECTED' } })).toEqual({ kind: 'security' });
     expect(mapAuthFailure({ status: 0 })).toEqual({ kind: 'network' });
     expect(mapAuthFailure({ error: { code: 'UNKNOWN', detail: 'internal' } })).toEqual({ kind: 'generic' });

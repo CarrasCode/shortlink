@@ -1,5 +1,5 @@
 export type SessionState = 'anonymous' | 'active';
-export type AuthFailure = { kind: 'generic' | 'network' | 'security' };
+export type AuthFailure = { kind: 'generic' | 'network' | 'security' | 'verification-required' };
 export type AuthCause = 'login' | 'logout' | 'security';
 
 export interface TabEvent {

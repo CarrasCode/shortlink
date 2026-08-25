@@ -53,11 +53,35 @@ describe('RouterOutlet-backed authentication journeys', () => {
     expect(router.url).toBe('/app/resend-verification');
   });
 
+  it('exposes password recovery and registration from login without exposing resend', async () => {
+    const router = TestBed.inject(Router); await router.navigateByUrl('/app/login'); fixture.detectChanges();
+    const recovery = fixture.nativeElement.querySelector('a[href="/app/recover"]') as HTMLAnchorElement;
+    const register = fixture.nativeElement.querySelector('a[href="/app/register"]') as HTMLAnchorElement;
+    expect(recovery.textContent?.trim()).toBe('¿Olvidaste tu contraseña?');
+    expect(register.textContent?.trim()).toBe('Crear una cuenta');
+    expect(fixture.nativeElement.querySelector('a[href="/app/resend-verification"]')).toBeNull();
+    recovery.click(); await fixture.whenStable();
+    expect(router.url).toBe('/app/recover');
+    await router.navigateByUrl('/app/login'); fixture.detectChanges();
+    (fixture.nativeElement.querySelector('a[href="/app/register"]') as HTMLAnchorElement).click(); await fixture.whenStable();
+    expect(router.url).toBe('/app/register');
+  });
+
   it('logs in, activates binary session, and navigates to root', async () => {
     const router = TestBed.inject(Router); await router.navigateByUrl('/app/login'); fixture.detectChanges(); input(fixture, 'email', 'person@example.com'); input(fixture, 'password', 'long-enough-password'); fixture.detectChanges();
     (fixture.debugElement.query(By.directive(LoginPage)).componentInstance as any).submit();
     http.expectOne('/api/v1/auth/login').flush(null, { status: 204, statusText: 'No Content' }); await fixture.whenStable();
     expect(TestBed.inject(SessionStore).state()).toBe('active'); expect(router.url).toBe('/');
+  });
+
+  it('navigates a password-validated unverified account to manual verification', async () => {
+    const router = TestBed.inject(Router); await router.navigateByUrl('/app/login'); fixture.detectChanges(); input(fixture, 'email', 'person@example.com'); input(fixture, 'password', 'long-enough-password'); fixture.detectChanges();
+    (fixture.debugElement.query(By.directive(LoginPage)).componentInstance as any).submit();
+    http.expectOne('/api/v1/auth/login').flush({ code: 'EMAIL_VERIFICATION_REQUIRED' }, { status: 401, statusText: 'Unauthorized' }); await fixture.whenStable(); fixture.detectChanges();
+    expect(TestBed.inject(SessionStore).state()).toBe('anonymous'); expect(router.url).toBe('/app/verify');
+    expect(fixture.nativeElement.textContent).toContain('Tu cuenta todavía no está verificada. Introduce el código que te enviamos por correo.');
+    const resend = fixture.nativeElement.querySelector('a[href="/app/resend-verification"]') as HTMLAnchorElement;
+    expect(resend.textContent?.trim()).toBe('¿No recibiste el código? Reenviar correo de verificación');
   });
 
   it('confirms logout through the session page and renders anonymous status', async () => {

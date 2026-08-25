@@ -3,6 +3,7 @@ import { AfterViewInit, Component, ElementRef, inject, ViewChild } from '@angula
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthApi } from './auth-api';
+import { AuthFailure } from './auth.models';
 import { AuthPageBase } from './auth-page-base';
 import { PasswordToggle } from './password-toggle';
 import { SessionStore } from './session-store';
@@ -11,7 +12,7 @@ import { SessionStore } from './session-store';
 export class LoginPage extends AuthPageBase implements AfterViewInit {
   @ViewChild('heading') private readonly heading?: ElementRef<HTMLHeadingElement>;
   protected readonly form = new FormGroup({ email: this.email, password: this.password });
-  protected readonly errorMessage = 'El correo o la contraseña no son correctos. Puedes solicitar otro correo de verificación.';
+  protected readonly errorMessage = 'El correo o la contraseña no son correctos.';
   private readonly api = inject(AuthApi); private readonly store = inject(SessionStore); private readonly router = inject(Router);
 
   ngAfterViewInit(): void { this.heading?.nativeElement.focus(); }
@@ -22,7 +23,13 @@ export class LoginPage extends AuthPageBase implements AfterViewInit {
     this.state.set('pending');
     this.api.login(this.email.value, this.password.value).subscribe({
       next: () => { this.store.markActive(); void this.router.navigateByUrl('/'); },
-      error: () => { this.state.set('error'); this.focus('login-error'); },
+      error: (failure: AuthFailure) => {
+        if (failure.kind === 'verification-required') {
+          void this.router.navigateByUrl('/app/verify');
+          return;
+        }
+        this.state.set('error'); this.focus('login-error');
+      },
     });
   }
 }

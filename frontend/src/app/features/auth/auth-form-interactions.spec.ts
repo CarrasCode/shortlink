@@ -104,10 +104,12 @@ describe('authentication form mechanics', () => {
     }
   });
 
-  it('keeps login failure generic and leaves resend verification available', async () => {
+  it('keeps login failure generic and leaves recovery available without exposing resend', async () => {
     await fill('/app/login'); input('email', 'person@example.com'); input('password', 'long-enough-password'); submit();
-    http.expectOne('/api/v1/auth/login').flush({ detail: 'backend detail', traceId: 'secret-trace' }, { status: 401, statusText: 'Unauthorized' }); fixture.detectChanges();
+    http.expectOne('/api/v1/auth/login').flush({ code: 'AUTHENTICATION_FAILED', detail: 'backend detail', traceId: 'secret-trace' }, { status: 401, statusText: 'Unauthorized' }); fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).not.toMatch(/backend|trace|secret/i);
-    expect(fixture.nativeElement.querySelector('a[href="/app/resend-verification"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('a[href="/app/recover"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('a[href="/app/register"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('a[href="/app/resend-verification"]')).toBeNull();
   });
 });

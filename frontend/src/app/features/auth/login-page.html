@@ -12,5 +12,5 @@
     <button type="submit" [disabled]="state() === 'pending'">{{ state() === 'pending' ? 'Iniciando sesión…' : 'Iniciar sesión' }}</button>
   </form>
   <p id="login-error" role="alert" aria-live="assertive" tabindex="-1">@if (state() === 'error') { {{ errorMessage }} }</p><p aria-live="polite"></p>
-  <a routerLink="/app/resend-verification">Reenviar correo de verificación</a><a routerLink="/app/register">Crear una cuenta</a>
+  <a routerLink="/app/recover">¿Olvidaste tu contraseña?</a><a routerLink="/app/register">Crear una cuenta</a>
 </section>

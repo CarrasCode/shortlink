@@ -34,6 +34,7 @@ export class AuthApi {
 export function mapAuthFailure(error: unknown, refreshFailure = false, hasSessionCookie = true): AuthFailure {
   const response = error instanceof HttpErrorResponse ? error : undefined;
   const body = (response?.error ?? (error as { error?: unknown })?.error) as { code?: unknown } | undefined;
+  if (body?.code === 'EMAIL_VERIFICATION_REQUIRED') return { kind: 'verification-required' };
   if (body?.code === 'REFRESH_TOKEN_REUSE_DETECTED') return { kind: 'security' };
   if (refreshFailure && hasSessionCookie && body?.code === 'AUTHENTICATION_FAILED') return { kind: 'security' };
   if (response?.status === 0 || (error as { status?: number })?.status === 0) return { kind: 'network' };
