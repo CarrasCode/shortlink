@@ -37,7 +37,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
 @Testcontainers
-@SpringBootTest
+@SpringBootTest(properties = {"link-creation.rate-limit.anonymous.per-minute=100",
+        "link-creation.rate-limit.anonymous.per-day=100"})
 @AutoConfigureMockMvc
 @Import(com.shortlink.identity.JwtTestConfiguration.class)
 class OwnershipPersistenceIT {
@@ -52,6 +53,10 @@ class OwnershipPersistenceIT {
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
     @MockBean EmailDelivery mail;
+
+    @org.junit.jupiter.api.BeforeEach void resetRateLimitState() {
+        jdbc.update("delete from link_creation_rate_limit_buckets");
+    }
 
     @Test
     void anonymousAndVerifiedCreationPersistNullableAndCallerOwners() throws Exception {
