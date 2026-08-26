@@ -46,6 +46,7 @@ url:
 analytics:
   country:
     enabled: ${ANALYTICS_COUNTRY_ENABLED:false}
+    database-path: ${ANALYTICS_COUNTRY_DATABASE_PATH:}
     trusted-caddy-peers: ${ANALYTICS_CADDY_TRUSTED_PEERS:}
 
 identity:
