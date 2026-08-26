@@ -109,9 +109,9 @@ Los detalles de operación, precondiciones y estado incierto están en la [guía
 
 | Modo         | Configuración                               | Comportamiento                                                                                  |
 | ------------ | -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `disabled` | Puede dejarse la clave vacía                | Persiste trabajos`PENDING`, pero no los reclama, no llama a Google y no bloquea redirecciones |
-| `observe`  | Requiere`SHORTLINK_REPUTATION_BACKEND_KEY` | Registra veredictos sin cambiar las redirecciones                                               |
-| `enforce`  | Requiere clave y aprobación operativa       | Los veredictos`BLOCKED` devuelven la respuesta genérica de enlace inexistente                |
+| `disabled` | Puede dejarse la clave vacía                | Persiste trabajos `PENDING`, pero no los reclama, no llama a Google y no bloquea redirecciones |
+| `observe`  | Requiere `SHORTLINK_REPUTATION_BACKEND_KEY` | Registra veredictos sin cambiar las redirecciones                                               |
+| `enforce`  | Requiere clave y aprobación operativa       | Los veredictos `BLOCKED` devuelven la respuesta genérica de enlace inexistente                |
 
 `observe` y `enforce` impiden el arranque si la clave está vacía. El endpoint permanece fijado en `https://webrisk.googleapis.com` y el plazo de revisión es de 24 horas. El worker y el mantenimiento usan intervalos internos de 1 segundo y 1 hora; no son ajustes rutinarios de entorno. Cada consulta Lookup envía una URL codificada por solicitud GET y puede repetir `threatTypes` para evaluar varias categorías.
 
@@ -137,7 +137,7 @@ El modo predeterminado es `IDENTITY_EMAIL_MODE=log`. Para entregar correo por SE
 | Variable                               | Valor esperado                                         |
 | -------------------------------------- | ------------------------------------------------------ |
 | `IDENTITY_EMAIL_FROM`                | Remitente verificado en SES                            |
-| `SPRING_MAIL_HOST`                   | Endpoint regional`email-smtp.<region>.amazonaws.com` |
+| `SPRING_MAIL_HOST`                   | Endpoint regional `email-smtp.<region>.amazonaws.com` |
 | `SPRING_MAIL_PORT`                   | `587`                                                |
 | `SPRING_MAIL_USERNAME`               | Usuario de la credencial SMTP de SES                   |
 | `SPRING_MAIL_PASSWORD`               | Contraseña de la credencial SMTP de SES               |
