@@ -1,127 +1,166 @@
 # ShortLink
 
-ShortLink is a production-minded URL shortener built to demonstrate a complete Java backend product: durable redirects, secure owner workflows, privacy-minimized analytics, and independently verifiable delivery boundaries.
+> Acortador de URL full stack orientado a producción, con flujos seguros para propietarios, analítica con minimización de datos y despliegues reproducibles.
 
-## Implemented
+[![Java 21](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)](backend/pom.xml)
+[![Spring Boot 3.5.9](https://img.shields.io/badge/Spring_Boot-3.5.9-6DB33F?logo=springboot&logoColor=white)](backend/pom.xml)
+[![Angular 22](https://img.shields.io/badge/Angular-22-DD0031?logo=angular&logoColor=white)](frontend/package.json)
+[![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)](docker-compose.yml)
+[![Licencia MIT](https://img.shields.io/badge/licencia-MIT-2F855A)](LICENSE)
 
-- Anonymous short-link creation and public redirects backed by PostgreSQL.
-- Registration, email verification, recovery, cookie-based JWT sessions, CSRF protection, and token revocation.
-- Owner inventory, signed cursor pagination, deletion and 30-day restoration, and immutable custom aliases.
-- Owner-only aggregate analytics with transient IP and User-Agent processing; country resolution remains disabled.
-- Angular owner journeys, backend/frontend CI, and repository-owned Playwright coverage.
-- Production container images, Compose contracts, secret validation, and release/backup schemas.
+**Español** | [English](README.en.md) · [Aplicación en producción](https://curtu.link/) · [Estado actual](docs/context/CURRENT.md)
 
-## Production Direction
+ShortLink permite crear enlaces anónimos o administrarlos desde una cuenta verificada. PostgreSQL conserva el estado autoritativo; Spring Boot resuelve redirecciones y reglas de negocio; Angular ofrece los recorridos públicos y privados. El repositorio reúne la aplicación, sus pruebas y los contratos de despliegue que operan la instancia pública.
 
-The approved initial topology is VPS-only. Existing Dockerized Caddy on the shared VPS is the sole public listener and will connect to ShortLink through a dedicated Docker network. The frontend, backend, and PostgreSQL remain application-owned containers, with PostgreSQL as the source of truth. Same-origin browser behavior is preserved.
+## Capacidades implementadas
 
-CloudFront, private S3 frontend hosting, and Route 53 are deferred scale options, not initial requirements. Planned database backups use S3 in Frankfurt with SSE-S3, a daily recovery point objective, 30 daily plus 12 monthly copies, a required pre-production restore, and monthly restore exercises. No backup resource exists yet.
+| Área       | Alcance actual                                                                                                           |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Enlaces     | Creación anónima y autenticada, códigos Base62, alias personalizados inmutables y redirecciones persistentes          |
+| Identidad   | Registro, verificación de correo, recuperación, JWT en cookies HttpOnly, rotación, revocación y protección CSRF     |
+| Gestión    | Inventario por propietario, búsqueda, cursores firmados, borrado lógico y restauración durante 30 días               |
+| Analítica  | Agregados diarios y acumulados por propietario, clasificación de bots y procesamiento transitorio de IP y User-Agent    |
+| Protección | Límites diferenciados por propietario e IP seudonimizada con HMAC; revisión asíncrona de destinos con Google Web Risk |
+| Entrega     | CI para backend, frontend y Playwright; imágenes de producción, validación de secretos y rollback de aplicación      |
 
-## Repository Layout
+La resolución por país está implementada como capacidad opcional y permanece desactivada por defecto. Redis, Kafka y OpenAPI siguen diferidos hasta que una capacidad concreta los necesite.
 
-| Path | Purpose |
-|---|---|
-| `backend/` | Java 21 Spring Boot application, migrations, and tests |
-| `frontend/` | Angular application, unit tests, and Playwright journeys |
-| `deploy/production/` | Delivered runtime contracts; ingress and recovery integration remain pending |
-| `docs/` | Product, architecture, and bounded delivery context |
-| `openspec/` | Executable change requirements and historical evidence |
+## Arquitectura
 
-## Local Verification
+ShortLink es un monolito modular organizado por funcionalidad. El backend mantiene límites de dominio, aplicación e infraestructura dentro de cada módulo; PostgreSQL es la única fuente de verdad. En producción, Caddy termina TLS y conserva el mismo origen para la SPA, la API y las redirecciones.
 
-Prerequisites are Docker with Compose, Java 21, and Node.js 24.19.0.
+```mermaid
+flowchart LR
+    browser["Navegador"] --> caddy["Caddy<br/>TLS y mismo origen"]
+    caddy --> frontend["Angular"]
+    caddy --> backend["Spring Boot"]
+    backend --> postgres[("PostgreSQL")]
+    backend -. "reputación asíncrona" .-> webrisk["Google Web Risk"]
+    backend --> ses["Amazon SES"]
+```
+
+| Ruta                                        | Responsabilidad                                                            |
+| ------------------------------------------- | -------------------------------------------------------------------------- |
+| [`backend/`](backend/)                     | Java 21, Spring Boot, módulos de negocio, Flyway y pruebas                |
+| [`frontend/`](frontend/)                   | Angular, Vitest y recorridos E2E con Playwright                            |
+| [`deploy/production/`](deploy/production/) | Compose de producción, validación de secretos, despliegue SSH y rollback |
+| [`harness/`](harness/)                     | Bancos de prueba acotados para límites de infraestructura                 |
+| [`docs/`](docs/)                           | Dirección de producto, arquitectura, estado y entregas verificadas        |
+| [`openspec/`](openspec/)                   | Requisitos ejecutables y evidencia histórica de cambios                   |
+
+## Inicio rápido
+
+Requisitos: Docker con Compose, Java 21 y Node.js `24.19.0` (fijado en [`frontend/.node-version`](frontend/.node-version)).
+
+1. Prepare un entorno local sin sobrescribir uno existente e inicie PostgreSQL:
+
+   ```bash
+   test -e .env.local || cp .env.example .env.local
+   docker compose --env-file .env.local up -d --wait postgres
+   ```
+2. Cargue la configuración e inicie el backend:
+
+   ```bash
+   set -a
+   . ./.env.local
+   set +a
+   (cd backend && ./mvnw spring-boot:run)
+   ```
+3. En otra terminal, inicie Angular en `http://localhost:4200/`:
+
+   ```bash
+   (cd frontend && npm ci && npm start)
+   ```
+
+La configuración de ejemplo usa `SHORTLINK_REPUTATION_MODE=disabled`: no envía destinos a Google ni reclama trabajos de revisión. Para los comandos E2E y sus puertos aislados, consulte la [guía del frontend](frontend/README.md).
+
+## Verificación local
 
 ```bash
 docker compose config --quiet
 docker compose up -d --wait postgres
 (cd backend && ./mvnw test)
 (cd backend && ./mvnw verify)
-(cd frontend && npm ci && npm test -- --watch=false && npm run build)
+(cd frontend && npm ci)
+(cd frontend && npm test -- --watch=false)
+(cd frontend && npm run build)
 ```
 
-See [`frontend/README.md`](frontend/README.md) for local UI and full-stack browser commands.
+Las suites de integración requieren Docker. El repositorio también incluye el recorrido full stack `npm run e2e`, documentado en [`frontend/README.md`](frontend/README.md).
 
-## URL Reputation Configuration
+## Producción y seguridad
 
-### Quick path: disabled local mode
+La instancia pública se ejecuta en un VPS. Caddy es el único punto de entrada, conecta los contenedores por una red dedicada y mantiene PostgreSQL en una red privada. Cada despliegue conserva imágenes ligadas al manifiesto de la versión, valida secretos y restaura un backup en una base aislada antes de activar la nueva aplicación. El rollback cambia las imágenes de frontend y backend; no revierte datos ni migraciones de Flyway.
 
-Create an ignored local environment file without replacing one that already exists:
+Los siguientes límites son deliberadamente explícitos:
 
-```bash
-test -e .env.local || cp .env.example .env.local
-docker compose --env-file .env.local up -d --wait postgres
-set -a
-. ./.env.local
-set +a
-(cd backend && ./mvnw spring-boot:run)
-```
+- El backup previo a la activación permanece en el mismo VPS. Todavía faltan backup externo cifrado, retención automática y pruebas recurrentes de restauración.
+- Faltan monitorización y alertas para aplicación, base de datos, TLS, correo, reputación, backups y despliegues.
+- La limpieza de imágenes y versiones es manual; GHCR y el despliegue continuo completamente automatizado siguen pendientes.
+- El proyecto no declara alta disponibilidad ni recuperación completa ante desastres.
+- Ninguna credencial, token, endpoint privado ni metadato analítico sin procesar debe entrar al repositorio.
 
-The tracked example uses `SHORTLINK_REPUTATION_MODE=disabled`. No review job is claimed and no destination is sent to Google, but every eligible new link still receives a durable `PENDING` review job and remains provisionally available. Automatic maintenance still runs using its built-in hourly schedule.
+Los detalles de operación, precondiciones y estado incierto están en la [guía de despliegue de producción](deploy/production/README.md).
 
-Root Compose only starts PostgreSQL, so it does not pass reputation variables to a backend container. Production Compose already loads the complete backend environment through `env_file`; keep production values in that protected file rather than duplicating them in Compose.
+<details>
+<summary><strong>Configurar Google Web Risk</strong></summary>
 
-### Activation modes
+### Modos de reputación
 
-| Mode | Configuration | Behavior |
-|---|---|---|
-| `disabled` | Keep `.env.example` unchanged; the key may remain blank. | Persists `PENDING` jobs without claiming them, calling Google, or enforcing blocked verdicts. |
-| `observe` | Set the mode and provide a nonblank backend key. | Claims jobs, calls Google, and records verdicts without changing redirects. |
-| `enforce` | Set the mode and provide a nonblank backend key after completing the checklist below. | Performs reviews and makes `BLOCKED` verdicts return the generic not-found response. |
+| Modo         | Configuración                               | Comportamiento                                                                                  |
+| ------------ | -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `disabled` | Puede dejarse la clave vacía                | Persiste trabajos`PENDING`, pero no los reclama, no llama a Google y no bloquea redirecciones |
+| `observe`  | Requiere`SHORTLINK_REPUTATION_BACKEND_KEY` | Registra veredictos sin cambiar las redirecciones                                               |
+| `enforce`  | Requiere clave y aprobación operativa       | Los veredictos`BLOCKED` devuelven la respuesta genérica de enlace inexistente                |
 
-`observe` and `enforce` fail application startup when `SHORTLINK_REPUTATION_BACKEND_KEY` is blank. The Web Risk endpoint is fixed to `https://webrisk.googleapis.com`, the review deadline is fixed at 24 hours, and worker and maintenance delays use implementation defaults of 1 second and 1 hour. They are not routine environment settings.
+`observe` y `enforce` impiden el arranque si la clave está vacía. El endpoint permanece fijado en `https://webrisk.googleapis.com` y el plazo de revisión es de 24 horas. El worker y el mantenimiento usan intervalos internos de 1 segundo y 1 hora; no son ajustes rutinarios de entorno. Cada consulta Lookup envía una URL codificada por solicitud GET y puede repetir `threatTypes` para evaluar varias categorías.
 
-Before selecting `enforce`, run in `observe` and record evidence that account and billing setup, accepted terms, URL-processing disclosure, user warning behavior, verdict freshness, restricted key scope, dedicated project, TLS transport, and observed results are acceptable for deployment. Selecting `enforce` is the explicit operator decision that this checklist is complete; there is no second evidence toggle.
+Antes de activar `enforce`:
 
-### Google Web Risk values
+1. Cree un proyecto dedicado en Google Cloud, habilite la facturación y ejecute `gcloud services enable webrisk.googleapis.com`.
+2. Cree una API key restringida a Web Risk API. Si producción tiene una IP de salida estable, aplique también esa restricción.
+3. Guarde la clave únicamente en `.env.local` o en el archivo protegido de producción. Nunca la confirme en Git.
+4. Ejecute primero `observe` y verifique términos, facturación, divulgación del procesamiento de URL, advertencias al usuario, vigencia de veredictos, alcance de la clave, TLS y resultados observados.
+5. Seleccione `enforce` sólo cuando esa evidencia sea aceptable para el despliegue.
 
-1. Create or select a dedicated Google Cloud project, then enable billing for it.
-2. Enable Web Risk API: `gcloud services enable webrisk.googleapis.com`.
-3. In Google Cloud Credentials/API Keys, create a standard API key.
-4. Restrict the key to Web Risk API. For production with a stable egress IP, also add a server IP application restriction.
-5. Put the key only in `.env.local` or the protected production environment as `SHORTLINK_REPUTATION_BACKEND_KEY`. Never commit it.
-6. Start with `SHORTLINK_REPUTATION_MODE=observe`, collect the deployment evidence above, and select `enforce` only after accepting it. The Lookup API sends one encoded URL per GET request and can repeat `threatTypes` for multiple threat categories.
+Referencias oficiales: [detección de URL maliciosas](https://cloud.google.com/web-risk/docs/detect-malicious-urls), [Lookup API](https://cloud.google.com/web-risk/docs/lookup-api) y [gestión de API keys](https://cloud.google.com/docs/authentication/api-keys).
 
-Official references, verified 2026-08-11:
+Las acciones manuales de aprobación, desbloqueo y repetición conservan una autorización separada. Use `SHORTLINK_REPUTATION_MAINTENANCE_ENABLED=true` junto con un actor dedicado en `SHORTLINK_REPUTATION_MAINTENANCE_ACTOR` sólo durante esas operaciones protegidas. Estas variables no habilitan endpoints públicos ni controlan el mantenimiento automático. Rote cualquier secreto que haya aparecido en logs; no lo copie en documentación ni incidencias.
 
-- [Detect malicious URLs](https://cloud.google.com/web-risk/docs/detect-malicious-urls)
-- [Web Risk Lookup API](https://cloud.google.com/web-risk/docs/lookup-api)
-- [Manage API keys](https://cloud.google.com/docs/authentication/api-keys)
+</details>
 
-### Advanced manual maintenance
+<details>
+<summary><strong>Configurar correo de producción con Amazon SES</strong></summary>
 
-Protected, non-public manual approve, unblock, and replay commands retain a separate authorization gate. Set `SHORTLINK_REPUTATION_MAINTENANCE_ENABLED=true` and `SHORTLINK_REPUTATION_MAINTENANCE_ACTOR=<dedicated-actor>` only in the protected operator environment when invoking those commands. These settings are intentionally absent from `.env.example`, do not enable a public endpoint, and do not control automatic revalidation or purge maintenance.
+El modo predeterminado es `IDENTITY_EMAIL_MODE=log`. Para entregar correo por SES SMTP, use `IDENTITY_EMAIL_MODE=smtp` y configure el entorno protegido del backend:
 
-Secrets previously placed in `.env.local` must be rotated because that file's values were accidentally exposed in prior session logs. Never commit or quote those values.
+| Variable                               | Valor esperado                                         |
+| -------------------------------------- | ------------------------------------------------------ |
+| `IDENTITY_EMAIL_FROM`                | Remitente verificado en SES                            |
+| `SPRING_MAIL_HOST`                   | Endpoint regional`email-smtp.<region>.amazonaws.com` |
+| `SPRING_MAIL_PORT`                   | `587`                                                |
+| `SPRING_MAIL_USERNAME`               | Usuario de la credencial SMTP de SES                   |
+| `SPRING_MAIL_PASSWORD`               | Contraseña de la credencial SMTP de SES               |
+| `SPRING_MAIL_SMTP_AUTH`              | `true`                                               |
+| `SPRING_MAIL_SMTP_STARTTLS_ENABLE`   | `true`                                               |
+| `SPRING_MAIL_SMTP_STARTTLS_REQUIRED` | `true`                                               |
 
-## Production Email
+Verifique el remitente en la misma región del endpoint. Mientras SES permanezca en sandbox, los destinatarios también deben estar verificados. Las credenciales SMTP son regionales y no son access keys de AWS; guárdelas sólo en el archivo secreto de producción. Los correos de verificación y recuperación dirigen a las pantallas de ingreso manual y no incluyen tokens en la URL.
 
-Email delivery defaults to `IDENTITY_EMAIL_MODE=log`. To deliver through an Amazon SES SMTP endpoint, set `IDENTITY_EMAIL_MODE=smtp` and provide these backend environment variables:
+</details>
 
-| Variable | Value |
-|---|---|
-| `IDENTITY_EMAIL_FROM` | Verified SES sender address |
-| `SPRING_MAIL_HOST` | Regional SES SMTP endpoint, such as `email-smtp.<region>.amazonaws.com` |
-| `SPRING_MAIL_PORT` | `587` |
-| `SPRING_MAIL_USERNAME` | SES SMTP credential username |
-| `SPRING_MAIL_PASSWORD` | SES SMTP credential password |
-| `SPRING_MAIL_SMTP_AUTH` | `true` |
-| `SPRING_MAIL_SMTP_STARTTLS_ENABLE` | `true` |
-| `SPRING_MAIL_SMTP_STARTTLS_REQUIRED` | `true` |
+## Estado del proyecto
 
-Verify the sender address or domain in the same SES region as the endpoint. While the SES account is in the sandbox, recipients must also be verified. SES SMTP credentials are region-specific and are not AWS access keys; store them only in the production secret environment file. Verification and reset emails direct users to the existing manual code-entry pages and never put tokens in URLs.
+El repositorio es [público en GitHub](https://github.com/CarrasCode/shortlink) y la aplicación está activa en [`curtu.link`](https://curtu.link/). La entrega registrada verificó backend, frontend, imágenes, contrato de ejecución, TLS, salud pública y activación remota. Este cambio documental no vuelve a ejecutar esas pruebas.
 
-## Delivery State
+El siguiente trabajo acotado es implementar backups PostgreSQL cifrados fuera del VPS con retención automática y restauración documentada. Después siguen la observabilidad operativa, la política de limpieza de versiones y la automatización de entrega. El estado exacto y los riesgos vigentes se mantienen en [`docs/context/CURRENT.md`](docs/context/CURRENT.md).
 
-Runtime contracts are delivered and locally verified: independent SDD verification passed with warnings and no critical findings, backend tests passed 69/69, frontend tests passed 74/74, and both Docker images built successfully. Receipt-driven review was clone-locally `disabled/unmanaged`; ordinary repository policy applied.
+## Documentación
 
-This is not a public production service. Shared-Caddy ingress and recovery integration, final documentation/evidence, clean-history GitHub publication, DNS/TLS, secrets, backups/restores, VPS deployment, and monitoring remain incomplete. The public repository must start from a new sanitized history; private local history must not be mirror-pushed.
-
-## Security And Privacy
-
-Commit no credentials, private endpoints, raw analytics metadata, or machine-specific paths. Production secrets must pass the delivered secret gate. VPS-local Caddy Git and private receipts are accepted single-host loss risks, so the project does not claim high availability or complete disaster recovery. No public security contact is currently published.
-
-## Next Slices
-
-1. Integrate shared Caddy ingress, dedicated-network routing, and recovery controls.
-2. Complete final public documentation and evidence without claiming unfinished external actions.
-3. Perform separately authorized publication, infrastructure, deployment, restore, and operational work.
+- [Dirección de producto y decisiones pendientes](docs/product/shortlink-product-brief.md)
+- [Estado actual y siguiente entrega](docs/context/CURRENT.md)
+- [Arquitectura de origen único](docs/architecture/single-origin-cloudfront-gateway.md)
+- [Entrega final del despliegue SSH](docs/context/handoffs/ssh-production-deployment/final-delivery.md)
+- [Guía del frontend y Playwright](frontend/README.md)
+- [Operación del despliegue de producción](deploy/production/README.md)
+- [Licencia MIT](LICENSE)
