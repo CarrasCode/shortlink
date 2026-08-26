@@ -5,6 +5,13 @@
 # Maven build output
 /backend/target/
 
+# Downloaded GeoLite2 database binary (see backend/scripts/fetch-geolite2-country.sh)
+/backend/.geodata/
+
 # Local environment overrides
 .env
 .env.local
+
+# Local tooling caches (never commit)
+/.angular/
+/.playwright-mcp/

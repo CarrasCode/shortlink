@@ -40,6 +40,8 @@ services:
     env_file: ${SHORTLINK_ENV_FILE:-/srv/shortlink/secrets/production.env}
     expose: ["8080"]
     networks: [edge, private]
+    volumes:
+      - /srv/shortlink/geodata:/opt/shortlink/mmdb:ro
     restart: unless-stopped
     mem_limit: 768m
     cpus: "1.0"
