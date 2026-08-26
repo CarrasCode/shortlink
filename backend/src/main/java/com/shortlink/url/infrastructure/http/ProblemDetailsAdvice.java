@@ -25,6 +25,7 @@ import com.shortlink.url.infrastructure.observability.TraceIdFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.util.Map;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -53,7 +54,11 @@ public class ProblemDetailsAdvice {
     }
 
     @ExceptionHandler(LinkNotFoundException.class)
-    ResponseEntity<ProblemDetail> missing(LinkNotFoundException ex, HttpServletRequest request) {
+    ResponseEntity<?> missing(LinkNotFoundException ex, HttpServletRequest request) {
+        if (acceptsHtml(request)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).contentType(MediaType.TEXT_HTML)
+                    .body(MissingLinkPage.HTML);
+        }
         return problem(HttpStatus.NOT_FOUND, "LINK_NOT_FOUND", ex.getMessage(), request);
     }
 
@@ -102,5 +107,17 @@ public class ProblemDetailsAdvice {
         body.setProperty("code", code);
         body.setProperty("traceId", TraceIdFilter.traceId(request));
         return body;
+    }
+
+    private boolean acceptsHtml(HttpServletRequest request) {
+        String accept = request.getHeader(HttpHeaders.ACCEPT);
+        if (accept == null) return false;
+        try {
+            return MediaType.parseMediaTypes(accept).stream()
+                    .anyMatch(type -> type.getQualityValue() > 0
+                            && type.getType().equals("text") && type.getSubtype().equals("html"));
+        } catch (IllegalArgumentException ignored) {
+            return false;
+        }
     }
 }

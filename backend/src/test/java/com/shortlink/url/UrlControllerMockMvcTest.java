@@ -147,10 +147,44 @@ class UrlControllerMockMvcTest {
     }
 
     @Test
-    void mapsMissingAndExpiredToProblemDetails() throws Exception {
+    void rendersGenericHtmlForMissingGeneratedCodesAndAliases() throws Exception {
         when(resolver.resolve("missing")).thenThrow(new LinkNotFoundException());
-        mvc.perform(get("/missing")).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("LINK_NOT_FOUND"))
+        when(resolver.resolveAlias("missing-alias")).thenThrow(new LinkNotFoundException());
+
+        for (String path : java.util.List.of("/missing", "/r/missing-alias")) {
+            mvc.perform(get(path).accept(MediaType.TEXT_HTML))
+                    .andExpect(status().isNotFound())
+                    .andExpect(content().contentType(MediaType.TEXT_HTML))
+                    .andExpect(content().string(containsString("<html lang=\"es\">")))
+                    .andExpect(content().string(containsString("Este enlace no está disponible.")))
+                    .andExpect(content().string(containsString("aria-label=\"Inicio de curtu\"")))
+                    .andExpect(content().string(not(containsString("LINK_NOT_FOUND"))))
+                    .andExpect(content().string(not(containsString("BLOCKED"))))
+                    .andExpect(content().string(not(containsString("MALWARE"))))
+                    .andExpect(content().string(not(containsString("deleted"))))
+                    .andExpect(content().string(not(containsString("provider"))));
+        }
+    }
+
+    @Test
+    void keepsProblemDetailsForMissingLinksWithoutExplicitHtmlAcceptance() throws Exception {
+        when(resolver.resolve("missing")).thenThrow(new LinkNotFoundException());
+
+        mvc.perform(get("/missing").accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("LINK_NOT_FOUND"))
+                .andExpect(jsonPath("$.traceId").isNotEmpty())
+                .andExpect(content().string(not(containsString("BLOCKED"))))
+                .andExpect(content().string(not(containsString("MALWARE"))));
+        mvc.perform(get("/missing")).andExpect(status().isNotFound())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("LINK_NOT_FOUND"))
                 .andExpect(jsonPath("$.traceId").isNotEmpty());
+    }
+
+    @Test
+    void mapsExpiredToProblemDetails() throws Exception {
         when(resolver.resolve("expired")).thenThrow(new LinkExpiredException());
         mvc.perform(get("/expired")).andExpect(status().isGone()).andExpect(jsonPath("$.code").value("LINK_EXPIRED"));
     }
