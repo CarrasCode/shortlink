@@ -1,0 +1,10 @@
+{
+  "name": "shortlink-chromium-extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "validate": "node --check src/background.js && node --check src/api.js && node --check src/links.js && node --check offscreen.js && node scripts/validate.mjs"
+  }
+}
