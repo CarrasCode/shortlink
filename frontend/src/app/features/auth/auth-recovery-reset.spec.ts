@@ -8,6 +8,7 @@ import { Router, RouterOutlet, provideRouter } from '@angular/router';
 import { routes } from '../../app.routes';
 import { NotificationStore } from '../../shared/notifications/notification-store';
 import { RecoverPage } from './recover-page';
+import { RecoveryEmailSentPage } from './recovery-email-sent-page';
 import { ResetPage } from './reset-page';
 
 @Component({ imports: [RouterOutlet], template: '<router-outlet />' }) class RecoveryHost {}
@@ -33,7 +34,7 @@ describe('recovery and reset journeys', () => {
     expect(JSON.stringify(routes)).not.toContain('queryParams');
   });
 
-  it('keeps recovery feedback neutral and reaches check email for success, Problem Details, network, and unknown failures', async () => {
+  it('keeps recovery feedback neutral and shows only recovery instructions for every outcome', async () => {
     for (const error of [
       { error: { code: 'ACCOUNT_EXISTS', detail: 'leak' }, status: 400, statusText: 'Bad Request' },
       { error: new ProgressEvent('error'), status: 0, statusText: 'Unknown Error' },
@@ -45,8 +46,18 @@ describe('recovery and reset journeys', () => {
       const request = http.expectOne('/api/v1/auth/recover');
       if (error.status === 202) request.flush(null, error); else request.flush(error.error, error);
       await fixture.whenStable(); fixture.detectChanges();
-      expect(TestBed.inject(Router).url).toBe('/app/check-email');
-      expect(fixture.nativeElement.textContent).toContain('exista o no una cuenta');
+      expect(TestBed.inject(Router).url).toBe('/app/recovery-email-sent');
+      expect(fixture.debugElement.query(By.directive(RecoveryEmailSentPage))).not.toBeNull();
+      expect(fixture.nativeElement.textContent).toContain('Recuperación de contraseña');
+      expect(fixture.nativeElement.textContent).toContain('Si la dirección corresponde a una cuenta, recibirás un código para restablecer la contraseña.');
+      expect(fixture.nativeElement.textContent).toContain('El código vence en 30 minutos. Si no encuentras el mensaje, revisa la carpeta de spam.');
+      expect(fixture.nativeElement.querySelector('a[href="/app/reset"]')?.textContent?.trim()).toBe('Introducir código de recuperación');
+      expect(fixture.nativeElement.querySelector('a[href="/app/recover"]')?.textContent?.trim()).toBe('Probar con otro correo');
+      expect(fixture.nativeElement.querySelector('a[href="/app/login"]')?.textContent?.trim()).toBe('Volver a iniciar sesión');
+      expect(fixture.nativeElement.querySelector('input[name="token"]')).toBeNull();
+      expect(fixture.nativeElement.querySelector('a[href="/app/verify"]')).toBeNull();
+      expect(fixture.nativeElement.querySelector('a[href="/app/resend-verification"]')).toBeNull();
+      expect(fixture.nativeElement.textContent).not.toMatch(/verificar cuenta|código de verificación|reenviar.*verificación/i);
       expect(fixture.nativeElement.textContent).not.toMatch(/leak|secret|trace|backend|ACCOUNT_EXISTS|UNEXPECTED/i);
     }
   });

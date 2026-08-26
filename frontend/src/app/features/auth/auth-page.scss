@@ -18,4 +18,6 @@ button:disabled { cursor: wait; opacity: .55; }
 button:not(:disabled):hover { background: var(--coral-action-hover); color: #fff; }
 a { display: inline-flex; width: fit-content; min-height: 2.75rem; align-items: center; color: var(--carbon); font-weight: 680; text-underline-offset: .25rem; }
 a:hover { color: var(--coral-action); }
+a.primary-action { justify-content: center; padding: .7rem 1rem; border: 1px solid var(--coral-action); border-radius: .65rem; color: #fff; background: var(--coral-action); text-decoration: none; }
+a.primary-action:hover { color: #fff; background: var(--coral-action-hover); }
 [role='alert'] { min-height: 1.4rem; color: var(--danger); font-weight: 680; }

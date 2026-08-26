@@ -5,6 +5,7 @@ import { CheckEmailPage } from './features/auth/check-email-page';
 import { LoginPage } from './features/auth/login-page';
 import { LogoutSessionPage } from './features/auth/logout-session-page';
 import { RecoverPage } from './features/auth/recover-page';
+import { RecoveryEmailSentPage } from './features/auth/recovery-email-sent-page';
 import { RegisterPage } from './features/auth/register-page';
 import { ResendVerificationPage } from './features/auth/resend-verification-page';
 import { ResetPage } from './features/auth/reset-page';
@@ -23,6 +24,7 @@ export const routes: Routes = [
     { path: 'verify', component: VerifyPage },
     { path: 'resend-verification', component: ResendVerificationPage },
     { path: 'recover', component: RecoverPage },
+    { path: 'recovery-email-sent', component: RecoveryEmailSentPage },
     { path: 'reset', component: ResetPage },
     { path: '**', component: UnknownApplicationPage, canMatch: [forcedAnonymousGuard] },
   ] },

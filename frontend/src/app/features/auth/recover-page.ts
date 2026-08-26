@@ -22,5 +22,5 @@ export class RecoverPage extends AuthPageBase implements AfterViewInit {
     this.api.recover(this.email.value).subscribe({ next: () => this.accept(), error: () => this.accept() });
   }
 
-  private accept(): void { this.state.set('accepted'); void this.router.navigateByUrl('/app/check-email'); }
+  private accept(): void { this.state.set('accepted'); void this.router.navigateByUrl('/app/recovery-email-sent'); }
 }
