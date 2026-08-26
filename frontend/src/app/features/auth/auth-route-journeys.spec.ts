@@ -89,11 +89,7 @@ describe('RouterOutlet-backed authentication journeys', () => {
     TestBed.inject(SessionStore).markActive();
     await router.navigateByUrl('/app/logout'); fixture.detectChanges();
     expect(fixture.debugElement.query(By.directive(LogoutSessionPage))).not.toBeNull();
-    expect(fixture.nativeElement.textContent).toContain('Tu sesión está activa.');
-    expect(fixture.nativeElement.querySelector('button')?.textContent).toContain('Cerrar sesión');
-    (fixture.nativeElement.querySelector('button') as HTMLButtonElement).click();
     expect(TestBed.inject(SessionStore).state()).toBe('anonymous');
-    fixture.detectChanges();
     const pendingStatus = fixture.nativeElement.querySelector('[role="status"]') as HTMLElement;
     expect(pendingStatus).not.toBeNull();
     expect(pendingStatus.textContent).toContain('Cerrando sesión');
@@ -109,7 +105,6 @@ describe('RouterOutlet-backed authentication journeys', () => {
     const store = TestBed.inject(SessionStore);
     store.markActive();
     await router.navigateByUrl('/app/logout'); fixture.detectChanges();
-    (fixture.nativeElement.querySelector('button') as HTMLButtonElement).click();
     expect(store.state()).toBe('anonymous');
     http.expectOne('/api/v1/auth/logout').flush(null, { status: 503, statusText: 'Unavailable' });
     await fixture.whenStable(); fixture.detectChanges();

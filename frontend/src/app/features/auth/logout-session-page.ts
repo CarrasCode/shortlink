@@ -12,5 +12,12 @@ import { SessionStore } from './session-store';
 export class LogoutSessionPage {
   protected readonly store = inject(SessionStore);
 
+  constructor() {
+    // One-click logout: landing on this page with an active session signs out immediately.
+    if (this.store.state() === 'active' && this.store.logoutState() === 'idle') {
+      void this.store.logout();
+    }
+  }
+
   protected signOut(): void { void this.store.logout(); }
 }
