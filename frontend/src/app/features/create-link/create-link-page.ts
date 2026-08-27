@@ -154,12 +154,18 @@ export class CreateLinkPage {
     const message = createLinkMessageFor(kind);
     const delivery =
       isCreateLinkInputCorrection(kind) || kind === 'rate-limited' ? 'inline' : 'toast';
-    this.state.set({ phase: 'error', message, delivery });
-    if (kind === 'rate-limited') this.rateLimit.block(retryAfterSeconds);
-    this.aliasSuggestions.set(kind === 'alias-conflict' ? suggestAliases(this.alias.value) : []);
-    this.cutter?.fail();
-    if (delivery === 'inline') this.focusRegion('error');
-    else this.notifications.error(message);
+    const attempt = this.attempt;
+    const restoration = this.cutter?.fail() ?? true;
+    const presentError = (restored: boolean): void => {
+      if (!restored || attempt !== this.attempt) return;
+      this.state.set({ phase: 'error', message, delivery });
+      if (kind === 'rate-limited') this.rateLimit.block(retryAfterSeconds);
+      this.aliasSuggestions.set(kind === 'alias-conflict' ? suggestAliases(this.alias.value) : []);
+      if (delivery === 'inline') this.focusRegion('error');
+      else this.notifications.error(message);
+    };
+    if (typeof restoration === 'boolean') presentError(restoration);
+    else void restoration.then(presentError);
   }
 
   private focusRegion(region: 'result' | 'error'): void {

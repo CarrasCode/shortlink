@@ -111,6 +111,7 @@ export class DashboardLinkCreator {
         if (attempt !== this.attempt) return;
         this.activeRequest = undefined;
         if (failure.status === 401) {
+          this.cutter?.cancel();
           this.session.markAnonymous('security');
           void this.router.navigateByUrl('/app/login', { replaceUrl: true });
           return;
@@ -125,8 +126,7 @@ export class DashboardLinkCreator {
           );
           this.fail(message);
         } else {
-          this.state.set({ phase: 'error', message });
-          this.notifications.error(message);
+          this.fail(message, true);
         }
       },
     });
@@ -159,10 +159,17 @@ export class DashboardLinkCreator {
     this.activeRequest = undefined;
   }
 
-  private fail(message: string): void {
-    this.state.set({ phase: 'error', message });
-    this.cutter?.fail();
-    this.focusFeedback();
+  private fail(message: string, notify = false): void {
+    const attempt = this.attempt;
+    const restoration = this.cutter?.fail() ?? true;
+    const presentError = (restored: boolean): void => {
+      if (!restored || attempt !== this.attempt) return;
+      this.state.set({ phase: 'error', message });
+      if (notify) this.notifications.error(message);
+      this.focusFeedback();
+    };
+    if (typeof restoration === 'boolean') presentError(restoration);
+    else void restoration.then(presentError);
   }
 
   private focusFeedback(): void {

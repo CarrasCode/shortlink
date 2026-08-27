@@ -2,11 +2,8 @@
   display: contents;
 }
 .result {
-  position: absolute;
+  position: relative;
   z-index: 8;
-  top: 3.2rem;
-  right: 0;
-  left: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.8rem 1rem;
@@ -18,10 +15,6 @@
   pointer-events: none;
 }
 .result.ready {
-  position: relative;
-  top: auto;
-  right: auto;
-  left: auto;
   clip-path: none;
   opacity: 1;
   pointer-events: auto;

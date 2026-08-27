@@ -6,6 +6,7 @@ import { OwnerLinksPage } from './owner-links-page';
 import { SessionStore } from '../auth/session-store';
 import { NotificationStore } from '../../shared/notifications/notification-store';
 import { Analytics } from './owner-links-api';
+import { CUTTER_REDUCED_MOTION } from '../create-link/cutting-scissors';
 
 describe('owner dashboard', () => {
   let fixture: ComponentFixture<OwnerLinksPage>;
@@ -17,6 +18,7 @@ describe('owner dashboard', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([{ path: 'app/login', component: OwnerLinksPage }]),
+        { provide: CUTTER_REDUCED_MOTION, useValue: () => true },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(OwnerLinksPage);
@@ -437,7 +439,7 @@ describe('owner dashboard', () => {
 
     expect(creator.textContent).toContain('https://short.link/r/My-New-Link');
     expect(creator.querySelector('app-created-link-result')).not.toBeNull();
-    expect(creator.querySelector('.result')?.closest('.retained-fragment')).not.toBeNull();
+    expect(creator.querySelector('.result')?.closest('.result-slot')).not.toBeNull();
     expect(creator.querySelector('.copy')?.getAttribute('aria-label')).toBe('Copiar enlace corto');
     expect(creator.querySelector('.qr')?.getAttribute('aria-label')).toBe('Descargar código QR');
     expect(notificationMessages()).toContain('Enlace creado.');

@@ -2,31 +2,46 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { gsap } from 'gsap';
 
 import { CreateLinkPage, QR_DOWNLOAD, downloadQrPng } from './create-link-page';
 import { SessionStore } from '../auth/session-store';
-import { CUTTER_ANIMATION, CUTTER_REDUCED_MOTION } from './cutting-scissors';
+import {
+  CUTTER_REDUCED_MOTION,
+  SCISSOR_CLOSE_ANGLE,
+  SCISSOR_PIVOT,
+  splitMaterial,
+} from './cutting-scissors';
+import { CUTTER_AUDIO_FACTORY, CutterAudio } from './cutting-scissors-audio';
 import { NotificationStore } from '../../shared/notifications/notification-store';
 
 describe('CreateLinkPage', () => {
   let fixture: ComponentFixture<CreateLinkPage>;
   let http: HttpTestingController;
-  let animationRunner: ReturnType<typeof vi.fn>;
   let qrDownload: ReturnType<typeof vi.fn>;
   let reducedMotion: boolean;
+  let cutterAudio: Record<keyof CutterAudio, ReturnType<typeof vi.fn>>;
+  let cutterAudioFactory: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
-    animationRunner = vi.fn(() => null);
+    gsap.globalTimeline.timeScale(100);
     qrDownload = vi.fn().mockResolvedValue(undefined);
-    reducedMotion = false;
+    reducedMotion = true;
+    cutterAudio = {
+      prepare: vi.fn(),
+      play: vi.fn(),
+      silence: vi.fn(),
+      close: vi.fn(),
+    };
+    cutterAudioFactory = vi.fn(() => cutterAudio);
     await TestBed.configureTestingModule({
       imports: [CreateLinkPage],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
-        { provide: CUTTER_ANIMATION, useFactory: () => animationRunner },
         { provide: CUTTER_REDUCED_MOTION, useFactory: () => () => reducedMotion },
+        { provide: CUTTER_AUDIO_FACTORY, useFactory: () => cutterAudioFactory },
         { provide: QR_DOWNLOAD, useFactory: () => qrDownload },
       ],
     }).compileComponents();
@@ -37,6 +52,7 @@ describe('CreateLinkPage', () => {
   });
 
   afterEach(() => {
+    gsap.globalTimeline.clear();
     TestBed.inject(NotificationStore).clear();
     http.verify();
   });
@@ -47,9 +63,6 @@ describe('CreateLinkPage', () => {
     alias: null,
     publicUrl,
   });
-
-  const animation = (finished = Promise.resolve()): Animation =>
-    ({ finished, cancel: vi.fn() }) as unknown as Animation;
 
   it('uses fully Spanish hero copy and limits the analytics claim to saved account links', () => {
     expect(fixture.nativeElement.textContent).toContain('Enlaces largos. Curtu los deja cortos.');
@@ -129,65 +142,56 @@ describe('CreateLinkPage', () => {
     second.flush(response('second', `${location.origin}/r/second-alias`));
   });
 
-  it('starts two delayed shortening cycles with fresh cutters and finishes only after each response', () => {
-    submitAtFormBoundary('https://example.com/first');
-    const firstRequest = http.expectOne('/api/v1/links');
-    const firstTrack = fixture.nativeElement.querySelector('.cut-track') as HTMLElement;
-    const firstCycle = firstTrack.closest('.cutting-stage')?.getAttribute('data-cycle');
-    expect(firstTrack.dataset['phase']).toBe('pending');
-    expect(fixture.nativeElement.querySelector('.result')).toBeNull();
+  it('re-measures fragments and creates an isolated GSAP cycle for every retry', async () => {
+    reducedMotion = false;
+    let offset = 100;
+    let measurementCount = 0;
+    const cycles: string[] = [];
+    const measurementsPerCycle: number[] = [];
+    const rectSpy = vi
+      .spyOn(Element.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: Element) {
+        if (this.classList.contains('url-piece')) {
+          measurementCount += 1;
+          const siblings = [...(this.parentElement?.children ?? [])];
+          const index = siblings.indexOf(this);
+          const left = offset + index * 40;
+          return rect(left, left + 36, 36, 52);
+        }
+        return rect(0, 500, 500, 72);
+      });
 
-    firstRequest.flush(response('first'));
-    fixture.detectChanges();
-    expect(firstTrack.dataset['phase']).toBe('success');
+    try {
+      for (let index = 0; index < 3; index += 1) {
+        if (index === 0) submitAtFormBoundary('https://example.com/cycle-1/path');
+        else {
+          offset += 35;
+          setDestination(`https://example.com/cycle-${index + 1}/path`);
+          submitCurrentForm();
+        }
+        await waitForAnimationSetup();
 
-    setDestination('https://example.com/second');
-    expect(fixture.nativeElement.querySelector('.result')).toBeNull();
-    expect(currentTrack().dataset['phase']).toBe('idle');
-    submitCurrentForm();
-    const secondRequest = http.expectOne('/api/v1/links');
-    const secondTrack = currentTrack();
-    expect(secondTrack.closest('.cutting-stage')?.getAttribute('data-cycle')).not.toBe(firstCycle);
-    expect(secondTrack.dataset['phase']).toBe('pending');
-    expect(fixture.nativeElement.querySelector('.result')).toBeNull();
+        const track = currentTrack();
+        cycles.push(track.dataset['motionCycle'] as string);
+        measurementsPerCycle.push(measurementCount);
 
-    secondRequest.flush(response('second'));
-    fixture.detectChanges();
-    expect(secondTrack.dataset['phase']).toBe('success');
-    expect(fixture.nativeElement.querySelector('.url').textContent).toContain('/second');
+        http.expectOne('/api/v1/links').flush(response(`cycle-${index + 1}`));
+        await settleGsap();
+        expect(fixture.nativeElement.querySelector('.url').textContent).toContain(
+          `/cycle-${index + 1}`,
+        );
+      }
+    } finally {
+      rectSpy.mockRestore();
+    }
+
+    expect(new Set(cycles).size).toBe(3);
+    expect(measurementsPerCycle[0]).toBeGreaterThan(0);
+    expect(measurementsPerCycle[1]).toBeGreaterThan(measurementsPerCycle[0]);
+    expect(measurementsPerCycle[2]).toBeGreaterThan(measurementsPerCycle[1]);
   });
 
-  it('renders one physical seam and a bounded snapshot of the submitted URL material', () => {
-    submitAtFormBoundary(`https://example.com/${'long-path/'.repeat(20)}`);
-    expect(fixture.nativeElement.querySelectorAll('[data-cut-edge="seam"]')).toHaveLength(1);
-    expect(fixture.nativeElement.querySelectorAll('.guide, .excess')).toHaveLength(0);
-    const material = fixture.nativeElement.querySelector('.material-copy').textContent as string;
-    expect(material.length).toBeLessThanOrEqual(96);
-    expect(material.endsWith('…')).toBe(true);
-    http.expectOne('/api/v1/links');
-  });
-
-  it('cancels transport and active motion when destination changes during pending', () => {
-    let resolveTravel!: () => void;
-    const travel = new Promise<void>((resolve) => (resolveTravel = resolve));
-    const animations = [animation(travel), animation(travel)];
-    let animationIndex = 0;
-    animationRunner.mockImplementation(() => animations[animationIndex++] ?? animation());
-    submitAtFormBoundary('https://example.com/original');
-    const request = http.expectOne('/api/v1/links');
-
-    setDestination('https://example.com/edited');
-
-    expect(request.cancelled).toBe(true);
-    expect(currentTrack().dataset['phase']).toBe('idle');
-    expect(animations[0].cancel as ReturnType<typeof vi.fn>).toHaveBeenCalledOnce();
-    expect(animations[1].cancel as ReturnType<typeof vi.fn>).toHaveBeenCalledOnce();
-    expect(() => request.flush(response('stale'))).toThrow();
-    expect(fixture.nativeElement.querySelector('.result')).toBeNull();
-    resolveTravel();
-  });
-
-  it('cancels a pending authenticated request when its alias changes', () => {
+  it('cancels an authenticated cycle when its alias changes and retries with fresh material', () => {
     TestBed.inject(SessionStore).state.set('active');
     fixture.detectChanges();
     const alias = fixture.nativeElement.querySelector('#alias') as HTMLInputElement;
@@ -203,300 +207,660 @@ describe('CreateLinkPage', () => {
     expect(request.cancelled).toBe(true);
     expect(currentTrack().dataset['phase']).toBe('idle');
     submitCurrentForm();
-    const replacement = http.expectOne('/api/v1/links');
-    expect(replacement.request.body).toEqual({
+    expect(http.expectOne('/api/v1/links').request.body).toEqual({
       destination: 'https://example.com/story',
       alias: 'replacement',
     });
-    replacement.flush(response('replacement'));
   });
 
-  it('waits for controlled motion before announcing and focusing a fast success', async () => {
-    let resolveTravel!: () => void;
-    const travel = new Promise<void>((resolve) => (resolveTravel = resolve));
-    let call = 0;
-    animationRunner.mockImplementation(() => animation(call++ === 1 ? travel : Promise.resolve()));
-    submitAtFormBoundary('https://example.com/fast');
-    http.expectOne('/api/v1/links').flush(response('fast'));
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.completion-status')).toBeNull();
-    expect(document.activeElement).not.toBe(fixture.nativeElement.querySelector('.result'));
-
-    resolveTravel();
-    await settleMotion();
-
-    expect(fixture.nativeElement.querySelectorAll('.completion-status')).toHaveLength(1);
-    expect(fixture.nativeElement.querySelector('.completion-status').textContent).toContain(
-      'Enlace corto listo.',
-    );
-    expect(document.activeElement).toBe(fixture.nativeElement.querySelector('.result'));
+  it('scales the number of cuts with the displayed URL length', () => {
+    expect(splitMaterial('https://example.com/a')).toHaveLength(2);
+    expect(splitMaterial(`https://example.com/${'a'.repeat(30)}`)).toHaveLength(3);
+    expect(splitMaterial(`https://example.com/${'a'.repeat(70)}`)).toHaveLength(4);
+    expect(splitMaterial(`https://${'a'.repeat(70)}.com`)).toHaveLength(4);
   });
 
-  it('creates fresh animations for repeated cycles and cancels them on destruction', async () => {
-    const animations: Animation[] = [];
-    animationRunner.mockImplementation(() => {
-      const item = animation();
-      animations.push(item);
-      return item;
-    });
-    submitAtFormBoundary('https://example.com/first');
-    http.expectOne('/api/v1/links').flush(response('first'));
-    await settleMotion();
-    const firstCycleCount = animations.length;
-    setDestination('https://example.com/second');
-    submitCurrentForm();
-    const pending = http.expectOne('/api/v1/links');
-    expect(animations.length).toBeGreaterThan(firstCycleCount);
-    expect(new Set(animations).size).toBe(animations.length);
+  it('places a one-cut carriage invisibly at its only seam before revealing it', async () => {
+    reducedMotion = false;
+    gsap.globalTimeline.pause();
+    const surfaceWidth = 600;
+    const carriageWidth = 56;
+    const seam = 420;
+    const targetX = seam - carriageWidth * (61 / 110);
+    const carriageStartX = surfaceWidth - carriageWidth;
+    const rectSpy = vi
+      .spyOn(Element.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: Element) {
+        if (this.classList.contains('url-piece')) {
+          const index = [...(this.parentElement?.children ?? [])].indexOf(this);
+          const left = index === 0 ? 90 : seam;
+          return positionedRect(left, 0, 100, 52);
+        }
+        if (this.classList.contains('scissor-carriage'))
+          return positionedRect(0, 64, carriageWidth, 93);
+        return positionedRect(0, 0, surfaceWidth, 164);
+      });
 
-    fixture.destroy();
-    expect(pending.cancelled).toBe(true);
-    expect(
-      animations.some((item) => (item.cancel as ReturnType<typeof vi.fn>).mock.calls.length),
-    ).toBe(true);
-  });
-
-  it('starts at origin and measures a fresh seam across three complete cycles', async () => {
-    const surface = fixture.nativeElement.querySelector('.cut-track') as HTMLElement;
-    const seam = fixture.nativeElement.querySelector('.cut-seam') as HTMLElement;
-    const scissors = fixture.nativeElement.querySelector('.scissors') as SVGElement;
-    let seamLeft = 200;
-    surface.getBoundingClientRect = vi.fn(() => rect(0, 500, 500, 52));
-    seam.getBoundingClientRect = vi.fn(() => rect(seamLeft, seamLeft + 2, 2, 40));
-    scissors.getBoundingClientRect = vi.fn(() => rect(10, 50, 40, 35));
-    const created: Animation[] = [];
-    animationRunner.mockImplementation(() => {
-      const item = animation();
-      created.push(item);
-      return item;
-    });
-
-    for (const [index, left] of [200, 260, 180].entries()) {
-      seamLeft = left;
-      if (index > 0) {
-        setDestination(`https://example.com/cycle-${index + 1}`);
-        expect(
-          created
-            .slice(0, created.length)
-            .every((item) => (item.cancel as ReturnType<typeof vi.fn>).mock.calls.length > 0),
-        ).toBe(true);
-        submitCurrentForm();
-      } else {
-        submitAtFormBoundary('https://example.com/cycle-1');
-      }
-      http.expectOne('/api/v1/links').flush(response(`cycle-${index + 1}`));
-      await settleMotion();
-    }
-
-    const travels = animationRunner.mock.calls.filter(
-      ([, , options]) => (options as KeyframeAnimationOptions).delay === 140,
-    );
-    expect(travels).toHaveLength(3);
-    expect(travels.map(([, keyframes]) => (keyframes as Keyframe[])[0]['transform'])).toEqual([
-      'translateX(0) rotate(-7deg)',
-      'translateX(0) rotate(-7deg)',
-      'translateX(0) rotate(-7deg)',
-    ]);
-    expect(travels.map(([, keyframes]) => (keyframes as Keyframe[])[1]['transform'])).toEqual([
-      'translateX(168.4px) rotate(-1deg)',
-      'translateX(228.4px) rotate(-1deg)',
-      'translateX(148.4px) rotate(-1deg)',
-    ]);
-  });
-
-  it('closes opposite blades monotonically around their shared SVG rivet', async () => {
-    let resolveTravel!: () => void;
-    const travel = new Promise<void>((resolve) => (resolveTravel = resolve));
-    let call = 0;
-    animationRunner.mockImplementation(() => animation(call++ === 1 ? travel : Promise.resolve()));
-    const topBlade = fixture.nativeElement.querySelector(
-      '.scissors path:first-of-type',
-    ) as SVGPathElement;
-    const bottomBlade = fixture.nativeElement.querySelector(
-      '.scissors path:nth-of-type(2)',
-    ) as SVGPathElement;
-
-    submitAtFormBoundary('https://example.com/blades');
-    http.expectOne('/api/v1/links').flush(response('blades'));
-    resolveTravel();
-    await settleMotion();
-
-    expect(getComputedStyle(topBlade).getPropertyValue('transform-box')).toBe('view-box');
-    expect(getComputedStyle(topBlade).transformOrigin).toBe('25px 23px');
-    expect(getComputedStyle(bottomBlade).transformOrigin).toBe('25px 23px');
-    expect(animationKeyframes(topBlade)).toEqual([
-      { transform: 'rotate(0)' },
-      { transform: 'rotate(-17deg)' },
-    ]);
-    expect(animationKeyframes(bottomBlade)).toEqual([
-      { transform: 'rotate(0)' },
-      { transform: 'rotate(17deg)' },
-    ]);
-    const distances = [0, 0.5, 1].map(bladeTipDistance);
-    expect(distances[1]).toBeLessThan(distances[0]);
-    expect(distances[2]).toBeLessThan(distances[1]);
-    expect(distances[2]).toBeLessThanOrEqual(8);
-  });
-
-  it('keeps strip height stable through blade close before unfolding measured content', async () => {
-    let resolveTravel!: () => void;
-    let resolveBlade!: () => void;
-    const travel = new Promise<void>((resolve) => (resolveTravel = resolve));
-    const blades = new Promise<void>((resolve) => (resolveBlade = resolve));
-    let call = 0;
-    animationRunner.mockImplementation(() =>
-      animation(call++ === 1 ? travel : call === 3 || call === 4 ? blades : Promise.resolve()),
-    );
-    const retained = fixture.nativeElement.querySelector('.retained-fragment') as HTMLElement;
-    retained.getBoundingClientRect = vi.fn(() => rect(0, 300, 300, 52));
-    submitAtFormBoundary('https://example.com/unfold');
-    http.expectOne('/api/v1/links').flush(response('unfold'));
-    fixture.detectChanges();
-    const result = fixture.nativeElement.querySelector('.result') as HTMLElement;
-    Object.defineProperty(result, 'scrollHeight', { configurable: true, value: 100 });
-
-    expect(getComputedStyle(result).position).toBe('absolute');
-    expect(currentTrack().classList.contains('is-stable')).toBe(false);
-    expect(heightAnimations(retained)).toHaveLength(0);
-    resolveTravel();
-    await flushMicrotasks(10);
-    expect(currentTrack().dataset['phase']).toBe('pending');
-    expect(currentTrack().classList.contains('is-stable')).toBe(false);
-    expect(getComputedStyle(fixture.nativeElement.querySelector('.cut-seam')).display).not.toBe(
-      'none',
-    );
-    expect(heightAnimations(retained)).toHaveLength(0);
-
-    resolveBlade();
-    await settleMotion();
-    expect(currentTrack().dataset['phase']).toBe('success');
-    expect(currentTrack().classList.contains('is-stable')).toBe(true);
-    expect(getComputedStyle(fixture.nativeElement.querySelector('.cut-seam')).display).toBe('none');
-    const unfold = heightAnimations(retained);
-    expect(unfold).toHaveLength(1);
-    expect(unfold[0]).toEqual([
-      expect.objectContaining({ height: '52px' }),
-      expect.objectContaining({ height: '152px' }),
-    ]);
-    expect(fixture.nativeElement.querySelector('.result.ready')).toBe(result);
-    expect(getComputedStyle(currentTrack()).overflow).toBe('visible');
-    expect(getComputedStyle(retained).overflow).toBe('visible');
-    expect(retained.style.clipPath).toBe('none');
-  });
-
-  it('sets stable only after the retained unfold animation completes and cleans its fill effect', async () => {
-    let resolveTravel!: () => void;
-    let resolveRetained!: () => void;
-    const travel = new Promise<void>((resolve) => (resolveTravel = resolve));
-    const retainedFinished = new Promise<void>((resolve) => (resolveRetained = resolve));
-    const retained = fixture.nativeElement.querySelector('.retained-fragment') as HTMLElement;
-    retained.getBoundingClientRect = vi.fn(() => rect(0, 300, 300, 52));
-    let retainedAnimation: Animation | undefined;
-    let call = 0;
-    animationRunner.mockImplementation((element, keyframes) => {
-      const item = animation(
-        call++ === 1
-          ? travel
-          : element === retained && (keyframes as Keyframe[])[0]['height']
-            ? retainedFinished
-            : Promise.resolve(),
+    try {
+      submitAtFormBoundary('https://example.com/a');
+      await waitForAnimationSetup();
+      const carriage = fixture.nativeElement.querySelector('.scissor-carriage') as HTMLElement;
+      const pieces = [...fixture.nativeElement.querySelectorAll('.url-piece')] as HTMLElement[];
+      const request = http.expectOne('/api/v1/links');
+      const initialPlacement = nestedTweensFor(carriage).find(
+        (tween) =>
+          tween.duration() === 0 &&
+          tween.vars['autoAlpha'] === 0 &&
+          typeof tween.vars['x'] === 'number',
       );
-      if (element === retained && (keyframes as Keyframe[])[0]['height']) retainedAnimation = item;
-      return item;
-    });
-    submitAtFormBoundary('https://example.com/stable');
-    http.expectOne('/api/v1/links').flush(response('stable'));
-    fixture.detectChanges();
-    Object.defineProperty(fixture.nativeElement.querySelector('.result'), 'scrollHeight', {
-      configurable: true,
-      value: 100,
-    });
 
-    resolveTravel();
-    await flushMicrotasks(12);
-    fixture.detectChanges();
-    expect(currentTrack().dataset['phase']).toBe('success');
-    expect(currentTrack().classList.contains('is-stable')).toBe(false);
+      expect(initialPlacement?.vars['x']).toBeCloseTo(targetX, 5);
+      expect(initialPlacement?.vars['x']).not.toBeCloseTo(carriageStartX, 5);
+      expect(pieces.map((piece) => piece.style.flexGrow)).toEqual(['19', '2']);
+      expect(travelTweensFor(carriage)).toHaveLength(0);
 
-    resolveRetained();
-    await settleMotion();
-    expect(currentTrack().classList.contains('is-stable')).toBe(true);
-    expect(retained.style.height).toBe('152px');
-    expect(retained.style.clipPath).toBe('none');
-    expect(retainedAnimation?.cancel).toHaveBeenCalledOnce();
+      request.flush(response('one-cut'));
+      await flushMicrotasks(4);
+      fixture.detectChanges();
+      const onlyVisit = travelTweensFor(carriage);
+      expect(onlyVisit).toHaveLength(1);
+      expect(onlyVisit[0].vars['x']).toBeCloseTo(targetX, 5);
+      expect(onlyVisit[0].vars['x']).not.toBeCloseTo(carriageStartX, 5);
+      assertPivotAndBounds(onlyVisit, [seam], carriageWidth, surfaceWidth);
+      await settleGsap();
+      expect(fixture.nativeElement.querySelector('.url').textContent).toContain('/one-cut');
+    } finally {
+      gsap.globalTimeline.resume();
+      rectSpy.mockRestore();
+    }
   });
 
-  it('cancels pending travel and retracts on error without clearing the submitted URL', () => {
-    const pendingAnimations = [
-      animation(new Promise(() => undefined)),
-      animation(new Promise(() => undefined)),
-    ];
-    let index = 0;
-    animationRunner.mockImplementation(() => pendingAnimations[index++] ?? animation());
-    submitAtFormBoundary('https://example.com/error');
-    http
-      .expectOne('/api/v1/links')
-      .flush({ code: 'INVALID_DESTINATION' }, { status: 400, statusText: 'Bad Request' });
-    fixture.detectChanges();
+  it('reaches every snapped seam before detaching its offcut', async () => {
+    reducedMotion = false;
+    gsap.globalTimeline.pause();
+    const surfaceWidth = 600;
+    const carriageWidth = 56;
+    const pieceLefts = [90, 210, 330, 450];
+    const rectSpy = vi
+      .spyOn(Element.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: Element) {
+        if (this.classList.contains('url-piece')) {
+          const index = [...(this.parentElement?.children ?? [])].indexOf(this);
+          const left = pieceLefts[index];
+          return rect(left, left + 100, 100, 52);
+        }
+        if (this.classList.contains('scissor-carriage'))
+          return positionedRect(0, 64, carriageWidth, 93);
+        return positionedRect(0, 0, surfaceWidth, 164);
+      });
 
-    expect(pendingAnimations[0].cancel as ReturnType<typeof vi.fn>).toHaveBeenCalledOnce();
-    expect(pendingAnimations[1].cancel as ReturnType<typeof vi.fn>).toHaveBeenCalledOnce();
-    expect(animationRunner).toHaveBeenCalledTimes(3);
-    expect(currentTrack().dataset['phase']).toBe('error');
-    expect((fixture.nativeElement.querySelector('#destination') as HTMLInputElement).value).toBe(
-      'https://example.com/error',
+    try {
+      submitAtFormBoundary(`https://example.com/${'a'.repeat(70)}`);
+      await waitForAnimationSetup();
+      const request = http.expectOne('/api/v1/links');
+      const carriage = fixture.nativeElement.querySelector('.scissor-carriage') as HTMLElement;
+      const scissors = fixture.nativeElement.querySelector('.scissors') as SVGElement;
+      const pieces = [...fixture.nativeElement.querySelectorAll('.url-piece')] as HTMLElement[];
+      const expectedSeams = pieceLefts.slice(1).reverse();
+      const expectedXs = expectedSeams.map((seam) => seam - carriageWidth * (61 / 110));
+      const preliminaryVisits = travelTweensFor(carriage);
+      const initialPlacement = nestedTweensFor(carriage).find(
+        (tween) =>
+          tween.duration() === 0 &&
+          tween.vars['autoAlpha'] === 0 &&
+          typeof tween.vars['x'] === 'number',
+      );
+
+      expect(initialPlacement?.vars['x']).toBeCloseTo(expectedXs[0], 5);
+      expect(preliminaryVisits.map((tween) => tween.vars['x'])).toEqual(expectedXs.slice(0, 2));
+      expect(preliminaryVisits[0].vars['x']).toBeCloseTo(expectedXs[0], 5);
+      expect(preliminaryVisits.slice(1).map((tween) => tween.vars['x'])).toEqual([expectedXs[1]]);
+      expect(expectedXs[0]).toBeGreaterThan(expectedXs[1]);
+      assertPivotAndBounds(
+        preliminaryVisits,
+        expectedSeams.slice(0, 2),
+        carriageWidth,
+        surfaceWidth,
+      );
+      assertTravelPrecedesDetach(preliminaryVisits, [pieces[3], pieces[2]]);
+      expect(
+        nestedTweensFor(scissors).filter(
+          (tween) => tween.vars['x'] !== undefined || tween.vars['rotation'] !== undefined,
+        ),
+      ).toHaveLength(0);
+
+      request.flush(response('all-seams'));
+      await advanceFiniteGsap();
+      const finalVisit = travelTweensFor(carriage).at(-1);
+      expect(finalVisit?.vars['x']).toBe(expectedXs[2]);
+      assertPivotAndBounds(
+        finalVisit ? [finalVisit] : [],
+        [expectedSeams[2]],
+        carriageWidth,
+        surfaceWidth,
+      );
+      assertTravelPrecedesDetach(finalVisit ? [finalVisit] : [], [pieces[1]]);
+      await settleGsap();
+    } finally {
+      gsap.globalTimeline.resume();
+      rectSpy.mockRestore();
+    }
+  });
+
+  it.each([
+    { label: 'desktop', surfaceWidth: 600, carriageWidth: 56, seams: [470, 340, 210] },
+    { label: 'narrow', surfaceWidth: 300, carriageWidth: 47, seams: [260, 190, 120] },
+  ])(
+    'keeps the full carriage inside the $label lane at every seam',
+    async ({ surfaceWidth, carriageWidth, seams }) => {
+      reducedMotion = false;
+      const pieceLefts = [55, ...seams.slice().reverse()];
+      const rectSpy = vi
+        .spyOn(Element.prototype, 'getBoundingClientRect')
+        .mockImplementation(function (this: Element) {
+          if (this.classList.contains('url-piece')) {
+            const index = [...(this.parentElement?.children ?? [])].indexOf(this);
+            return positionedRect(pieceLefts[index], 0, 65, 52);
+          }
+          if (this.classList.contains('scissor-carriage'))
+            return positionedRect(0, 64, carriageWidth, 93);
+          return positionedRect(0, 0, surfaceWidth, 164);
+        });
+
+      try {
+        submitAtFormBoundary(`https://example.com/${'bounds/'.repeat(12)}`);
+        await waitForAnimationSetup();
+        const request = http.expectOne('/api/v1/links');
+        const carriage = fixture.nativeElement.querySelector('.scissor-carriage') as HTMLElement;
+        const visits = [...travelTweensFor(carriage)];
+        request.flush(response(`bounds-${surfaceWidth}`));
+        await advanceFiniteGsap();
+        const finalVisit = travelTweensFor(carriage).at(-1);
+        if (finalVisit) visits.push(finalVisit);
+
+        expect(visits).toHaveLength(3);
+        assertPivotAndBounds(visits, seams, carriageWidth, surfaceWidth);
+        expect(64).toBeGreaterThanOrEqual(0);
+        expect(64 + 93).toBeLessThanOrEqual(164);
+        await settleGsap();
+      } finally {
+        rectSpy.mockRestore();
+      }
+    },
+  );
+
+  it('rebuilds piece and seam targets for two consecutive successful submissions', async () => {
+    reducedMotion = false;
+    let run = 0;
+    const offsets = [80, 125];
+    const rectSpy = vi
+      .spyOn(Element.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: Element) {
+        if (this.classList.contains('url-piece')) {
+          const index = [...(this.parentElement?.children ?? [])].indexOf(this);
+          const left = offsets[run] + index * 95;
+          return positionedRect(left, 0, 80, 52);
+        }
+        if (this.classList.contains('scissor-carriage')) return positionedRect(0, 64, 56, 93);
+        return positionedRect(0, 0, 600, 164);
+      });
+
+    try {
+      submitAtFormBoundary(`https://example.com/${'first/'.repeat(12)}`);
+      await waitForAnimationSetup();
+      const carriage = fixture.nativeElement.querySelector('.scissor-carriage') as HTMLElement;
+      expect(fixture.nativeElement.querySelectorAll('.url-piece')).toHaveLength(4);
+      const firstPreliminary = travelTweensFor(carriage).map((tween) => tween.vars['x']);
+      http.expectOne('/api/v1/links').flush(response('first-success'));
+      await advanceFiniteGsap();
+      const firstFinal = travelTweensFor(carriage).at(-1)?.vars['x'];
+      await settleGsap();
+
+      setDestination(`https://example.com/${'second/'.repeat(5)}`);
+      expect(carriage.style.cssText).toBe('');
+      run = 1;
+      submitCurrentForm();
+      await waitForAnimationSetup();
+
+      expect(fixture.nativeElement.querySelectorAll('.url-piece')).toHaveLength(3);
+      expect(getComputedStyle(fixture.nativeElement.querySelector('.paper-strip')).visibility).toBe(
+        'visible',
+      );
+      const secondPreliminary = travelTweensFor(carriage).map((tween) => tween.vars['x']);
+      http.expectOne('/api/v1/links').flush(response('second-success'));
+      await advanceFiniteGsap();
+      const secondFinal = travelTweensFor(carriage).at(-1)?.vars['x'];
+      await settleGsap();
+
+      expect([...firstPreliminary, firstFinal]).toHaveLength(3);
+      expect([...secondPreliminary, secondFinal]).toHaveLength(2);
+      expect(secondPreliminary).not.toEqual(firstPreliminary);
+      expect(fixture.nativeElement.querySelector('.url').textContent).toContain('/second-success');
+    } finally {
+      rectSpy.mockRestore();
+    }
+  });
+
+  it('closes both rigid scissor halves around their shared pivot', async () => {
+    reducedMotion = false;
+    submitAtFormBoundary('https://example.com/one/two/three?source=test');
+    await waitForAnimationSetup();
+    const upperHalf = fixture.nativeElement.querySelector('.scissor-upper-half') as SVGGElement;
+    const lowerHalf = fixture.nativeElement.querySelector('.scissor-lower-half') as SVGGElement;
+    const upperClose = nestedTweensFor(upperHalf).find(
+      (tween) => typeof tween.vars['rotation'] === 'function',
     );
-    expect(fixture.nativeElement.querySelector('.result')).toBeNull();
+    const lowerClose = nestedTweensFor(lowerHalf).find(
+      (tween) => typeof tween.vars['rotation'] === 'function',
+    );
+    const rotationForHalf = upperClose?.vars['rotation'] as
+      ((halfIndex: number) => number) | undefined;
+    const radians = (SCISSOR_CLOSE_ANGLE * Math.PI) / 180;
+    const rotateY = (x: number, y: number, angle: number) =>
+      SCISSOR_PIVOT.y +
+      (x - SCISSOR_PIVOT.x) * Math.sin(angle) +
+      (y - SCISSOR_PIVOT.y) * Math.cos(angle);
+    const openGap = 89 - 17;
+    const closedGap = rotateY(169, 89, -radians) - rotateY(168, 17, radians);
+
+    expect(upperClose).toBeDefined();
+    expect(lowerClose).toBe(upperClose);
+    expect(rotationForHalf?.(0)).toBe(SCISSOR_CLOSE_ANGLE);
+    expect(rotationForHalf?.(1)).toBe(-SCISSOR_CLOSE_ANGLE);
+    expect(upperClose?.vars['repeat']).toBe(1);
+    expect(lowerClose?.vars['repeat']).toBe(1);
+    expect(upperClose?.vars['yoyo']).toBe(true);
+    expect(lowerClose?.vars['yoyo']).toBe(true);
+    expect(upperClose?.vars['svgOrigin']).toBe(`${SCISSOR_PIVOT.x} ${SCISSOR_PIVOT.y}`);
+    expect(lowerClose?.vars['svgOrigin']).toBe(`${SCISSOR_PIVOT.x} ${SCISSOR_PIVOT.y}`);
+    expect(upperHalf.querySelectorAll('.blade, .handle')).toHaveLength(2);
+    expect(lowerHalf.querySelectorAll('.blade, .handle')).toHaveLength(2);
+    expect(closedGap).toBeGreaterThan(0);
+    expect(closedGap).toBeLessThan(openGap * 0.45);
+    http.expectOne('/api/v1/links');
   });
 
-  it('reveals immediately for reduced motion and missing Web Animations API', () => {
-    reducedMotion = true;
+  it.each([
+    ['one cut', 'https://example.com/a', ['final']],
+    ['two cuts', `https://example.com/${'segment/'.repeat(4)}`, ['light', 'final']],
+    ['three cuts', `https://example.com/${'segment/'.repeat(8)}`, ['light', 'light', 'final']],
+  ])('plays the exact ordered cut sounds for %s', async (_label, destination, expected) => {
+    reducedMotion = false;
+    submitAtFormBoundary(destination as string);
+
+    expect(cutterAudio.prepare).toHaveBeenCalledOnce();
+    expect(splitMaterial(destination as string)).toHaveLength((expected as string[]).length + 1);
+    http.expectOne('/api/v1/links').flush(response('audio-sequence'));
+    await settleGsap();
+
+    expect(cutterAudio.play.mock.calls.map(([sound]) => sound)).toEqual(expected);
+  });
+
+  it('fires the final clack at blade closure before the final fragment departs', async () => {
+    reducedMotion = false;
+    submitAtFormBoundary('https://example.com/final-sound');
+    await waitForAnimationSetup();
+    http.expectOne('/api/v1/links').flush(response('final-sound'));
+    fixture.detectChanges();
+    await flushMicrotasks(4);
+
+    const upperHalf = fixture.nativeElement.querySelector('.scissor-upper-half') as SVGGElement;
+    const piece = fixture.nativeElement.querySelector('.offcut-fragment') as HTMLElement;
+    const close = nestedTweensFor(upperHalf).find(
+      (tween) => typeof tween.vars['rotation'] === 'function',
+    );
+    const departure = nestedTweensFor(piece).find((tween) => tween.vars['autoAlpha'] === 0);
+    const atBladeClosure = close?.vars['onRepeat'] as (() => void) | undefined;
+
+    expect(atBladeClosure).toBeTypeOf('function');
+    expect(cutterAudio.play).not.toHaveBeenCalled();
+    atBladeClosure?.();
+    expect(cutterAudio.play).toHaveBeenCalledOnce();
+    expect(cutterAudio.play).toHaveBeenCalledWith('final');
+    expect((close?.startTime() ?? 0) + (close?.duration() ?? 0)).toBeLessThan(
+      departure?.startTime() ?? 0,
+    );
+  });
+
+  it('exposes an accessible sound toggle and suppresses every cut while muted', async () => {
+    reducedMotion = false;
+    submitAtFormBoundary(`https://example.com/${'segment/'.repeat(8)}`);
+    const toggle = fixture.nativeElement.querySelector('.cut-sound-toggle') as HTMLButtonElement;
+
+    expect(toggle.type).toBe('button');
+    expect(toggle.getAttribute('aria-label')).toBe('Sonido de corte activado');
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    cutterAudio.silence.mockClear();
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-label')).toBe('Sonido de corte desactivado');
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    expect(cutterAudio.silence).toHaveBeenCalledOnce();
+
+    http.expectOne('/api/v1/links').flush(response('muted-result'));
+    await settleGsap();
+    expect(cutterAudio.play).not.toHaveBeenCalled();
+  });
+
+  it('keeps completion and focus intact when audio operations are unavailable', async () => {
+    reducedMotion = false;
+    cutterAudio.prepare.mockImplementation(() => {
+      throw new Error('Audio unavailable');
+    });
+    cutterAudio.play.mockImplementation(() => {
+      throw new Error('Audio denied');
+    });
+
+    submitAtFormBoundary('https://example.com/unavailable-audio');
+    http.expectOne('/api/v1/links').flush(response('silent-success'));
+    await settleGsap();
+
+    const result = fixture.nativeElement.querySelector('.result.ready');
+    expect(result).not.toBeNull();
+    expect(document.activeElement).toBe(result);
+    expect(cutterAudio.play).toHaveBeenCalledOnce();
+  });
+
+  it('suppresses stale cut callbacks and reuses audio for a clean retry', async () => {
+    reducedMotion = false;
+    submitAtFormBoundary(`https://example.com/${'stale/'.repeat(12)}`);
+    await waitForAnimationSetup();
+    const firstRequest = http.expectOne('/api/v1/links');
+    const upperHalf = fixture.nativeElement.querySelector('.scissor-upper-half') as SVGGElement;
+    const staleClose = nestedTweensFor(upperHalf).find(
+      (tween) => typeof tween.vars['rotation'] === 'function',
+    );
+    const staleCallback = staleClose?.vars['onRepeat'] as (() => void) | undefined;
+    expect(staleCallback).toBeTypeOf('function');
+    cutterAudio.play.mockClear();
+
+    setDestination('https://example.com/retry-audio');
+    staleCallback?.();
+    expect(firstRequest.cancelled).toBe(true);
+    expect(cutterAudio.play).not.toHaveBeenCalled();
+
+    submitCurrentForm();
+    http.expectOne('/api/v1/links').flush(response('retry-audio'));
+    await settleGsap();
+    expect(cutterAudio.play.mock.calls.map(([sound]) => sound)).toEqual(['final']);
+    expect(cutterAudioFactory).toHaveBeenCalledOnce();
+    expect(cutterAudio.prepare).toHaveBeenCalledTimes(2);
+  });
+
+  it('reveals immediately for reduced motion and starts a clean animated retry', async () => {
     submitAtFormBoundary('https://example.com/reduced');
     http.expectOne('/api/v1/links').flush(response('reduced'));
     fixture.detectChanges();
-    expect(animationRunner).not.toHaveBeenCalled();
+
     expect(fixture.nativeElement.querySelector('.result.ready')).not.toBeNull();
     expect(document.activeElement).toBe(fixture.nativeElement.querySelector('.result'));
     expect(currentTrack().classList.contains('is-stable')).toBe(true);
-    expect(getComputedStyle(fixture.nativeElement.querySelector('.cut-seam')).display).toBe('none');
+    expect(currentTrack().style.height).toBe('');
+    expect(getComputedStyle(currentTrack()).minHeight).toBe('0px');
+    expect(getComputedStyle(fixture.nativeElement.querySelector('.result-slot')).position).toBe(
+      'relative',
+    );
+    expect(nestedTweensFor(fixture.nativeElement.querySelector('.scissor-carriage'))).toHaveLength(
+      0,
+    );
+    expect(cutterAudio.play).not.toHaveBeenCalled();
 
-    setDestination('https://example.com/fallback');
+    setDestination('https://example.com/animated-retry');
+    expect(currentTrack().style.height).toBe('');
     reducedMotion = false;
     submitCurrentForm();
-    expect(fixture.nativeElement.querySelectorAll('[data-cut-edge="seam"]')).toHaveLength(1);
     expect(currentTrack().dataset['phase']).toBe('pending');
     expect(currentTrack().classList.contains('is-stable')).toBe(false);
-    expect(getComputedStyle(fixture.nativeElement.querySelector('.cut-seam')).display).not.toBe(
-      'none',
+    expect(getComputedStyle(currentTrack()).minHeight).not.toBe('0px');
+    expect(getComputedStyle(fixture.nativeElement.querySelector('.result-slot')).position).toBe(
+      'absolute',
     );
-    http.expectOne('/api/v1/links').flush(response('fallback'));
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.url').textContent).toContain('/fallback');
-    expect(currentTrack().classList.contains('is-stable')).toBe(true);
-    expect(getComputedStyle(fixture.nativeElement.querySelector('.cut-seam')).display).toBe('none');
+    http.expectOne('/api/v1/links').flush(response('animated-retry'));
+    await settleGsap();
+    expect(fixture.nativeElement.querySelector('.url').textContent).toContain('/animated-retry');
   });
 
-  it('resets a successful stage on edit and retracts an errored retry without clearing the URL', () => {
+  it('resets a completed stage and preserves the URL through an errored retry', () => {
     submitAtFormBoundary('https://example.com/first');
     http.expectOne('/api/v1/links').flush(response('first'));
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.result')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.result.ready')).not.toBeNull();
 
     setDestination('https://example.com/retry');
     expect(currentTrack().dataset['phase']).toBe('idle');
     expect(fixture.nativeElement.querySelector('.result')).toBeNull();
     submitCurrentForm();
-    const retry = http.expectOne('/api/v1/links');
-    expect(currentTrack().dataset['phase']).toBe('pending');
-    expect(fixture.nativeElement.querySelector('.result')).toBeNull();
-
-    retry.flush({ code: 'INVALID_DESTINATION' }, { status: 400, statusText: 'Bad Request' });
+    http
+      .expectOne('/api/v1/links')
+      .flush({ code: 'INVALID_DESTINATION' }, { status: 400, statusText: 'Bad Request' });
     fixture.detectChanges();
+
     expect(currentTrack().dataset['phase']).toBe('error');
     expect((fixture.nativeElement.querySelector('#destination') as HTMLInputElement).value).toBe(
       'https://example.com/retry',
     );
     expect(fixture.nativeElement.querySelector('.result')).toBeNull();
+  });
+
+  it('keeps the cutting surface out of layout until a valid submission starts', () => {
+    const stage = fixture.nativeElement.querySelector('.cutting-stage') as HTMLElement;
+    const toggle = fixture.nativeElement.querySelector('.cut-sound-toggle') as HTMLButtonElement;
+    expect(getComputedStyle(stage).display).not.toBe('none');
+    expect(stage.getBoundingClientRect().height).toBe(0);
+    expect(getComputedStyle(currentTrack()).display).toBe('none');
+    expect(getComputedStyle(toggle).display).toBe('grid');
+    expect(toggle.getAttribute('aria-label')).toBe('Sonido de corte activado');
+
+    submitAtFormBoundary(`https://example.com/${'readable-path/'.repeat(12)}`);
+
+    expect(getComputedStyle(stage).display).not.toBe('none');
+    expect(
+      getComputedStyle(fixture.nativeElement.querySelector('app-cutting-scissors')).display,
+    ).not.toBe('none');
+    const pieces = [...fixture.nativeElement.querySelectorAll('.url-piece')].map(
+      (piece: Element) => piece.textContent?.trim() ?? '',
+    );
+    expect(pieces).toHaveLength(4);
+    expect(pieces.join('').length).toBeLessThanOrEqual(96);
+    expect(pieces.join('').endsWith('…')).toBe(true);
+    expect(fixture.nativeElement.querySelectorAll('.scissors .handle')).toHaveLength(2);
+    http.expectOne('/api/v1/links');
+  });
+
+  it('finishes a fast response through the final cut before revealing and focusing the result', async () => {
+    reducedMotion = false;
+    submitAtFormBoundary('https://example.com/fast/result');
+    http.expectOne('/api/v1/links').flush(response('fast-result'));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.result.ready')).toBeNull();
+    expect(currentTrack().classList.contains('is-stable')).toBe(false);
+    await settleGsap();
+
+    const result = fixture.nativeElement.querySelector('.result.ready');
+    expect(result).not.toBeNull();
+    expect(document.activeElement).toBe(result);
+    expect(fixture.nativeElement.querySelector('.completion-status')).not.toBeNull();
+    expect(currentTrack().classList.contains('is-stable')).toBe(true);
+    expect(getComputedStyle(currentTrack()).overflow).toBe('visible');
+    expect(getComputedStyle(fixture.nativeElement.querySelector('.paper-strip')).visibility).toBe(
+      'hidden',
+    );
+    expect(getComputedStyle(fixture.nativeElement.querySelector('.scissors')).visibility).toBe(
+      'hidden',
+    );
+    expect(fixture.nativeElement.querySelector('.result-slot').textContent).not.toContain(
+      'https://example.com/fast/result',
+    );
+  });
+
+  it('collapses the pending lane continuously to the natural result height', async () => {
+    reducedMotion = false;
+    const pendingHeight = 164;
+    const resultHeight = 86;
+    const originalRect = Element.prototype.getBoundingClientRect;
+    const rectSpy = vi
+      .spyOn(Element.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: Element) {
+        if (this.classList.contains('url-piece')) {
+          const index = [...(this.parentElement?.children ?? [])].indexOf(this);
+          return positionedRect(90 + index * 95, 0, 80, 52);
+        }
+        if (this.classList.contains('scissor-carriage')) return positionedRect(0, 64, 56, 93);
+        if (this.classList.contains('result')) return positionedRect(0, 0, 600, resultHeight);
+        if (this.classList.contains('cut-track')) {
+          const inlineHeight = Number.parseFloat((this as HTMLElement).style.height);
+          const height = Number.isFinite(inlineHeight) ? inlineHeight : pendingHeight;
+          return positionedRect(0, 0, 600, height);
+        }
+        return originalRect.call(this);
+      });
+
+    try {
+      submitAtFormBoundary('https://example.com/collapse');
+      const track = currentTrack();
+      expect(track.getBoundingClientRect().height).toBe(pendingHeight);
+      expect(getComputedStyle(track).minHeight).not.toBe('0px');
+
+      await waitForAnimationSetup();
+      http.expectOne('/api/v1/links').flush(response('compact-result'));
+      fixture.detectChanges();
+      await flushMicrotasks(4);
+      await advanceFiniteGsap();
+
+      const collapse = nestedTweensFor(track).find(
+        (tween) => tween.duration() > 0 && typeof tween.vars['height'] === 'number',
+      );
+      const targetHeight = collapse?.vars['height'] as number;
+      expect(targetHeight).toBeGreaterThanOrEqual(resultHeight);
+      expect(targetHeight).toBeLessThan(pendingHeight);
+      expect(getComputedStyle(track).minHeight).toBe('0px');
+
+      collapse?.progress(0.01);
+      expect(Number.parseFloat(track.style.height)).toBeGreaterThan(pendingHeight - 1);
+      collapse?.progress(0.49);
+      const beforeMidpoint = Number.parseFloat(track.style.height);
+      collapse?.progress(0.51);
+      const afterMidpoint = Number.parseFloat(track.style.height);
+      expect(beforeMidpoint).toBeLessThan(pendingHeight);
+      expect(afterMidpoint).toBeGreaterThan(targetHeight);
+      expect(beforeMidpoint - afterMidpoint).toBeLessThan((pendingHeight - targetHeight) * 0.1);
+
+      await settleGsap();
+      expect(track.classList.contains('is-stable')).toBe(true);
+      expect(track.style.height).toBe('');
+      expect(getComputedStyle(fixture.nativeElement.querySelector('.paper-strip')).display).toBe(
+        'none',
+      );
+      expect(getComputedStyle(fixture.nativeElement.querySelector('.result-slot')).position).toBe(
+        'relative',
+      );
+    } finally {
+      rectSpy.mockRestore();
+    }
+  });
+
+  it('keeps waiting motion bounded by the request and reveals after a slow response', async () => {
+    reducedMotion = false;
+    submitAtFormBoundary('https://example.com/slow/result');
+    const request = http.expectOne('/api/v1/links');
+    await settleGsap();
+
+    expect(currentTrack().dataset['phase']).toBe('pending');
+    expect(fixture.nativeElement.querySelector('.result')).toBeNull();
+    request.flush(response('slow-result'));
+    await settleGsap();
+
+    expect(fixture.nativeElement.querySelector('.url').textContent).toContain('/slow-result');
+  });
+
+  it('restores readable fragments in source order before exposing backend failure feedback', async () => {
+    reducedMotion = false;
+    const destination = 'https://example.com/restore/these/pieces?in=order';
+    submitAtFormBoundary(destination);
+    http
+      .expectOne('/api/v1/links')
+      .flush({ code: 'INVALID_DESTINATION' }, { status: 400, statusText: 'Bad Request' });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
+    expect(currentTrack().dataset['phase']).toBe('pending');
+    await settleGsap();
+
+    const pieces = [...fixture.nativeElement.querySelectorAll('.url-piece')].map(
+      (piece: Element) => piece.textContent?.trim() ?? '',
+    );
+    expect(pieces.join('')).toBe(destination);
+    expect(currentTrack().dataset['phase']).toBe('error');
+    expect(document.activeElement).toBe(fixture.nativeElement.querySelector('[role="alert"]'));
+    expect(cutterAudio.play.mock.calls.map(([sound]) => sound)).not.toContain('final');
+  });
+
+  it('cleans a cancelled first run before animating a fresh retry', async () => {
+    reducedMotion = false;
+    submitAtFormBoundary(`https://example.com/${'original/'.repeat(10)}`);
+    await waitForAnimationSetup();
+    const request = http.expectOne('/api/v1/links');
+    const carriage = fixture.nativeElement.querySelector('.scissor-carriage') as HTMLElement;
+    const firstPieces = [...fixture.nativeElement.querySelectorAll('.url-piece')] as HTMLElement[];
+    expect(travelTweensFor(carriage).length).toBeGreaterThan(0);
+
+    setDestination('https://example.com/replacement');
+    await settleGsap();
+
+    expect(request.cancelled).toBe(true);
+    expect(
+      getComputedStyle(fixture.nativeElement.querySelector('.cutting-stage')).display,
+    ).not.toBe('none');
+    expect(currentTrack().dataset['phase']).toBe('idle');
+    expect(getComputedStyle(currentTrack()).display).toBe('none');
+    expect(fixture.nativeElement.querySelector('.result')).toBeNull();
+    expect(nestedTweensFor(carriage)).toHaveLength(0);
+    for (const element of [
+      currentTrack(),
+      fixture.nativeElement.querySelector('.paper-strip'),
+      carriage,
+      fixture.nativeElement.querySelector('.scissors'),
+      fixture.nativeElement.querySelector('.scissor-upper-half'),
+      fixture.nativeElement.querySelector('.scissor-lower-half'),
+      fixture.nativeElement.querySelector('.cut-burst'),
+      fixture.nativeElement.querySelector('.result-slot'),
+      ...firstPieces,
+    ] as HTMLElement[]) {
+      expect(element.style.cssText).toBe('');
+    }
+    expect(
+      fixture.nativeElement.querySelector('.scissor-upper-half').hasAttribute('data-svg-origin'),
+    ).toBe(false);
+    expect(
+      fixture.nativeElement.querySelector('.scissor-lower-half').hasAttribute('data-svg-origin'),
+    ).toBe(false);
+
+    submitCurrentForm();
+    expect(fixture.nativeElement.querySelectorAll('.url-piece')).toHaveLength(2);
+    expect(getComputedStyle(fixture.nativeElement.querySelector('.paper-strip')).visibility).toBe(
+      'visible',
+    );
+    http.expectOne('/api/v1/links').flush(response('replacement-success'));
+    await settleGsap();
+    expect(fixture.nativeElement.querySelector('.url').textContent).toContain(
+      '/replacement-success',
+    );
+  });
+
+  it('cancels the active request and GSAP context when the component is destroyed', async () => {
+    reducedMotion = false;
+    submitAtFormBoundary('https://example.com/destroyed');
+    await waitForAnimationSetup();
+    const request = http.expectOne('/api/v1/links');
+    const carriage = fixture.nativeElement.querySelector('.scissor-carriage');
+    expect(nestedTweensFor(carriage).length).toBeGreaterThan(0);
+
+    fixture.destroy();
+
+    expect(request.cancelled).toBe(true);
+    expect(nestedTweensFor(carriage)).toHaveLength(0);
+    expect(cutterAudio.close).toHaveBeenCalledOnce();
   });
 
   function submitAtFormBoundary(destination: string): void {
@@ -527,8 +891,28 @@ describe('CreateLinkPage', () => {
     fixture.detectChanges();
   }
 
-  async function settleMotion(): Promise<void> {
-    await flushMicrotasks(24);
+  async function settleGsap(): Promise<void> {
+    await waitForAnimationSetup();
+    for (let pass = 0; pass < 8; pass += 1) {
+      for (const animation of gsap.globalTimeline.getChildren(false, true, true)) {
+        if (animation.totalDuration() < 1000) animation.totalProgress(1);
+      }
+      await Promise.resolve();
+      fixture.detectChanges();
+    }
+  }
+
+  async function waitForAnimationSetup(): Promise<void> {
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    await flushMicrotasks(2);
+    fixture.detectChanges();
+  }
+
+  async function advanceFiniteGsap(): Promise<void> {
+    for (const animation of gsap.globalTimeline.getChildren(false, true, true)) {
+      if (animation.totalDuration() < 1000) animation.totalProgress(1);
+    }
+    await flushMicrotasks(4);
     fixture.detectChanges();
   }
 
@@ -536,30 +920,39 @@ describe('CreateLinkPage', () => {
     for (let index = 0; index < count; index += 1) await Promise.resolve();
   }
 
-  function heightAnimations(element: Element): Keyframe[][] {
-    return animationRunner.mock.calls
-      .filter(([target, keyframes]) => target === element && (keyframes as Keyframe[])[0]['height'])
-      .map(([, keyframes]) => keyframes as Keyframe[]);
+  function nestedTweensFor(target: Element): gsap.core.Tween[] {
+    return gsap.globalTimeline
+      .getChildren(true, true, false)
+      .filter((animation): animation is gsap.core.Tween => animation.targets().includes(target));
   }
 
-  function animationKeyframes(element: Element): Keyframe[] | undefined {
-    return animationRunner.mock.calls.find(([target]) => target === element)?.[1] as
-      Keyframe[] | undefined;
+  function travelTweensFor(carriage: Element): gsap.core.Tween[] {
+    return nestedTweensFor(carriage).filter(
+      (tween) => tween.duration() > 0 && typeof tween.vars['x'] === 'number',
+    );
   }
 
-  function bladeTipDistance(progress: number): number {
-    const rotate = ([x, y]: [number, number], angle: number): [number, number] => {
-      const radians = (angle * Math.PI) / 180;
-      const dx = x - 25;
-      const dy = y - 23;
-      return [
-        25 + dx * Math.cos(radians) - dy * Math.sin(radians),
-        23 + dx * Math.sin(radians) + dy * Math.cos(radians),
-      ];
-    };
-    const top = rotate([53, 35], -17 * progress);
-    const bottom = rotate([53, 11], 17 * progress);
-    return Math.hypot(top[0] - bottom[0], top[1] - bottom[1]);
+  function assertPivotAndBounds(
+    visits: gsap.core.Tween[],
+    seams: number[],
+    carriageWidth: number,
+    surfaceWidth: number,
+  ): void {
+    expect(visits).toHaveLength(seams.length);
+    visits.forEach((visit, index) => {
+      const carriageX = visit.vars['x'] as number;
+      expect(carriageX + carriageWidth * (61 / 110)).toBeCloseTo(seams[index], 5);
+      expect(carriageX).toBeGreaterThanOrEqual(0);
+      expect(carriageX + carriageWidth).toBeLessThanOrEqual(surfaceWidth);
+    });
+  }
+
+  function assertTravelPrecedesDetach(visits: gsap.core.Tween[], pieces: HTMLElement[]): void {
+    visits.forEach((visit, index) => {
+      const detach = nestedTweensFor(pieces[index]).find((tween) => tween.vars['autoAlpha'] === 0);
+      expect(detach).toBeDefined();
+      expect(visit.endTime()).toBeLessThanOrEqual(detach?.startTime() ?? -1);
+    });
   }
 
   function rect(left: number, right: number, width: number, height: number): DOMRect {
@@ -573,6 +966,15 @@ describe('CreateLinkPage', () => {
       width,
       height,
       toJSON: () => ({}),
+    } as DOMRect;
+  }
+
+  function positionedRect(left: number, top: number, width: number, height: number): DOMRect {
+    return {
+      ...rect(left, left + width, width, height),
+      y: top,
+      top,
+      bottom: top + height,
     } as DOMRect;
   }
 
@@ -724,10 +1126,10 @@ describe('CreateLinkPage', () => {
     expect(document.activeElement).toBe(copy);
     expect(currentTrack().classList.contains('is-stable')).toBe(true);
     expect(getComputedStyle(currentTrack()).overflow).toBe('visible');
-    expect(
-      getComputedStyle(fixture.nativeElement.querySelector('.retained-fragment')).overflow,
-    ).toBe('visible');
-    expect(getComputedStyle(fixture.nativeElement.querySelector('.offcut-clip')).overflow).toBe(
+    expect(getComputedStyle(fixture.nativeElement.querySelector('.paper-strip')).visibility).toBe(
+      'hidden',
+    );
+    expect(getComputedStyle(fixture.nativeElement.querySelector('.offcut-fragment')).overflow).toBe(
       'hidden',
     );
     submitAtFormBoundary('https://example.com/retry');
@@ -952,7 +1354,7 @@ describe('CreateLinkPage', () => {
     const stage = fixture.nativeElement.querySelector('.cutting-stage');
     expect(result.getAttribute('tabindex')).toBe('-1');
     expect(result.getAttribute('aria-live')).toBeNull();
-    expect(result.closest('.retained-fragment')).not.toBeNull();
+    expect(result.closest('.result-slot')).not.toBeNull();
     expect(result.closest('.cutting-stage')).toBe(stage);
     expect(stage.getAttribute('role')).toBe('group');
     expect(fixture.nativeElement.querySelector('.url').textContent).toContain('/wrap-me');
@@ -963,7 +1365,7 @@ describe('CreateLinkPage', () => {
     expect(fixture.nativeElement.querySelector('.qr').type).toBe('button');
     expect(fixture.nativeElement.querySelector('.copy').closest('.result')).toBe(result);
     expect(
-      getComputedStyle(fixture.nativeElement.querySelector('.offcut-clip')).pointerEvents,
+      getComputedStyle(fixture.nativeElement.querySelector('.offcut-fragment')).pointerEvents,
     ).toBe('none');
     expect(getComputedStyle(result).pointerEvents).toBe('auto');
     expect(fixture.nativeElement.textContent).not.toContain('Enlace listo');

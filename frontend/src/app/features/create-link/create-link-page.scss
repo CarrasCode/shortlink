@@ -51,7 +51,10 @@ h1 span {
   box-shadow: var(--shadow);
 }
 form {
-  position: relative;
+  position: static;
+}
+form > label:first-child {
+  padding-right: 3rem;
 }
 label {
   display: flex;
@@ -148,8 +151,11 @@ button.alias-suggestion:not(:disabled):hover {
   background: var(--surface);
 }
 .cutting-stage {
-  position: relative;
+  position: static;
   margin-top: 1.25rem;
+}
+.cutting-stage[data-phase='idle'] {
+  margin-top: 0;
 }
 .feedback {
   margin: 0.45rem 0 0;

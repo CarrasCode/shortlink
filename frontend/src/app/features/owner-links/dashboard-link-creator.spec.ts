@@ -2,9 +2,11 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { gsap } from 'gsap';
 
 import { DashboardLinkCreator } from './dashboard-link-creator';
 import { RATE_LIMITED_CREATE_LINK_MESSAGE } from '../create-link/create-link-api';
+import { CUTTER_REDUCED_MOTION } from '../create-link/cutting-scissors';
 import { NotificationStore } from '../../shared/notifications/notification-store';
 
 describe('DashboardLinkCreator', () => {
@@ -12,9 +14,15 @@ describe('DashboardLinkCreator', () => {
   let http: HttpTestingController;
 
   beforeEach(async () => {
+    gsap.globalTimeline.timeScale(100);
     await TestBed.configureTestingModule({
       imports: [DashboardLinkCreator],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: CUTTER_REDUCED_MOTION, useValue: () => true },
+      ],
     }).compileComponents();
     fixture = TestBed.createComponent(DashboardLinkCreator);
     http = TestBed.inject(HttpTestingController);
@@ -23,6 +31,7 @@ describe('DashboardLinkCreator', () => {
   });
 
   afterEach(() => {
+    gsap.globalTimeline.clear();
     TestBed.inject(NotificationStore).clear();
     http.verify();
   });
@@ -70,6 +79,28 @@ describe('DashboardLinkCreator', () => {
       expect(fixture.nativeElement.querySelectorAll('[role="alert"]')).toHaveLength(1);
     },
   );
+
+  it('keeps the cutter out of dashboard layout until submission', () => {
+    const stage = fixture.nativeElement.querySelector('.cutting-stage') as HTMLElement;
+    const toggle = fixture.nativeElement.querySelector('.cut-sound-toggle') as HTMLButtonElement;
+    expect(getComputedStyle(stage).display).not.toBe('none');
+    expect(stage.getBoundingClientRect().height).toBe(0);
+    expect(getComputedStyle(fixture.nativeElement.querySelector('.cut-track')).display).toBe(
+      'none',
+    );
+    expect(getComputedStyle(toggle).display).toBe('grid');
+    expect(toggle.getAttribute('aria-label')).toBe('Sonido de corte activado');
+
+    setValue('#dashboard-destination', 'https://example.com/dashboard/path');
+    submit();
+
+    expect(getComputedStyle(stage).display).not.toBe('none');
+    expect(getComputedStyle(fixture.nativeElement.querySelector('.cut-track')).display).not.toBe(
+      'none',
+    );
+    expect(fixture.nativeElement.querySelectorAll('.url-piece')).toHaveLength(2);
+    http.expectOne('/api/v1/links');
+  });
 
   function submit(): void {
     (fixture.nativeElement.querySelector('form') as HTMLFormElement).dispatchEvent(

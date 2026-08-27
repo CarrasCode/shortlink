@@ -2,6 +2,7 @@
   display: block;
 }
 .creator {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(14rem, 0.65fr) minmax(0, 1.35fr);
   gap: clamp(1.5rem, 5vw, 4rem);
@@ -11,6 +12,9 @@
   border-radius: calc(var(--radius) * 1.35);
   background: var(--surface);
   box-shadow: var(--shadow);
+}
+form > label:first-child {
+  padding-right: 3rem;
 }
 .creator-copy {
   align-self: center;
@@ -112,8 +116,11 @@ button:disabled {
   font-size: 0.75rem;
 }
 .cutting-stage {
-  position: relative;
+  position: static;
   margin-top: 1.25rem;
+}
+.cutting-stage[data-phase='idle'] {
+  margin-top: 0;
 }
 .feedback {
   margin: 0.45rem 0 0;
@@ -133,6 +140,9 @@ button:disabled {
 @media (max-width: 48rem) {
   .creator {
     grid-template-columns: 1fr;
+  }
+  .creator-copy {
+    padding-right: 3rem;
   }
 }
 @media (max-width: 34rem) {
