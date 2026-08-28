@@ -2,7 +2,7 @@
 
 This file keeps its historical filename to preserve reviewable link continuity. This content is the sole canonical initial-production topology; the former CloudFront design is superseded.
 
-Status: deployed on Contabo at revision `30eb965932add5988e93164e28364d5f9a39e46a`. Shared-Caddy ingress, TLS, dedicated-network routing, application rollback, and the pre-activation restore gate are operating. Off-server backup, automated retention, monitoring, and high availability remain pending.
+Status: deployed on Contabo at application revision `f5266f4bdeb0dc813db9dffbd1a78203a730d68e`, as established by the 2026-08-26 read-only production reconciliation. Shared-Caddy ingress, TLS, dedicated-network routing, application rollback, and the pre-activation restore gate are operating. Off-server backup, automated retention, monitoring, and high availability remain pending.
 
 ## Outcome
 
@@ -34,7 +34,7 @@ The delivered Spring boundary accepts one normalized IPv4 or IPv6 client address
 
 1. **PR1, delivered locally:** frontend and backend images, production Compose, secret gate, release and backup/restore schemas, and runtime contract tests. Independent SDD verification passed with warnings, 0 critical findings, backend 69/69, frontend 74/74, and both Docker builds successful.
 2. **Ingress and recovery, completed:** shared Caddy and ShortLink communicate through `shortlink-edge`; deployment retains manifest-bound releases, proves an isolated database restore, and supports application-only rollback.
-3. **Production activation, completed:** exact revision `30eb965932add5988e93164e28364d5f9a39e46a` is live with valid TLS and HTTP `200` responses from `/` and `/health`.
+3. **Initial production activation, completed:** revision `30eb965932add5988e93164e28364d5f9a39e46a` was activated with valid TLS and HTTP `200` responses from `/` and `/health`. The current active revision is recorded in the status above.
 
 ## Backup And Recovery
 
@@ -46,7 +46,7 @@ The deployment may use `/srv/shortlink` on the VPS. VPS-local Caddy Git and priv
 
 ## Analytics Release Gates
 
-Country remains disabled. Country enablement still requires legal/privacy validation, assigned GeoIP ownership and licensing, retention/purge monitoring, freshness monitoring, and recovery evidence. The deployed Caddy boundary no longer blocks production availability. Raw IP and User-Agent values must remain transient and must not be persisted, exported, or used as cross-request identifiers.
+The active application revision contains the country analytics capability, but repository evidence does not establish production enablement. The tracked default is disabled, and enablement still requires legal/privacy validation, assigned GeoIP ownership and licensing, retention/purge monitoring, freshness monitoring, and recovery evidence. The deployed Caddy boundary no longer blocks production availability. Raw IP and User-Agent values must remain transient and must not be persisted, exported, or used as cross-request identifiers.
 
 ## Non-Claims
 

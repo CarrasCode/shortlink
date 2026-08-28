@@ -1,24 +1,36 @@
 # SSH Production Deployment: Final Delivery
 
-## Outcome
+## Current Production Reconciliation
 
-ShortLink is live on Contabo at exact revision `30eb965932add5988e93164e28364d5f9a39e46a` (`feat(repo): add SSH production deployment workflow`). Shared Caddy terminates TLS and routes the public origin through `shortlink-edge`. The frontend, backend, and PostgreSQL services are healthy and run the image IDs recorded in the active release manifest.
+The documented read-only reconciliation on 2026-08-26 established application revision `f5266f4bdeb0dc813db9dffbd1a78203a730d68e` as active and `d4574c5f077c5425aea826b70af46a0a0f65506d` as the retained previous release. The running frontend and backend container image IDs matched the active release manifest. This reconciliation did not redeploy the application or rerun application tests, builds, or public checks.
 
-Public checks returned HTTP `200` with valid TLS for `https://curtu.link/` and `https://curtu.link/health`. The browser rendered the application. An anonymous request to `/api/v1/auth/refresh` returned the expected `401` and appeared as a console error; this is a non-blocking follow-up, not a production failure.
+The active revision contains the configuration-gated country analytics capability. The tracked configuration defaults it to disabled, and the reconciliation did not inspect protected environment values, so production enablement is not established.
 
-## Release And Rollback
+## Current Release And Rollback
 
-| Item | Recorded state |
+| Item | Reconciled state |
 |---|---|
-| Active application release | `30eb965932add5988e93164e28364d5f9a39e46a` |
-| Retained previous release | `87a9bae2c2cd252ca730a242194aaa093fdc7c8f` |
+| Active application release | `f5266f4bdeb0dc813db9dffbd1a78203a730d68e` |
+| Active manifest SHA-256 | `a05934ba5a6b149afb3e380594a1517ce8254e404654241bc9a93a3462348085` |
+| Active frontend image ID | `sha256:95657d517e1a1c966a9cb210eb9d3626ff0c7828abb447e8af0911c5a9fa8d50` |
+| Active backend image ID | `sha256:21f3f4c897aac8b3c8e0498857edb0b6338e34cf78cfe81e71b5270be6de3106` |
+| Retained previous release | `d4574c5f077c5425aea826b70af46a0a0f65506d` |
+| Previous manifest SHA-256 | `138e83f0710dc2c0c3977c4a9c8727ded155740093d331ff49eef6a6a8610071` |
 | Deploy command | `deploy/production/deploy.sh deploy` |
 | Rollback command | `deploy/production/deploy.sh rollback` |
 | Rollback boundary | Application images only; PostgreSQL data and Flyway migrations are not rolled back |
 
+## Original Deployment Outcome
+
+The original production delivery activated revision `30eb965932add5988e93164e28364d5f9a39e46a` (`feat(repo): add SSH production deployment workflow`) and retained `87a9bae2c2cd252ca730a242194aaa093fdc7c8f` as its previous release. Shared Caddy terminated TLS and routed the public origin through `shortlink-edge`; the frontend, backend, and PostgreSQL services were healthy and ran the image IDs recorded in that release's active manifest.
+
+Public checks returned HTTP `200` with valid TLS for `https://curtu.link/` and `https://curtu.link/health`. The browser rendered the application. An anonymous request to `/api/v1/auth/refresh` returned the expected `401` and appeared as a console error; this is a non-blocking follow-up, not a production failure.
+
 The deployment retains manifest-bound image IDs and validates the running containers against them. Before activation, it created a mode-`0600` PostgreSQL backup on the same VPS and restored it into an isolated database. This protects the activation path but is NOT disaster recovery because VPS loss can remove both the database and its backup.
 
-## Verification Evidence
+## Original Verification Evidence
+
+The following results belong to the original production delivery. They were not rerun during the 2026-08-26 reconciliation.
 
 | Scope | Command or evidence | Result |
 |---|---|---|
@@ -27,7 +39,7 @@ The deployment retains manifest-bound image IDs and validates the running contai
 | Frontend production build | `(cd frontend && npm run build)` | PASS |
 | Production runtime contract | `bash deploy/production/test-runtime-contract.sh` | PASS |
 | SSH deployment workflow | `bash deploy/production/test-deployment-workflow.sh` | PASS |
-| Exact local production Docker builds | Frontend and backend production definitions at the active revision | PASS: both images carried the expected revision labels |
+| Exact local production Docker builds | Frontend and backend production definitions at initial deployment revision `30eb965` | PASS: both images carried the expected revision labels |
 | Remote activation | `deploy/production/deploy.sh deploy` | PASS: deployment state, release manifest, service health, and running image bindings matched |
 | Public origin | `https://curtu.link/` and `https://curtu.link/health` | PASS: HTTP `200` with valid TLS |
 | Browser rendering | Public page and browser console | PASS; expected anonymous refresh `401` remains a non-blocking console follow-up |
@@ -54,10 +66,10 @@ The original production delivery verified SES SMTP. The repository's intended SM
 - Git remote publication, GHCR image publication, and fully automated continuous deployment remain pending.
 - High availability and complete disaster recovery are not claimed.
 
-## Completed Work
+## Original Completed Work
 
-- Activated exact revision `30eb965932add5988e93164e28364d5f9a39e46a` and retained the previous application release.
-- Verified shared Caddy, TLS, `shortlink-edge`, manifest-bound containers, PostgreSQL, SES SMTP, reputation enforcement, public health, and browser rendering.
+- Activated exact revision `30eb965932add5988e93164e28364d5f9a39e46a` and retained its previous application release.
+- Verified shared Caddy, TLS, `shortlink-edge`, manifest-bound containers, PostgreSQL, SES SMTP, reputation enforcement, public health, and browser rendering at the original production delivery.
 - Proved a same-VPS backup restore before activation and preserved application-only rollback.
 
 ## Next Action

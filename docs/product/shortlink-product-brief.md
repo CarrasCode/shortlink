@@ -17,7 +17,7 @@ The completed Angular vertical provides the root create-link journey with trimme
 
 Link creation now has differentiated, fail-closed abuse protection. Anonymous requests consume effective-IP quotas; authenticated requests atomically consume both owner UUID and effective-IP quotas. HMAC-pseudonymous IP keys and fixed UTC windows are stored in PostgreSQL. The Angular public and dashboard creation surfaces preserve inputs after `429`, announce one generic accessible message, honor only safe `Retry-After` values from 1 through 86,400 seconds, and never retry automatically.
 
-## Reconciliation ledger (2026-08-25)
+## Reconciliation ledger (2026-08-26)
 
 This ledger is ordered by repository code and executable evidence, active task artifacts, this brief, context/handoffs, Obsidian, and Engram discovery. Retained delivery results are dated evidence; this documentation transaction does not rerun application tests or builds.
 
@@ -38,13 +38,13 @@ Creation quotas use PostgreSQL fixed UTC minute and day windows. Anonymous reque
 
 Angular now provides registration, login, manual verification token entry, resend, recovery, manual reset token entry, session bootstrap, cross-tab session synchronization, security/revocation transition, bounded confirmed or degraded logout, and an authenticated owner dashboard. The browser-visible session remains binary, `anonymous | active`; `/api/v1/me` supplies only the verified email needed by the dashboard. Verified owners can optionally create aliases of 3-32 ASCII letters, digits, or hyphens, starting and ending with a letter or digit. Alias identity is case-insensitive while the submitted display form is preserved. Aliases resolve at `/r/{alias}`, appear in owner inventory, and follow the existing delete, restore, and expiry lifecycle. They cannot be changed or reused after reservation. Access and refresh cookies remain HttpOnly, XSRF protects mutations, and JWTs and tokens are not persisted in browser storage. Anonymous creation and exact eight-character root-code redirects remain intact. Full-stack Playwright uses ephemeral JWT keys and isolated test email-log delivery. Production delivery uses the provider-neutral Spring Mail adapter while preserving manual token entry; the intended SMTP configuration is Resend, but the 2026-08-26 reconciliation did not inspect protected SMTP values or establish the active provider. No coverage tooling or percentage threshold is configured.
 
-The initial VPS-only topology is deployed on Contabo at revision `30eb965932add5988e93164e28364d5f9a39e46a`. Existing Dockerized Caddy is the sole public listener and routes ShortLink through `shortlink-edge`. CloudFront, private S3 frontend hosting, and Route 53 remain deferred scale options. No Git remote, GitHub publication, or GHCR image publication is claimed.
+The initial VPS-only topology is deployed on Contabo. A read-only reconciliation on 2026-08-26 established application revision `f5266f4bdeb0dc813db9dffbd1a78203a730d68e` as active and `d4574c5f077c5425aea826b70af46a0a0f65506d` as the retained previous release. Existing Dockerized Caddy is the sole public listener and routes ShortLink through `shortlink-edge`. CloudFront, private S3 frontend hosting, and Route 53 remain deferred scale options.
 
 Link analytics is implemented for verified owners. It counts observed active `302` responses, not destination visits, and excludes unowned links and all non-`302` outcomes. One aggregate history is shared by a generated code and its alias. Owners receive daily UTC detail for the retained twelve-month window and a cumulative lifetime total, including retained inactive histories. Country output uses `Other` for named-country totals below five and explicit `Unknown`; bot output is binary (`BOT_IDENTIFIED` or `NOT_IDENTIFIED_AS_BOT`) and does not infer human activity. IP and User-Agent are transient; raw metadata, cookies, cross-request identifiers, and third-party IP sharing are prohibited. The asynchronous path is at-most-once: drops and write failures may lose analytics but never change the public redirect.
 
-The local Spring trusted-peer primitive accepts one normalized IPv4 or IPv6 client IP only from configured direct Caddy peers and fails closed for untrusted peers and malformed, hostname, multi-hop, or zone-scoped values. Focused tests passed 19/19; full `test` and `verify` passed 69/69. The final isolated Caddy-to-Spring harness passed 8/8 scenarios; cleanup left no resources, and its fixture is absent from the production JAR. Country remains disabled and resolves `Unknown`/`ZZ` without GeoIP.
+The local Spring trusted-peer primitive accepts one normalized IPv4 or IPv6 client IP only from configured direct Caddy peers and fails closed for untrusted peers and malformed, hostname, multi-hop, or zone-scoped values. Focused tests passed 19/19; full `test` and `verify` passed 69/69. The final isolated Caddy-to-Spring harness passed 8/8 scenarios; cleanup left no resources, and its fixture is absent from the production JAR. In that local evidence, country resolution was disabled and returned `Unknown`/`ZZ` without GeoIP.
 
-Production delivery is complete at `30eb965`. Java 21 backend verification passed 120/120; Node `24.19.0` frontend tests passed 149/149; the production build, runtime contract, SSH workflow, and exact local production Docker builds passed. Remote activation verified release state, manifest-bound image IDs, service health, public TLS, `/`, and `/health`. Receipt-driven development remained clone-locally off; ordinary repository policy applied.
+The original production delivery activated `30eb965`. Its recorded evidence was Java 21 backend verification at 120/120, Node `24.19.0` frontend tests at 149/149, and passing production build, runtime contract, SSH workflow, exact local Docker builds, remote activation, public TLS, `/`, and `/health` checks. Those tests and public checks were not rerun during the 2026-08-26 reconciliation. That read-only check established the newer active revision and matched its running frontend/backend image IDs to the active manifest.
 
 ## Planned Technology
 
@@ -60,7 +60,7 @@ Production delivery is complete at `30eb965`. Java 21 backend verification passe
 | API contract | OpenAPI | Planned; not implemented |
 | Testing | JUnit 5, Mockito, Testcontainers, ArchUnit, Vitest, Playwright | Backend verification, focused frontend tests, and repository-owned full-stack browser E2E cover custom aliases and owner analytics; no coverage tooling or threshold is configured |
 | Delivery | GitHub Actions | Backend, frontend, and full-stack E2E CI implemented |
-| Production topology | VPS-only behind existing shared Caddy on `shortlink-edge`; PostgreSQL remains authoritative | Live on Contabo at exact revision `30eb965`; application-only rollback retains the previous release |
+| Production topology | VPS-only behind existing shared Caddy on `shortlink-edge`; PostgreSQL remains authoritative | Live on Contabo at application revision `f5266f4`; application-only rollback retains `d4574c5` |
 
 Exact dependency versions and executable contracts belong in the relevant OpenSpec design and build files, not in this durable brief.
 
@@ -128,7 +128,7 @@ CloudFront, private S3 frontend hosting, and Route 53 are deferred future scale 
 15. Deliver differentiated link-creation rate limits across PostgreSQL, Spring, and both Angular creation surfaces. Completed locally in `9e40095`, `5ac4ec7`, `b7a623d`, and `e056450`; archived in Engram.
 16. Deliver asynchronous destination reputation review. Completed with Google Web Risk; production runs in `enforce` mode, while monitoring and alerting remain pending.
 17. Deliver shared-Caddy ingress, dedicated-network routing, recovery controls, and boundary evidence. Completed and deployed.
-18. Deliver production documentation and activate the exact application release. Completed at `30eb965`; Git remote, GitHub, and GHCR publication remain pending.
+18. Deliver production documentation and activate the exact application release. The initial activation completed at `30eb965`; later releases are tracked in the production handoff. Git remote, GitHub, and GHCR publication remain pending.
 
 Introduce Redis caching or Kafka events only with a bounded vertical that consumes them. Do not add speculative infrastructure ahead of behavior.
 
@@ -151,7 +151,7 @@ Record these as decision gaps in future OpenSpec work; do not silently choose de
 - Account/profile behavior beyond the delivered binary `anonymous | active` session and minimal verified-email `/api/v1/me` response.
 - Owner behavior beyond delivered listing, filtering, pagination, logical deletion, and restoration: destination editing, search, and any future claiming policy. Historical links are currently unowned and unclaimable.
 - Custom expiration and lifecycle semantics beyond immutable aliases and the delivered 30-day restore window. Fixed configurable expiry and public `404`/`410` behavior already exist.
-- Analytics country gates: EU/EEA transparency and legal/privacy validation; legal basis, consent posture, and account-deletion treatment; GeoIP provider/license/update owner; retention/purge and freshness monitoring. Shared Caddy and TLS are deployed, but country remains disabled.
+- Analytics country gates: EU/EEA transparency and legal/privacy validation; legal basis, consent posture, and account-deletion treatment; GeoIP provider/license/update owner; retention/purge and freshness monitoring. Shared Caddy and TLS are deployed; the active revision contains the capability, but production enablement is not established.
 - Redis caching boundaries, invalidation, and degraded behavior.
 - Reputation operational response, monitoring, and alerting for the delivered Google Web Risk enforcement.
 - Kafka event contracts, delivery guarantees, consumers, and external integrations.
@@ -168,6 +168,6 @@ The VPS-only shared-Caddy topology is deployed. Remaining operational gaps are e
 
 The completed [`bootstrap-backend-foundation`](../../openspec/changes/bootstrap-backend-foundation/) proposal, specification, design, and tasks define the executable foundation boundary. Later verticals retain detailed verification in bounded local handoffs. Public documentation summarizes outcomes rather than depending on private-history hashes or Engram identifiers.
 
-Current production evidence is Java 21 backend `verify` 120/120, Node `24.19.0` frontend tests 149/149, frontend production build PASS, runtime contract PASS, SSH deployment workflow PASS, and exact local frontend/backend Docker builds PASS with revision labels. Remote activation, state, manifest, health, image-binding, TLS, `/`, `/health`, and browser-render checks passed. The expected anonymous refresh `401` remains a non-blocking console follow-up.
+Historical production-delivery evidence recorded Java 21 backend `verify` 120/120, Node `24.19.0` frontend tests 149/149, frontend production build PASS, runtime contract PASS, SSH deployment workflow PASS, exact local frontend/backend Docker builds PASS with revision labels, and passing remote activation, TLS, `/`, `/health`, and browser-render checks. The 2026-08-26 read-only reconciliation did not rerun them; it established the current release state, manifest digests, and running image bindings.
 
 The completed rate-limit delivery retains its focused historical evidence: PR3 Java 21 tests passed 33/33, and PR4 focused Angular tests passed 66/66 with production build and Prettier checks passing. Production activation is governed by the newer deployment evidence above. No Git remote, public GitHub PR, push, or GHCR publication is claimed.

@@ -33,7 +33,7 @@ Synchronize canonical repository documentation with delivered analytics, local g
 - Observation is asynchronous and at-most-once. Queue drops and write failures can lose analytics; they do not block or alter redirects.
 - The Spring boundary accepts one normalized IPv4/IPv6 client IP only from configured direct Caddy peers. It fails closed for untrusted, malformed, hostname, multi-hop, and zone-scoped input.
 - The local resolver uses one reusable MaxMind reader in `MEMORY` mode, decodes only `country.iso_code`, performs no network lookup, and never persists IP or User-Agent. Enabled startup fails for a missing, unreadable, corrupt, or non-country MMDB.
-- Country remains disabled by default. While disabled, no MMDB is opened or required and all observations resolve to `Unknown`/`ZZ`; production has not provisioned or enabled the resolver.
+- Country remains disabled by default. While disabled, no MMDB is opened or required and all observations resolve to `Unknown`/`ZZ`. The active application revision contains the configuration-gated capability, but the 2026-08-26 reconciliation did not establish whether country resolution is enabled in production.
 
 ## Release Gates
 
@@ -44,7 +44,7 @@ Synchronize canonical repository documentation with delivered analytics, local g
 - [ ] A licensed production country MMDB is provisioned with an assigned update and rollback procedure.
 - [ ] Stable trusted-Caddy peer configuration and deployment-level evidence cover direct-backend access, spoofed headers, stale trust configuration, and malformed/multi-hop proxy chains.
 - [ ] Retention purge, purge lag, data freshness, queue/write loss, unknown-country rates, and recovery are monitored without raw metadata.
-- [ ] Country enablement remains disabled until all applicable gates pass.
+- [ ] Production country enablement is not established and remains unapproved until all applicable gates pass.
 
 ## Verification Evidence
 
