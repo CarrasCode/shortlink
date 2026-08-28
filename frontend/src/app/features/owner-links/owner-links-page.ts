@@ -8,6 +8,7 @@ import {
   ViewChildren,
   afterRenderEffect,
   inject,
+  signal,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { OwnerLinksStore } from './owner-links-store';
@@ -35,6 +36,7 @@ export class OwnerLinksPage implements AfterViewInit {
   private pendingDeleteSuccess = false;
   private restoreDeleteTrigger = false;
   private handledMutationRevision = 0;
+  protected readonly closingAnalyticsCode = signal<string | null>(null);
   protected formatDate(value: string | null): string {
     return value
       ? new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'short' }).format(
@@ -43,11 +45,49 @@ export class OwnerLinksPage implements AfterViewInit {
       : 'No disponible';
   }
   protected submitSearch(): void {
+    this.closingAnalyticsCode.set(null);
     this.store.searchTo(this.search.value);
   }
   protected clearSearch(): void {
     this.search.setValue('');
+    this.closingAnalyticsCode.set(null);
     this.store.searchTo('');
+  }
+  protected filterTo(filter: Parameters<OwnerLinksStore['filterTo']>[0]): void {
+    this.closingAnalyticsCode.set(null);
+    this.store.filterTo(filter);
+  }
+  protected toggleAnalytics(code: string): void {
+    if (this.store.analyticsCode() !== code) {
+      this.closingAnalyticsCode.set(null);
+      this.store.showAnalytics(code);
+      return;
+    }
+    if (this.closingAnalyticsCode() === code) return;
+
+    if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      this.store.hideAnalytics();
+      return;
+    }
+    this.closingAnalyticsCode.set(code);
+  }
+  protected finishAnalyticsClose(code: string, event: TransitionEvent): void {
+    if (
+      this.closingAnalyticsCode() !== code ||
+      event.target !== event.currentTarget ||
+      event.propertyName !== 'grid-template-rows'
+    )
+      return;
+    this.closingAnalyticsCode.set(null);
+    this.store.hideAnalytics();
+  }
+  protected previousPage(): void {
+    this.closingAnalyticsCode.set(null);
+    this.store.previousPage();
+  }
+  protected nextPage(): void {
+    this.closingAnalyticsCode.set(null);
+    this.store.nextPage();
   }
   protected requestDelete(code: string, event: Event): void {
     const items = this.store.items();
@@ -111,8 +151,9 @@ export class OwnerLinksPage implements AfterViewInit {
       : items[Math.min(this.deletedItemIndex, items.length - 1)]?.code;
     const row = this.linkRows
       ?.toArray()
-      .find((candidate) => candidate.nativeElement.dataset['linkCode'] === preferredCode)
-      ?.nativeElement;
+      .find(
+        (candidate) => candidate.nativeElement.dataset['linkCode'] === preferredCode,
+      )?.nativeElement;
     const target =
       row?.querySelector<HTMLElement>('.short-url') ??
       row ??

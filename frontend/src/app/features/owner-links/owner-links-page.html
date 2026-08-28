@@ -41,11 +41,7 @@
   <div class="toolbar">
     <div class="filter-control">
       <label for="filter">Mostrar enlaces</label>
-      <select
-        id="filter"
-        [value]="store.filter()"
-        (change)="store.filterTo($any($event.target).value)"
-      >
+      <select id="filter" [value]="store.filter()" (change)="filterTo($any($event.target).value)">
         <option value="active">Activos</option>
         <option value="expired">Expirados</option>
         <option value="all">Todos, incluidos los eliminados</option>
@@ -100,7 +96,8 @@
       <div class="confirm-content">
         <h2 id="delete-confirm-title">Confirmar eliminación</h2>
         <p id="delete-confirm-message">
-          ¿Quieres eliminar el enlace <strong>{{ store.confirmationCode() }}</strong>?
+          ¿Quieres eliminar el enlace <strong>{{ store.confirmationCode() }}</strong
+          >?
         </p>
         <div class="confirm-actions">
           <button
@@ -201,36 +198,49 @@
           <button
             type="button"
             data-action="analytics"
-            [attr.aria-expanded]="store.analyticsCode() === link.code"
-            [attr.aria-controls]="'analytics-' + link.code"
-            (click)="
-              store.analyticsCode() === link.code
-                ? store.hideAnalytics()
-                : store.showAnalytics(link.code)
+            [attr.aria-expanded]="
+              store.analyticsCode() === link.code && closingAnalyticsCode() !== link.code
             "
+            [attr.aria-controls]="'analytics-' + link.code"
+            (click)="toggleAnalytics(link.code)"
           >
-            {{ store.analyticsCode() === link.code ? 'Cerrar analíticas' : 'Ver analíticas' }}
+            {{
+              store.analyticsCode() === link.code && closingAnalyticsCode() !== link.code
+                ? 'Cerrar analíticas'
+                : 'Ver analíticas'
+            }}
           </button>
         </div>
 
         @if (store.analyticsCode() === link.code) {
-          <div class="analytics-state" [id]="'analytics-' + link.code">
-            <div class="analytics-toolbar">
-              <h3>Detalle de {{ link.alias ?? link.code }}</h3>
+          <div
+            class="analytics-collapse"
+            [class.closing]="closingAnalyticsCode() === link.code"
+            [attr.aria-hidden]="closingAnalyticsCode() === link.code"
+            [attr.inert]="closingAnalyticsCode() === link.code ? '' : null"
+            [id]="'analytics-' + link.code"
+            (transitionend)="finishAnalyticsClose(link.code, $event)"
+          >
+            <div class="analytics-collapse-inner">
+              <div class="analytics-state">
+                <div class="analytics-toolbar">
+                  <h3>Detalle de {{ link.alias ?? link.code }}</h3>
+                </div>
+                @if (store.analyticsState(); as state) {
+                  @if (state.phase === 'loading') {
+                    <p role="status">Cargando analíticas…</p>
+                  }
+                  @if (state.phase === 'error') {
+                    <p role="alert">
+                      Las analíticas no están disponibles temporalmente. Inténtalo más tarde.
+                    </p>
+                  }
+                  @if (state.phase === 'ready') {
+                    <app-analytics-panel [data]="state.data" />
+                  }
+                }
+              </div>
             </div>
-            @if (store.analyticsState(); as state) {
-              @if (state.phase === 'loading') {
-                <p role="status">Cargando analíticas…</p>
-              }
-              @if (state.phase === 'error') {
-                <p role="alert">
-                  Las analíticas no están disponibles temporalmente. Inténtalo más tarde.
-                </p>
-              }
-              @if (state.phase === 'ready') {
-                <app-analytics-panel [data]="state.data" />
-              }
-            }
           </div>
         }
       </li>
@@ -238,8 +248,8 @@
   </ul>
 
   <nav class="pagination" aria-label="Páginas de enlaces">
-    <button type="button" (click)="store.previousPage()" [disabled]="!store.canPrevious()">
+    <button type="button" (click)="previousPage()" [disabled]="!store.canPrevious()">
       Anterior</button
-    ><button type="button" (click)="store.nextPage()" [disabled]="!store.next()">Siguiente</button>
+    ><button type="button" (click)="nextPage()" [disabled]="!store.next()">Siguiente</button>
   </nav>
 </section>

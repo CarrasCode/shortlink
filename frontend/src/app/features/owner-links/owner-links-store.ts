@@ -35,6 +35,7 @@ export class OwnerLinksStore {
   private ownerAnalyticsRequest = 0;
   load(filter = this.filter(), cursor?: string): void {
     const request = ++this.listRequest;
+    this.hideAnalytics();
     this.filter.set(filter);
     this.listError.set('');
     this.phase.set('loading');

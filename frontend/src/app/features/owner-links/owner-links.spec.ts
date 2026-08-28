@@ -13,6 +13,7 @@ describe('owner dashboard', () => {
   let http: HttpTestingController;
   let showModalCalls: number;
   beforeEach(async () => {
+    stubReducedMotion(false);
     showModalCalls = 0;
     HTMLDialogElement.prototype.showModal = function () {
       showModalCalls += 1;
@@ -36,6 +37,7 @@ describe('owner dashboard', () => {
   afterEach(() => {
     TestBed.inject(NotificationStore).clear();
     http.verify();
+    vi.unstubAllGlobals();
   });
   const page = () => fixture.nativeElement as HTMLElement;
   const data = { email: 'owner@example.com', emailVerified: true };
@@ -437,15 +439,100 @@ describe('owner dashboard', () => {
     const toggle = page().querySelector('[data-action="analytics"]') as HTMLButtonElement;
     expect(toggle.textContent).toContain('Cerrar analíticas');
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    toggle.focus();
     toggle.click();
     fixture.detectChanges();
+    const closingPanel = page().querySelector('#analytics-Ab12cd34') as HTMLElement;
+    expect(closingPanel.textContent).toContain('Redirecciones activas observadas');
+    expect(closingPanel.classList).toContain('closing');
+    expect(closingPanel.getAttribute('aria-hidden')).toBe('true');
+    expect(closingPanel.hasAttribute('inert')).toBe(true);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.textContent).toContain('Ver analíticas');
+    expect(document.activeElement).toBe(toggle);
+
+    toggle.click();
+    fixture.detectChanges();
+    dispatchTransitionEnd(closingPanel, 'opacity');
+    dispatchTransitionEnd(
+      closingPanel.querySelector('app-analytics-panel') as HTMLElement,
+      'grid-template-rows',
+    );
+    fixture.detectChanges();
+    expect(page().querySelector('#analytics-Ab12cd34')).toBe(closingPanel);
+
+    dispatchTransitionEnd(closingPanel, 'grid-template-rows');
+    fixture.detectChanges();
     expect(page().querySelector('#analytics-Ab12cd34')).toBeNull();
-    expect(page().querySelector('[data-action="analytics"]')?.getAttribute('aria-expanded')).toBe(
-      'false',
-    );
-    expect(page().querySelector('[data-action="analytics"]')?.textContent).toContain(
-      'Ver analíticas',
-    );
+  });
+
+  it('closes per-link analytics immediately when reduced motion is preferred', () => {
+    stubReducedMotion(true);
+    loadDashboard();
+    const toggle = page().querySelector('[data-action="analytics"]') as HTMLButtonElement;
+    toggle.click();
+    http.expectOne('/api/v1/me/links/Ab12cd34/analytics').flush(globalAnalytics);
+    fixture.detectChanges();
+
+    toggle.click();
+    fixture.detectChanges();
+
+    expect(page().querySelector('#analytics-Ab12cd34')).toBeNull();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('discards a pending close when switching, filtering, or searching', () => {
+    const second = { ...link, code: 'Ef56gh78', shortUrl: 'https://short.link/Ef56gh78' };
+    http.expectOne('/api/v1/me').flush(data);
+    flushGlobal();
+    http
+      .expectOne('/api/v1/me/links?filter=active&limit=20')
+      .flush({ items: [link, second], nextCursor: null });
+    fixture.detectChanges();
+
+    let toggles = page().querySelectorAll<HTMLButtonElement>('[data-action="analytics"]');
+    toggles[0].click();
+    http.expectOne('/api/v1/me/links/Ab12cd34/analytics').flush(globalAnalytics);
+    fixture.detectChanges();
+    toggles[0].click();
+    fixture.detectChanges();
+    toggles[1].click();
+    http.expectOne('/api/v1/me/links/Ef56gh78/analytics').flush({
+      ...globalAnalytics,
+      lifetimeTotal: 22,
+    });
+    fixture.detectChanges();
+    expect(page().querySelector('#analytics-Ab12cd34')).toBeNull();
+    expect(page().querySelector('#analytics-Ef56gh78')?.textContent).toContain('22');
+
+    toggles = page().querySelectorAll<HTMLButtonElement>('[data-action="analytics"]');
+    toggles[1].click();
+    fixture.detectChanges();
+    const filter = page().querySelector('#filter') as HTMLSelectElement;
+    filter.value = 'expired';
+    filter.dispatchEvent(new Event('change'));
+    http
+      .expectOne('/api/v1/me/links?filter=expired&limit=20')
+      .flush({ items: [link], nextCursor: null });
+    fixture.detectChanges();
+    expect(page().querySelector('.analytics-collapse')).toBeNull();
+
+    const currentToggle = page().querySelector('[data-action="analytics"]') as HTMLButtonElement;
+    currentToggle.click();
+    http.expectOne('/api/v1/me/links/Ab12cd34/analytics').flush(globalAnalytics);
+    fixture.detectChanges();
+    currentToggle.click();
+    const search = page().querySelector('#link-search') as HTMLInputElement;
+    search.value = 'different';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    page()
+      .querySelector('.search')
+      ?.dispatchEvent(new Event('submit', { cancelable: true }));
+    http
+      .expectOne('/api/v1/me/links?filter=expired&limit=20&q=different')
+      .flush({ items: [], nextCursor: null });
+    fixture.detectChanges();
+    expect(page().querySelector('.analytics-collapse')).toBeNull();
   });
 
   it('announces stale and unavailable analytics states', () => {
@@ -469,6 +556,11 @@ describe('owner dashboard', () => {
     fixture.detectChanges();
     expect(page().textContent).toContain('Los datos pueden estar desactualizados');
     page().querySelector('[data-action="analytics"]')?.dispatchEvent(new Event('click'));
+    fixture.detectChanges();
+    dispatchTransitionEnd(
+      page().querySelector('.analytics-collapse') as HTMLElement,
+      'grid-template-rows',
+    );
     fixture.detectChanges();
     page().querySelector('[data-action="analytics"]')?.dispatchEvent(new Event('click'));
     http
@@ -840,5 +932,27 @@ describe('owner dashboard', () => {
 
   function flushGlobal(response = globalAnalytics): void {
     http.expectOne('/api/v1/me/analytics').flush(response);
+  }
+
+  function dispatchTransitionEnd(target: HTMLElement, propertyName: string): void {
+    const event = new Event('transitionend', { bubbles: true }) as TransitionEvent;
+    Object.defineProperty(event, 'propertyName', { value: propertyName });
+    target.dispatchEvent(event);
+  }
+
+  function stubReducedMotion(matches: boolean): void {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches,
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(() => true),
+      })),
+    );
   }
 });

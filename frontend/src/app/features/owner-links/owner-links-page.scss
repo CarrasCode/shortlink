@@ -265,8 +265,22 @@ dd {
   border-top: 1px solid var(--border);
   text-align: right;
 }
-.analytics-state {
+.analytics-collapse {
   grid-column: 1 / -1;
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 240ms ease,
+    opacity 180ms ease;
+}
+.analytics-collapse.closing {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.analytics-collapse-inner {
+  min-height: 0;
+  overflow: hidden;
 }
 .analytics-toolbar {
   margin-bottom: 0.75rem;
@@ -300,7 +314,7 @@ dd {
     grid-template-columns: 1fr;
   }
   .actions,
-  .analytics-state {
+  .analytics-collapse {
     grid-column: 1;
   }
   .actions button {
@@ -311,5 +325,10 @@ dd {
   }
   .search-row input {
     flex: 1 1 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .analytics-collapse {
+    transition: none;
   }
 }
