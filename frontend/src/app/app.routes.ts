@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { CreateLinkPage } from './features/create-link/create-link-page';
+import { PrivacyPolicyPage } from './features/privacy/privacy-policy-page';
 import { authenticatedGuard, forcedAnonymousGuard } from './features/auth/auth.guard';
 import { CheckEmailPage } from './features/auth/check-email-page';
 import { LoginPage } from './features/auth/login-page';
@@ -17,6 +18,7 @@ export const routes: Routes = [
   { path: 'dashboard', loadComponent: () => import('./features/owner-links/owner-links-page').then(({ OwnerLinksPage }) => OwnerLinksPage), canMatch: [authenticatedGuard] },
   { path: 'app', children: [
     { path: '', pathMatch: 'full', redirectTo: 'login' },
+    { path: 'privacidad', component: PrivacyPolicyPage },
     { path: 'register', component: RegisterPage },
     { path: 'login', component: LoginPage },
     { path: 'logout', component: LogoutSessionPage },
