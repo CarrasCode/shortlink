@@ -414,6 +414,12 @@ describe('owner dashboard', () => {
     page().querySelector('[data-action="analytics"]')?.dispatchEvent(new Event('click'));
     fixture.detectChanges();
     expect(page().textContent).toContain('Cargando analíticas');
+    const openingPanel = page().querySelector('#analytics-Ab12cd34') as HTMLElement;
+    const openingToggle = page().querySelector('[data-action="analytics"]') as HTMLButtonElement;
+    expect(openingPanel.classList).not.toContain('closing');
+    expect(openingPanel.getAttribute('aria-hidden')).toBe('false');
+    expect(openingPanel.hasAttribute('inert')).toBe(false);
+    expect(openingToggle.getAttribute('aria-expanded')).toBe('true');
     http.expectOne('/api/v1/me/links/Ab12cd34/analytics').flush({
       lifetimeTotal: 7,
       daily: [
@@ -427,6 +433,9 @@ describe('owner dashboard', () => {
       stale: false,
     });
     fixture.detectChanges();
+    const loadedAnalytics = page().querySelector('.analytics-loaded') as HTMLElement;
+    expect(loadedAnalytics.hasAttribute('aria-hidden')).toBe(false);
+    expect(loadedAnalytics.querySelector('app-analytics-panel')).not.toBeNull();
     expect(page().textContent).toContain('Redirecciones activas observadas');
     expect(page().textContent).toContain('7');
     expect(page().textContent).toContain('Estados Unidos');

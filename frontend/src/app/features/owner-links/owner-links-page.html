@@ -236,7 +236,9 @@
                     </p>
                   }
                   @if (state.phase === 'ready') {
-                    <app-analytics-panel [data]="state.data" />
+                    <div class="analytics-loaded">
+                      <app-analytics-panel [data]="state.data" />
+                    </div>
                   }
                 }
               </div>

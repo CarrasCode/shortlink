@@ -273,6 +273,11 @@ dd {
   transition:
     grid-template-rows 240ms ease,
     opacity 180ms ease;
+
+  @starting-style {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
 }
 .analytics-collapse.closing {
   grid-template-rows: 0fr;
@@ -294,6 +299,18 @@ dd {
   padding: 1rem;
   border-radius: 0.7rem;
   background: var(--soft-coral);
+}
+.analytics-loaded {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 180ms ease-out,
+    transform 180ms ease-out;
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(0.25rem);
+  }
 }
 .pagination {
   display: flex;
@@ -328,7 +345,8 @@ dd {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .analytics-collapse {
+  .analytics-collapse,
+  .analytics-loaded {
     transition: none;
   }
 }
