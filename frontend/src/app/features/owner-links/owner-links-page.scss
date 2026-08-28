@@ -95,8 +95,7 @@ select,
   font-size: 0.8rem;
   text-align: right;
 }
-.state-panel,
-.confirm {
+.state-panel {
   margin: 1rem 0;
   padding: 1.25rem;
   border: 1px solid var(--border);
@@ -104,12 +103,53 @@ select,
   background: var(--surface);
 }
 .confirm {
-  border-color: rgb(163 58 45 / 0.45);
+  position: fixed;
+  inset: 0;
+  width: min(calc(100% - 2rem), 32rem);
+  max-height: min(calc(100dvh - 2rem), 32rem);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid rgb(163 58 45 / 0.45);
+  border-radius: var(--radius);
+  color: var(--carbon);
+  background: var(--surface);
+  box-shadow: 0 1.5rem 4rem rgb(35 23 16 / 0.28);
+}
+.confirm::backdrop {
+  background: rgb(35 23 16 / 0.58);
+  backdrop-filter: blur(2px);
+}
+.confirm-content {
+  padding: clamp(1.4rem, 4vw, 2rem);
+}
+.confirm h2 {
+  margin: 0;
+  color: var(--danger);
+  font-size: clamp(1.65rem, 5vw, 2.25rem);
+  letter-spacing: -0.04em;
+}
+.confirm p {
+  margin: 0.8rem 0 1.5rem;
+  color: var(--warm-gray);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
 }
 .confirm p strong {
-  display: block;
-  margin-bottom: 0.35rem;
-  color: var(--danger);
+  color: var(--carbon);
+  font-family: var(--mono);
+}
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+.confirm-actions button + button {
+  margin-left: 0;
+}
+button.danger {
+  border-color: var(--danger);
+  background: var(--danger);
 }
 button {
   min-height: 2.75rem;

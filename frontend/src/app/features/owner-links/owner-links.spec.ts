@@ -11,7 +11,13 @@ import { CUTTER_REDUCED_MOTION } from '../create-link/cutting-scissors';
 describe('owner dashboard', () => {
   let fixture: ComponentFixture<OwnerLinksPage>;
   let http: HttpTestingController;
+  let showModalCalls: number;
   beforeEach(async () => {
+    showModalCalls = 0;
+    HTMLDialogElement.prototype.showModal = function () {
+      showModalCalls += 1;
+      this.setAttribute('open', '');
+    };
     await TestBed.configureTestingModule({
       imports: [OwnerLinksPage],
       providers: [
@@ -136,7 +142,7 @@ describe('owner dashboard', () => {
     expect(page().querySelector('.link-card .sr-only')?.textContent).toContain('Estado: activo');
   });
 
-  it('filters, paginates opaque cursors, confirms delete, and restores deleted rows', async () => {
+  it('filters, paginates opaque cursors, confirms delete, and restores deleted rows', () => {
     http.expectOne('/api/v1/me').flush(data);
     flushGlobal();
     http
@@ -145,8 +151,13 @@ describe('owner dashboard', () => {
     fixture.detectChanges();
     (page().querySelector('.link-card .actions .secondary') as HTMLButtonElement).click();
     fixture.detectChanges();
+    const dialog = page().querySelector('dialog.confirm') as HTMLDialogElement;
+    expect(showModalCalls).toBe(1);
+    expect(dialog.open).toBe(true);
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(dialog.getAttribute('aria-labelledby')).toBe('delete-confirm-title');
     expect(page().textContent).toContain('¿Quieres eliminar el enlace Ab12cd34?');
-    (page().querySelector('.confirm button') as HTMLButtonElement).click();
+    (page().querySelector('[data-action="confirm-delete"]') as HTMLButtonElement).click();
     http
       .expectOne('/api/v1/me/links/Ab12cd34')
       .flush(null, { status: 204, statusText: 'No Content' });
@@ -154,8 +165,8 @@ describe('owner dashboard', () => {
       .expectOne('/api/v1/me/links?filter=active&limit=20')
       .flush({ items: [], nextCursor: null });
     fixture.detectChanges();
-    await new Promise((resolve) => setTimeout(resolve));
-    expect(page().querySelector('#dashboard-title')).toBe(document.activeElement);
+    expect(page().querySelector('#owner-empty')).toBe(document.activeElement);
+    expect(page().querySelector('#dashboard-title')).not.toBe(document.activeElement);
     expect(notificationMessages()).toContain('Enlace eliminado.');
     (page().querySelector('#filter') as HTMLSelectElement).value = 'expired';
     (page().querySelector('#filter') as HTMLSelectElement).dispatchEvent(new Event('change'));
@@ -192,8 +203,96 @@ describe('owner dashboard', () => {
     fixture.detectChanges();
     expect(notificationMessages()).toContain('Enlace restaurado.');
     expect(page().textContent).not.toContain('Enlace restaurado.');
-    await new Promise((resolve) => setTimeout(resolve));
     expect(page().querySelector('#dashboard-title') as HTMLElement).toBe(document.activeElement);
+  });
+
+  it('focuses the next or previous surviving link after successful deletion', () => {
+    const first = { ...link, code: 'First111', shortUrl: 'https://short.link/First111' };
+    const last = { ...link, code: 'Last3333', shortUrl: 'https://short.link/Last3333' };
+    http.expectOne('/api/v1/me').flush(data);
+    flushGlobal();
+    http
+      .expectOne('/api/v1/me/links?filter=active&limit=20')
+      .flush({ items: [first, link, last], nextCursor: null });
+    fixture.detectChanges();
+
+    const deleteButtons = page().querySelectorAll<HTMLButtonElement>('.actions .secondary');
+    deleteButtons[1].click();
+    fixture.detectChanges();
+    (page().querySelector('[data-action="confirm-delete"]') as HTMLButtonElement).click();
+    http
+      .expectOne('/api/v1/me/links/Ab12cd34')
+      .flush(null, { status: 204, statusText: 'No Content' });
+    http
+      .expectOne('/api/v1/me/links?filter=active&limit=20')
+      .flush({ items: [first, last], nextCursor: null });
+    fixture.detectChanges();
+
+    expect(document.activeElement).toBe(
+      page().querySelector('[data-link-code="Last3333"] .short-url'),
+    );
+    expect(document.activeElement).not.toBe(page().querySelector('#dashboard-title'));
+
+    (
+      page().querySelector('[data-link-code="Last3333"] .actions .secondary') as HTMLButtonElement
+    ).click();
+    fixture.detectChanges();
+    (page().querySelector('[data-action="confirm-delete"]') as HTMLButtonElement).click();
+    http
+      .expectOne('/api/v1/me/links/Last3333')
+      .flush(null, { status: 204, statusText: 'No Content' });
+    http
+      .expectOne('/api/v1/me/links?filter=active&limit=20')
+      .flush({ items: [first], nextCursor: null });
+    fixture.detectChanges();
+
+    expect(document.activeElement).toBe(
+      page().querySelector('[data-link-code="First111"] .short-url'),
+    );
+  });
+
+  it('handles the dialog cancel event and explicit cancel action with coherent focus', () => {
+    http.expectOne('/api/v1/me').flush(data);
+    flushGlobal();
+    http
+      .expectOne('/api/v1/me/links?filter=active&limit=20')
+      .flush({ items: [link], nextCursor: null });
+    fixture.detectChanges();
+    const trigger = page().querySelector('.link-card .actions .secondary') as HTMLButtonElement;
+
+    trigger.click();
+    fixture.detectChanges();
+
+    const dialog = page().querySelector('dialog.confirm') as HTMLDialogElement;
+    const cancel = dialog.querySelector('[data-action="cancel-delete"]') as HTMLButtonElement;
+    expect(showModalCalls).toBe(1);
+    expect(dialog.open).toBe(true);
+    expect(document.activeElement).toBe(cancel);
+
+    const cancelEvent = new Event('cancel', { cancelable: true });
+    dialog.dispatchEvent(cancelEvent);
+    fixture.detectChanges();
+
+    expect(cancelEvent.defaultPrevented).toBe(true);
+    expect(page().querySelector('dialog.confirm')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+
+    trigger.click();
+    fixture.detectChanges();
+    expect(showModalCalls).toBe(2);
+
+    const reopenedDialog = page().querySelector('dialog.confirm') as HTMLDialogElement;
+    const reopenedCancel = reopenedDialog.querySelector(
+      '[data-action="cancel-delete"]',
+    ) as HTMLButtonElement;
+    expect(document.activeElement).toBe(reopenedCancel);
+
+    reopenedCancel.click();
+    fixture.detectChanges();
+
+    expect(page().querySelector('dialog.confirm')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+    http.expectNone('/api/v1/me/links/Ab12cd34');
   });
 
   it('announces non-session errors', () => {
@@ -230,10 +329,11 @@ describe('owner dashboard', () => {
     });
     fixture.detectChanges();
 
+    const deleteTrigger = page().querySelector('.actions .secondary') as HTMLButtonElement;
     if (operation === 'delete') {
-      (page().querySelector('.actions .secondary') as HTMLButtonElement).click();
+      deleteTrigger.click();
       fixture.detectChanges();
-      (page().querySelector('.confirm button') as HTMLButtonElement).click();
+      (page().querySelector('[data-action="confirm-delete"]') as HTMLButtonElement).click();
       http
         .expectOne('/api/v1/me/links/Ab12cd34')
         .flush({}, { status: 503, statusText: 'Unavailable' });
@@ -248,6 +348,7 @@ describe('owner dashboard', () => {
     expect(notificationMessages()).toContain(message);
     expect(page().textContent).not.toContain('No pudimos cargar tus enlaces');
     expect(page().textContent).toContain('Ab12cd34');
+    if (operation === 'delete') expect(document.activeElement).toBe(deleteTrigger);
   });
 
   it('routes a lost session to sign in without storage', async () => {
