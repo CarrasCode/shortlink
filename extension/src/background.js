@@ -40,7 +40,7 @@ export function registerBackground(chromeApi, createLink = createShortLink) {
 
     const publicUrl = await createLink(destination);
     await copyToClipboard(publicUrl);
-    await notify('Enlace recortado y copiado', publicUrl);
+    await notify('Enlace acortado y copiado', publicUrl);
   }
 
   async function copyToClipboard(text) {

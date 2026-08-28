@@ -1,12 +1,16 @@
 {
   "manifest_version": 3,
-  "name": "curtu - Acortador de enlaces",
+  "name": "curtu: acortador de enlaces",
   "version": "0.1.0",
-  "description": "Acorta enlaces HTTP(S) desde el menú contextual y copia el resultado.",
+  "description": "Acorta enlaces desde el menú contextual y copia automáticamente el enlace corto.",
   "minimum_chrome_version": "116",
   "permissions": ["clipboardWrite", "contextMenus", "notifications", "offscreen"],
   "host_permissions": ["https://curtu.link/*"],
   "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
+  "action": {
+    "default_title": "Privacidad al acortar con curtu",
+    "default_popup": "disclosure.html"
+  },
   "background": {
     "service_worker": "src/background.js",
     "type": "module"

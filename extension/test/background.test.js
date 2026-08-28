@@ -62,7 +62,7 @@ test('click routing serializes work, copies through offscreen, and notifies succ
   assert.deepEqual(mock.calls.messages.map(({ text }) => text), ['https://curtu.link/1', 'https://curtu.link/2']);
   assert.equal(mock.calls.documents, 2);
   assert.equal(mock.calls.closed, 2);
-  assert.deepEqual(mock.calls.notifications.map(({ title }) => title), ['Enlace recortado y copiado', 'Enlace recortado y copiado']);
+  assert.deepEqual(mock.calls.notifications.map(({ title }) => title), ['Enlace acortado y copiado', 'Enlace acortado y copiado']);
   assert.ok(mock.calls.notifications.every(({ iconUrl }) => iconUrl === 'chrome-extension://id/icons/icon-128.png'));
 });
 

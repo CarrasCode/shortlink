@@ -1,0 +1,74 @@
+:root {
+  color-scheme: light;
+  font-family: ui-rounded, "Avenir Next", "Segoe UI", sans-serif;
+  color: #201a18;
+  background: #fffaf6;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  width: 22rem;
+  margin: 0;
+}
+
+main {
+  padding: 1rem;
+}
+
+header {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  padding-bottom: 0.8rem;
+  border-bottom: 1px solid #dfd3cc;
+}
+
+header img {
+  flex: 0 0 auto;
+}
+
+h1 {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.45rem;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+}
+
+p {
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.summary {
+  margin: 0.85rem 0;
+  font-weight: 650;
+}
+
+.assurance {
+  margin: 0 0 0.85rem;
+  padding: 0.7rem;
+  border-radius: 0.45rem;
+  color: #443933;
+  background: #f3e9e2;
+}
+
+a {
+  display: block;
+  padding: 0.72rem 0.9rem;
+  border-radius: 0.45rem;
+  color: #fff;
+  font-size: 0.84rem;
+  font-weight: 750;
+  text-align: center;
+  text-decoration: none;
+  background: #a63821;
+}
+
+a:focus-visible {
+  outline: 3px solid #201a18;
+  outline-offset: 2px;
+}

@@ -5,6 +5,9 @@
 # Maven build output
 /backend/target/
 
+# Generated browser extension upload archives
+/extension/dist/
+
 # Downloaded GeoLite2 database binary (see backend/scripts/fetch-geolite2-country.sh)
 /backend/.geodata/
 

@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "package": "node scripts/package.mjs",
     "test": "node --test",
-    "validate": "node --check src/background.js && node --check src/api.js && node --check src/links.js && node --check offscreen.js && node scripts/validate.mjs"
+    "validate": "node --check src/background.js && node --check src/api.js && node --check src/links.js && node --check offscreen.js && node --check scripts/package.mjs && node scripts/validate.mjs"
   }
 }

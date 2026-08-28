@@ -1,8 +1,28 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 import { createShortLink, CreateLinkError } from '../src/api.js';
 import { destinationFromContext, normalizeHttpUrl } from '../src/links.js';
+
+test('privacy disclosure is concise, static, and cannot initiate requests', async () => {
+  const disclosure = await readFile(new URL('../disclosure.html', import.meta.url), 'utf8');
+  const disclosureText = disclosure.replace(/\s+/g, ' ');
+  assert.match(disclosure, /<h1>Antes de acortar<\/h1>/);
+  assert.ok(
+    disclosureText.includes(
+      'Al usar curtu, la URL completa que elegiste se envía al servicio de curtu para crear el enlace corto y a Google Web Risk para comprobar amenazas.',
+    ),
+  );
+  assert.ok(
+    disclosureText.includes(
+      'Nada se envía al abrir este panel. Cada envío requiere que elijas una opción de curtu en el menú contextual.',
+    ),
+  );
+  assert.doesNotMatch(disclosure, /Contabo|dirección IP|Conservación/);
+  assert.match(disclosure, /https:\/\/curtu\.link\/app\/privacidad/);
+  assert.doesNotMatch(disclosure, /<(script|form)\b|\bfetch\s*\(|XMLHttpRequest/i);
+});
 
 test('accepts absolute HTTP(S) URLs and rejects malformed or credentialed input', () => {
   assert.equal(normalizeHttpUrl(' https://example.com/a?q=1 '), 'https://example.com/a?q=1');
