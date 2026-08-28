@@ -123,6 +123,10 @@ export class CreateLinkPage {
     });
   }
 
+  protected warmUpAnimation(): void {
+    this.cutter?.warmUp();
+  }
+
   protected applyAliasSuggestion(suggestion: string): void {
     this.alias.setValue(suggestion);
     this.changeDetector.detectChanges();

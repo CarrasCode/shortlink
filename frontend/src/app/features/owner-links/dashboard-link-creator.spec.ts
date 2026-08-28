@@ -6,22 +6,27 @@ import { gsap } from 'gsap';
 
 import { DashboardLinkCreator } from './dashboard-link-creator';
 import { RATE_LIMITED_CREATE_LINK_MESSAGE } from '../create-link/create-link-api';
-import { CUTTER_REDUCED_MOTION } from '../create-link/cutting-scissors';
+import { CUTTER_GSAP_LOADER, CUTTER_REDUCED_MOTION } from '../create-link/cutting-scissors';
 import { NotificationStore } from '../../shared/notifications/notification-store';
 
 describe('DashboardLinkCreator', () => {
   let fixture: ComponentFixture<DashboardLinkCreator>;
   let http: HttpTestingController;
+  let gsapLoader: ReturnType<typeof vi.fn>;
+  let reducedMotion: boolean;
 
   beforeEach(async () => {
     gsap.globalTimeline.timeScale(100);
+    gsapLoader = vi.fn(() => Promise.resolve(gsap));
+    reducedMotion = true;
     await TestBed.configureTestingModule({
       imports: [DashboardLinkCreator],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
-        { provide: CUTTER_REDUCED_MOTION, useValue: () => true },
+        { provide: CUTTER_REDUCED_MOTION, useFactory: () => () => reducedMotion },
+        { provide: CUTTER_GSAP_LOADER, useFactory: () => gsapLoader },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(DashboardLinkCreator);
@@ -100,6 +105,16 @@ describe('DashboardLinkCreator', () => {
     );
     expect(fixture.nativeElement.querySelectorAll('.url-piece')).toHaveLength(2);
     http.expectOne('/api/v1/links');
+  });
+
+  it('routes dashboard destination focus and paste through one warm-up', () => {
+    reducedMotion = false;
+    const input = fixture.nativeElement.querySelector('#dashboard-destination') as HTMLInputElement;
+
+    input.dispatchEvent(new FocusEvent('focus'));
+    input.dispatchEvent(new Event('paste'));
+
+    expect(gsapLoader).toHaveBeenCalledOnce();
   });
 
   function submit(): void {

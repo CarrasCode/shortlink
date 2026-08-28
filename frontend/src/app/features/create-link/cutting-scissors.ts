@@ -8,9 +8,19 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { gsap } from 'gsap';
 
 import { CUTTER_AUDIO_FACTORY, CutterAudio } from './cutting-scissors-audio';
+
+export type GsapEngine = (typeof import('gsap'))['gsap'];
+
+let gsapLoad: Promise<GsapEngine> | undefined;
+
+export const CUTTER_GSAP_LOADER = new InjectionToken<() => Promise<GsapEngine>>(
+  'CUTTER_GSAP_LOADER',
+  {
+    factory: () => () => (gsapLoad ??= import('gsap').then(({ gsap }) => gsap)),
+  },
+);
 
 export const CUTTER_REDUCED_MOTION = new InjectionToken<() => boolean>('CUTTER_REDUCED_MOTION', {
   factory: () => () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
@@ -134,13 +144,20 @@ export class CuttingScissors implements OnDestroy {
 
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly reducedMotion = inject(CUTTER_REDUCED_MOTION);
+  private readonly loadGsap = inject(CUTTER_GSAP_LOADER);
   private readonly audio: CutterAudio = inject(CUTTER_AUDIO_FACTORY)();
-  private context?: gsap.Context;
-  private activeTimeline?: gsap.core.Timeline;
+  private gsap?: GsapEngine;
+  private engineLoad?: Promise<GsapEngine | null>;
+  private context?: ReturnType<GsapEngine['context']>;
+  private activeTimeline?: ReturnType<GsapEngine['timeline']>;
   private setupFinished: Promise<void> | null = null;
   private preliminaryFinished: Promise<void> | null = null;
   private cutTargets: CutTarget[] = [];
   private carriageStartX = 0;
+
+  warmUp(): void {
+    if (!this.reducedMotion()) void this.ensureGsap();
+  }
 
   begin(material: string): void {
     this.cancel();
@@ -151,10 +168,14 @@ export class CuttingScissors implements OnDestroy {
     this.useAudio((audio) => audio.prepare());
     if (this.reducedMotion()) return;
 
-    this.setupFinished = this.waitForLayout().then(() => this.setupAnimation(cycle));
+    this.setupFinished = this.ensureGsap().then(async (engine) => {
+      if (!engine || cycle !== this.cycle) return;
+      await this.waitForLayout();
+      this.setupAnimation(cycle, engine);
+    });
   }
 
-  private setupAnimation(cycle: number): void {
+  private setupAnimation(cycle: number, engine: GsapEngine): void {
     if (cycle !== this.cycle) return;
 
     const surface = this.surface.nativeElement;
@@ -174,13 +195,13 @@ export class CuttingScissors implements OnDestroy {
       })
       .reverse();
     const preliminaryCuts = this.cutTargets.slice(0, -1);
-    this.context = gsap.context(() => {
-      gsap.set(carriage, {
+    this.context = engine.context(() => {
+      engine.set(carriage, {
         autoAlpha: 0,
         x: this.cutTargets[0]?.carriageX ?? this.carriageStartX,
       });
-      gsap.set(burst, { autoAlpha: 0, scale: 0.35, rotation: -12 });
-      gsap.set(scissors, { clearProps: 'all' });
+      engine.set(burst, { autoAlpha: 0, scale: 0.35, rotation: -12 });
+      engine.set(scissors, { clearProps: 'all' });
       this.resetScissorHalves();
     }, surface);
 
@@ -202,20 +223,21 @@ export class CuttingScissors implements OnDestroy {
   }
 
   complete(): boolean | Promise<boolean> {
-    const cycle = this.cycle;
     if (this.reducedMotion()) {
+      this.revertAnimationCycle();
       this.prepareResultLayout(false);
       this.stabilizeResultLayout();
       return true;
     }
 
-    return this.finish(cycle);
+    return this.finish(this.cycle);
   }
 
   fail(): boolean | Promise<boolean> {
     if (this.phase() === 'idle') return true;
     this.useAudio((audio) => audio.silence());
     if (this.reducedMotion()) {
+      this.revertAnimationCycle();
       this.phase.set('error');
       return true;
     }
@@ -226,6 +248,10 @@ export class CuttingScissors implements OnDestroy {
   private async restore(cycle: number): Promise<boolean> {
     await this.setupFinished;
     if (cycle !== this.cycle) return false;
+    if (!this.gsap) {
+      this.phase.set('error');
+      return true;
+    }
     ++this.cycle;
 
     this.stopActiveTimeline();
@@ -260,28 +286,25 @@ export class CuttingScissors implements OnDestroy {
   }
 
   cancel(): void {
-    ++this.cycle;
     this.useAudio((audio) => audio.silence());
-    this.stopActiveTimeline();
-    this.context?.revert();
-    this.context = undefined;
-    const surface = this.surface.nativeElement;
-    gsap.set(
-      [
-        surface,
-        this.strip.nativeElement,
-        this.carriage.nativeElement,
-        this.scissors.nativeElement,
-        this.burst.nativeElement,
-        this.resultSlot.nativeElement,
-        surface.querySelector('.result'),
-        ...this.pieces(),
-      ].filter(Boolean),
-      { clearProps: 'all' },
-    );
+    this.revertAnimationCycle();
+    if (this.gsap) {
+      const surface = this.surface.nativeElement;
+      this.gsap.set(
+        [
+          surface,
+          this.strip.nativeElement,
+          this.carriage.nativeElement,
+          this.scissors.nativeElement,
+          this.burst.nativeElement,
+          this.resultSlot.nativeElement,
+          surface.querySelector('.result'),
+          ...this.pieces(),
+        ].filter(Boolean),
+        { clearProps: 'all' },
+      );
+    }
     this.resetScissorHalves();
-    this.setupFinished = null;
-    this.preliminaryFinished = null;
     this.cutTargets = [];
     this.carriageStartX = 0;
     this.fragments.set([]);
@@ -298,6 +321,11 @@ export class CuttingScissors implements OnDestroy {
   private async finish(cycle: number): Promise<boolean> {
     await this.setupFinished;
     if (cycle !== this.cycle) return false;
+    if (!this.gsap) {
+      this.prepareResultLayout(false);
+      this.stabilizeResultLayout();
+      return true;
+    }
     await this.preliminaryFinished;
     if (cycle !== this.cycle) return false;
     this.stopActiveTimeline();
@@ -336,7 +364,7 @@ export class CuttingScissors implements OnDestroy {
   }
 
   private addCut(
-    timeline: gsap.core.Timeline,
+    timeline: ReturnType<GsapEngine['timeline']>,
     target: CutTarget,
     index: number,
     isFinal: boolean,
@@ -422,7 +450,7 @@ export class CuttingScissors implements OnDestroy {
   } {
     const surface = this.surface.nativeElement;
     const startHeight = surface.getBoundingClientRect().height;
-    if (animate) gsap.set(surface, { height: startHeight });
+    if (animate) this.gsap?.set(surface, { height: startHeight });
     this.phase.set('success');
     this.changeDetector.detectChanges();
     const result = surface.querySelector<HTMLElement>('.result');
@@ -457,15 +485,17 @@ export class CuttingScissors implements OnDestroy {
 
   private resetScissorHalves(): void {
     const halves = [this.upperHalf.nativeElement, this.lowerHalf.nativeElement];
-    gsap.set(halves, { clearProps: 'all' });
+    this.gsap?.set(halves, { clearProps: 'all' });
     for (const half of halves) {
       half.style.removeProperty('transform-origin');
       half.removeAttribute('data-svg-origin');
     }
   }
 
-  private timeline(): gsap.core.Timeline {
-    return this.context?.add(() => gsap.timeline()) ?? gsap.timeline();
+  private timeline(): ReturnType<GsapEngine['timeline']> {
+    const engine = this.gsap;
+    if (!engine) throw new Error('GSAP is unavailable');
+    return this.context?.add(() => engine.timeline()) ?? engine.timeline();
   }
 
   private stopActiveTimeline(): void {
@@ -473,11 +503,27 @@ export class CuttingScissors implements OnDestroy {
     this.activeTimeline = undefined;
   }
 
-  private waitFor(timeline: gsap.core.Timeline): Promise<void> {
+  private revertAnimationCycle(): void {
+    ++this.cycle;
+    this.stopActiveTimeline();
+    this.context?.revert();
+    this.context = undefined;
+    this.setupFinished = null;
+    this.preliminaryFinished = null;
+  }
+
+  private waitFor(timeline: ReturnType<GsapEngine['timeline']>): Promise<void> {
     return new Promise((resolve) => {
       timeline.eventCallback('onComplete', resolve);
       timeline.eventCallback('onInterrupt', resolve);
     });
+  }
+
+  private ensureGsap(): Promise<GsapEngine | null> {
+    return (this.engineLoad ??= this.loadGsap().then(
+      (engine) => (this.gsap = engine),
+      () => null,
+    ));
   }
 
   private waitForLayout(): Promise<void> {

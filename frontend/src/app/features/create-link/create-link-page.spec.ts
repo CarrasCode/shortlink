@@ -7,6 +7,7 @@ import { gsap } from 'gsap';
 import { CreateLinkPage, QR_DOWNLOAD, downloadQrPng } from './create-link-page';
 import { SessionStore } from '../auth/session-store';
 import {
+  CUTTER_GSAP_LOADER,
   CUTTER_REDUCED_MOTION,
   SCISSOR_CLOSE_ANGLE,
   SCISSOR_PIVOT,
@@ -22,6 +23,7 @@ describe('CreateLinkPage', () => {
   let reducedMotion: boolean;
   let cutterAudio: Record<keyof CutterAudio, ReturnType<typeof vi.fn>>;
   let cutterAudioFactory: ReturnType<typeof vi.fn>;
+  let gsapLoader: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     gsap.globalTimeline.timeScale(100);
@@ -34,6 +36,7 @@ describe('CreateLinkPage', () => {
       close: vi.fn(),
     };
     cutterAudioFactory = vi.fn(() => cutterAudio);
+    gsapLoader = vi.fn(() => Promise.resolve(gsap));
     await TestBed.configureTestingModule({
       imports: [CreateLinkPage],
       providers: [
@@ -41,6 +44,7 @@ describe('CreateLinkPage', () => {
         provideHttpClientTesting(),
         provideRouter([]),
         { provide: CUTTER_REDUCED_MOTION, useFactory: () => () => reducedMotion },
+        { provide: CUTTER_GSAP_LOADER, useFactory: () => gsapLoader },
         { provide: CUTTER_AUDIO_FACTORY, useFactory: () => cutterAudioFactory },
         { provide: QR_DOWNLOAD, useFactory: () => qrDownload },
       ],
@@ -80,6 +84,92 @@ describe('CreateLinkPage', () => {
     expect(protection.textContent).toContain('El enlace puede funcionar mientras está pendiente');
     expect(protection.textContent).toContain('se bloquea si resulta peligroso');
     expect(protection.textContent).toContain('uso anónimo o con cuenta');
+  });
+
+  it('warms GSAP once across destination focus and paste', async () => {
+    reducedMotion = false;
+    const input = fixture.nativeElement.querySelector('#destination') as HTMLInputElement;
+
+    input.dispatchEvent(new FocusEvent('focus'));
+    input.dispatchEvent(new Event('paste'));
+    await flushMicrotasks(2);
+
+    expect(gsapLoader).toHaveBeenCalledOnce();
+  });
+
+  it('loads GSAP on submit without prior focus or paste', async () => {
+    reducedMotion = false;
+
+    submitAtFormBoundary('https://example.com/autofill');
+    await flushMicrotasks(2);
+
+    expect(gsapLoader).toHaveBeenCalledOnce();
+    http.expectOne('/api/v1/links');
+  });
+
+  it('never loads GSAP for reduced motion, including submit', () => {
+    const input = fixture.nativeElement.querySelector('#destination') as HTMLInputElement;
+    input.dispatchEvent(new FocusEvent('focus'));
+    input.dispatchEvent(new Event('paste'));
+    submitAtFormBoundary('https://example.com/reduced-no-load');
+
+    expect(gsapLoader).not.toHaveBeenCalled();
+    http.expectOne('/api/v1/links').flush(response('reduced-no-load'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.result.ready')).not.toBeNull();
+  });
+
+  it.each(['success', 'failure'] as const)(
+    'continues through %s when GSAP loading fails and caches the failure',
+    async (outcome) => {
+      reducedMotion = false;
+      gsapLoader.mockRejectedValue(new Error('Chunk unavailable'));
+      submitAtFormBoundary(`https://example.com/load-${outcome}`);
+      const request = http.expectOne('/api/v1/links');
+      if (outcome === 'success') request.flush(response('without-gsap'));
+      else request.flush({}, { status: 500, statusText: 'Server Error' });
+      await flushMicrotasks(4);
+      fixture.detectChanges();
+
+      expect(currentTrack().dataset['phase']).toBe(outcome === 'success' ? 'success' : 'error');
+      expect(gsapLoader).toHaveBeenCalledOnce();
+      const input = fixture.nativeElement.querySelector('#destination') as HTMLInputElement;
+      input.dispatchEvent(new FocusEvent('focus'));
+      input.dispatchEvent(new Event('paste'));
+      expect(gsapLoader).toHaveBeenCalledOnce();
+      expect(gsap.globalTimeline.getChildren(true, true, true)).toHaveLength(0);
+    },
+  );
+
+  it('does not create a timeline when a cancelled cycle finishes loading GSAP', async () => {
+    reducedMotion = false;
+    let resolveGsap!: (engine: typeof gsap) => void;
+    gsapLoader.mockReturnValue(new Promise((resolve) => (resolveGsap = resolve)));
+    submitAtFormBoundary('https://example.com/cancel-during-load');
+    const request = http.expectOne('/api/v1/links');
+
+    setDestination('https://example.com/replacement');
+    resolveGsap(gsap);
+    await flushMicrotasks(4);
+
+    expect(request.cancelled).toBe(true);
+    expect(currentTrack().dataset['phase']).toBe('idle');
+    expect(gsap.globalTimeline.getChildren(true, true, true)).toHaveLength(0);
+  });
+
+  it('does not create a timeline when a destroyed cutter finishes loading GSAP', async () => {
+    reducedMotion = false;
+    let resolveGsap!: (engine: typeof gsap) => void;
+    gsapLoader.mockReturnValue(new Promise((resolve) => (resolveGsap = resolve)));
+    submitAtFormBoundary('https://example.com/destroy-during-load');
+    const request = http.expectOne('/api/v1/links');
+
+    fixture.destroy();
+    resolveGsap(gsap);
+    await flushMicrotasks(4);
+
+    expect(request.cancelled).toBe(true);
+    expect(gsap.globalTimeline.getChildren(true, true, true)).toHaveLength(0);
   });
 
   it('keeps alias presentation host-neutral while preserving the API-provided result', () => {
@@ -619,6 +709,27 @@ describe('CreateLinkPage', () => {
     await settleGsap();
     expect(fixture.nativeElement.querySelector('.url').textContent).toContain('/animated-retry');
   });
+
+  it.each(['success', 'failure'] as const)(
+    'stops pending animation when reduced motion turns on before %s',
+    async (outcome) => {
+      reducedMotion = false;
+      submitAtFormBoundary(`https://example.com/reduced-during-${outcome}`);
+      const request = http.expectOne('/api/v1/links');
+      await waitForAnimationSetup();
+      const carriage = fixture.nativeElement.querySelector('.scissor-carriage') as HTMLElement;
+      expect(nestedTweensFor(carriage).length).toBeGreaterThan(0);
+
+      reducedMotion = true;
+      if (outcome === 'success') request.flush(response('reduced-during-pending'));
+      else request.flush({}, { status: 500, statusText: 'Server Error' });
+      await flushMicrotasks(4);
+      fixture.detectChanges();
+
+      expect(nestedTweensFor(carriage)).toHaveLength(0);
+      expect(currentTrack().dataset['phase']).toBe(outcome === 'success' ? 'success' : 'error');
+    },
+  );
 
   it('resets a completed stage and preserves the URL through an errored retry', () => {
     submitAtFormBoundary('https://example.com/first');

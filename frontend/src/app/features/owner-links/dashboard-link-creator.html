@@ -12,6 +12,8 @@
         type="url"
         autocomplete="url"
         [formControl]="destination"
+        (focus)="warmUpAnimation()"
+        (paste)="warmUpAnimation()"
         placeholder="https://ejemplo.com/ruta"
         aria-describedby="dashboard-destination-help"
       />
