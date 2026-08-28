@@ -36,7 +36,7 @@ flowchart LR
     caddy --> backend["Spring Boot"]
     backend --> postgres[("PostgreSQL")]
     backend -. "asynchronous reputation" .-> webrisk["Google Web Risk"]
-    backend --> ses["Amazon SES"]
+    backend --> resend["Resend"]
 ```
 
 | Path | Responsibility |
@@ -132,22 +132,23 @@ Manual approve, unblock, and replay actions retain a separate authorization gate
 </details>
 
 <details>
-<summary><strong>Configure production email with Amazon SES</strong></summary>
+<summary><strong>Configure production email with Resend</strong></summary>
 
-Email defaults to `IDENTITY_EMAIL_MODE=log`. To deliver through SES SMTP, use `IDENTITY_EMAIL_MODE=smtp` and configure the protected backend environment:
+Email defaults to `IDENTITY_EMAIL_MODE=log`. To deliver through Resend SMTP, configure the protected backend environment with these values:
 
 | Variable | Expected value |
 |---|---|
-| `IDENTITY_EMAIL_FROM` | Verified SES sender |
-| `SPRING_MAIL_HOST` | Regional `email-smtp.<region>.amazonaws.com` endpoint |
+| `IDENTITY_EMAIL_MODE` | `smtp` |
+| `IDENTITY_EMAIL_FROM` | Address from a domain verified in Resend |
+| `SPRING_MAIL_HOST` | `smtp.resend.com` |
 | `SPRING_MAIL_PORT` | `587` |
-| `SPRING_MAIL_USERNAME` | SES SMTP credential username |
-| `SPRING_MAIL_PASSWORD` | SES SMTP credential password |
+| `SPRING_MAIL_USERNAME` | `resend` |
+| `SPRING_MAIL_PASSWORD` | Resend API key |
 | `SPRING_MAIL_SMTP_AUTH` | `true` |
 | `SPRING_MAIL_SMTP_STARTTLS_ENABLE` | `true` |
 | `SPRING_MAIL_SMTP_STARTTLS_REQUIRED` | `true` |
 
-Verify the sender in the same region as the endpoint. While the SES account remains in the sandbox, recipients must also be verified. SMTP credentials are region-specific and are not AWS access keys; keep them only in the protected production environment file. Verification and recovery emails lead to manual code-entry pages and never place tokens in URLs.
+Resend requires a verified domain for the sender. The API key used as the SMTP password is secret: store it only in protected runtime configuration and never add a real key to the repository. Verification and recovery emails lead to manual code-entry pages and never place tokens in URLs.
 
 </details>
 

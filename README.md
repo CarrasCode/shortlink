@@ -36,7 +36,7 @@ flowchart LR
     caddy --> backend["Spring Boot"]
     backend --> postgres[("PostgreSQL")]
     backend -. "reputación asíncrona" .-> webrisk["Google Web Risk"]
-    backend --> ses["Amazon SES"]
+    backend --> resend["Resend"]
 ```
 
 | Ruta                                        | Responsabilidad                                                            |
@@ -130,22 +130,23 @@ Las acciones manuales de aprobación, desbloqueo y repetición conservan una aut
 </details>
 
 <details>
-<summary><strong>Configurar correo de producción con Amazon SES</strong></summary>
+<summary><strong>Configurar correo de producción con Resend</strong></summary>
 
-El modo predeterminado es `IDENTITY_EMAIL_MODE=log`. Para entregar correo por SES SMTP, use `IDENTITY_EMAIL_MODE=smtp` y configure el entorno protegido del backend:
+El modo predeterminado es `IDENTITY_EMAIL_MODE=log`. Para entregar correo mediante Resend SMTP, configure el entorno protegido del backend con estos valores:
 
-| Variable                               | Valor esperado                                         |
-| -------------------------------------- | ------------------------------------------------------ |
-| `IDENTITY_EMAIL_FROM`                | Remitente verificado en SES                            |
-| `SPRING_MAIL_HOST`                   | Endpoint regional `email-smtp.<region>.amazonaws.com` |
-| `SPRING_MAIL_PORT`                   | `587`                                                |
-| `SPRING_MAIL_USERNAME`               | Usuario de la credencial SMTP de SES                   |
-| `SPRING_MAIL_PASSWORD`               | Contraseña de la credencial SMTP de SES               |
-| `SPRING_MAIL_SMTP_AUTH`              | `true`                                               |
-| `SPRING_MAIL_SMTP_STARTTLS_ENABLE`   | `true`                                               |
-| `SPRING_MAIL_SMTP_STARTTLS_REQUIRED` | `true`                                               |
+| Variable                               | Valor esperado                                  |
+| -------------------------------------- | ----------------------------------------------- |
+| `IDENTITY_EMAIL_MODE`                  | `smtp`                                          |
+| `IDENTITY_EMAIL_FROM`                  | Dirección de un dominio verificado en Resend    |
+| `SPRING_MAIL_HOST`                     | `smtp.resend.com`                               |
+| `SPRING_MAIL_PORT`                     | `587`                                           |
+| `SPRING_MAIL_USERNAME`                 | `resend`                                        |
+| `SPRING_MAIL_PASSWORD`                 | API key de Resend                               |
+| `SPRING_MAIL_SMTP_AUTH`                | `true`                                          |
+| `SPRING_MAIL_SMTP_STARTTLS_ENABLE`     | `true`                                          |
+| `SPRING_MAIL_SMTP_STARTTLS_REQUIRED`   | `true`                                          |
 
-Verifique el remitente en la misma región del endpoint. Mientras SES permanezca en sandbox, los destinatarios también deben estar verificados. Las credenciales SMTP son regionales y no son access keys de AWS; guárdelas sólo en el archivo secreto de producción. Los correos de verificación y recuperación dirigen a las pantallas de ingreso manual y no incluyen tokens en la URL.
+Resend exige un dominio verificado para el remitente. La API key usada como contraseña SMTP es secreta: guárdela únicamente en la configuración protegida del entorno de ejecución y nunca agregue una clave real al repositorio. Los correos de verificación y recuperación dirigen a las pantallas de ingreso manual y no incluyen tokens en la URL.
 
 </details>
 

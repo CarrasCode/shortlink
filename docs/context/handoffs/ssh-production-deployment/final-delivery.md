@@ -32,9 +32,13 @@ The deployment retains manifest-bound image IDs and validates the running contai
 | Public origin | `https://curtu.link/` and `https://curtu.link/health` | PASS: HTTP `200` with valid TLS |
 | Browser rendering | Public page and browser console | PASS; expected anonymous refresh `401` remains a non-blocking console follow-up |
 
-## Decisions And Scope
+## SMTP Evidence And Intended Configuration
 
-- Production SMTP uses SES without storing credentials in repository documentation.
+The original production delivery verified SES SMTP. The repository's intended SMTP configuration is now Resend through the existing Spring Mail adapter: `smtp.resend.com`, port `587`, username `resend`, and a Resend API key supplied as the protected runtime password. The 2026-08-26 reconciliation did not inspect protected SMTP values, so it does not establish Resend as the active production provider at that date.
+
+## Original Decisions And Scope
+
+- The original production delivery used SES without storing credentials in repository documentation.
 - Reputation processing runs in `enforce` mode.
 - The coupled deployment safety work unit used the explicitly accepted size exception `858`.
 - Receipt-driven development remained clone-locally off; ordinary repository policy applied.
