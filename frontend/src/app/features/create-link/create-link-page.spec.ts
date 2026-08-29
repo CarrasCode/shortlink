@@ -75,6 +75,22 @@ describe('CreateLinkPage', () => {
     );
   });
 
+  it('offers the anonymous Chromium extension through the Chrome Web Store', () => {
+    const cta = fixture.nativeElement.querySelector('.extension-cta') as HTMLAnchorElement;
+
+    expect(fixture.nativeElement.querySelector('.browser-extension').textContent).toContain(
+      'Acorta enlaces sin cambiar de pestaña.',
+    );
+    expect(cta.textContent).toContain('Instalar desde Chrome Web Store');
+    expect(cta.getAttribute('href')).toBe(
+      'https://chromewebstore.google.com/detail/ngdecgeemnijlndblekddaenphllpgli?utm_source=item-share-cb',
+    );
+    expect(cta.getAttribute('target')).toBe('_blank');
+    expect(cta.getAttribute('rel')?.split(' ')).toEqual(
+      expect.arrayContaining(['noopener', 'noreferrer']),
+    );
+  });
+
   it('distinguishes immediate URL validation from post-create protections', () => {
     const help = fixture.nativeElement.querySelector('#form-help') as HTMLElement;
     const protection = fixture.nativeElement.querySelector('.validation') as HTMLElement;
