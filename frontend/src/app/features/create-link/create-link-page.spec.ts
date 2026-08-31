@@ -178,9 +178,8 @@ describe('CreateLinkPage', () => {
     expect(fixture.nativeElement.textContent).toContain('/r/github');
     expect(fixture.nativeElement.textContent).not.toContain('curtu.link');
 
-    TestBed.inject(SessionStore).state.set('active');
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('#alias')).not.toBeNull();
+    activateRootOptions();
+    expect(fixture.nativeElement.querySelector('#create-link-advanced-alias')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('.alias-input')).toBeNull();
 
     submitAtFormBoundary('https://example.com/story');
@@ -196,9 +195,10 @@ describe('CreateLinkPage', () => {
   it('resets a successful authenticated result when the alias changes and submits the new alias', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
-    TestBed.inject(SessionStore).state.set('active');
-    fixture.detectChanges();
-    const alias = fixture.nativeElement.querySelector('#alias') as HTMLInputElement;
+    activateRootOptions();
+    const alias = fixture.nativeElement.querySelector(
+      '#create-link-advanced-alias',
+    ) as HTMLInputElement;
     alias.value = 'first-alias';
     alias.dispatchEvent(new Event('input', { bubbles: true }));
 
@@ -282,9 +282,10 @@ describe('CreateLinkPage', () => {
   });
 
   it('cancels an authenticated cycle when its alias changes and retries with fresh material', () => {
-    TestBed.inject(SessionStore).state.set('active');
-    fixture.detectChanges();
-    const alias = fixture.nativeElement.querySelector('#alias') as HTMLInputElement;
+    activateRootOptions();
+    const alias = fixture.nativeElement.querySelector(
+      '#create-link-advanced-alias',
+    ) as HTMLInputElement;
     alias.value = 'first-alias';
     alias.dispatchEvent(new Event('input', { bubbles: true }));
     submitAtFormBoundary('https://example.com/story');
@@ -1484,10 +1485,11 @@ describe('CreateLinkPage', () => {
   });
 
   it('shows and submits the exact alias only for an active verified session', async () => {
-    expect(fixture.nativeElement.querySelector('#alias')).toBeNull();
-    TestBed.inject(SessionStore).state.set('active');
-    fixture.detectChanges();
-    const alias = fixture.nativeElement.querySelector('#alias') as HTMLInputElement;
+    expect(fixture.nativeElement.querySelector('app-advanced-link-options')).toBeNull();
+    activateRootOptions();
+    const alias = fixture.nativeElement.querySelector(
+      '#create-link-advanced-alias',
+    ) as HTMLInputElement;
     alias.value = 'My-Story';
     alias.dispatchEvent(new Event('input', { bubbles: true }));
 
@@ -1505,9 +1507,10 @@ describe('CreateLinkPage', () => {
   it.each(['ab', '-invalid', 'invalid-', 'with space', 'a'.repeat(33)])(
     'blocks backend-invalid alias %s before the POST',
     (value) => {
-      TestBed.inject(SessionStore).state.set('active');
-      fixture.detectChanges();
-      const alias = fixture.nativeElement.querySelector('#alias') as HTMLInputElement;
+      activateRootOptions();
+      const alias = fixture.nativeElement.querySelector(
+        '#create-link-advanced-alias',
+      ) as HTMLInputElement;
       alias.value = value;
       alias.dispatchEvent(new Event('input', { bubbles: true }));
 
@@ -1521,9 +1524,10 @@ describe('CreateLinkPage', () => {
   );
 
   it('applies a conflict suggestion without submitting and uses it on explicit retry', () => {
-    TestBed.inject(SessionStore).state.set('active');
-    fixture.detectChanges();
-    const alias = fixture.nativeElement.querySelector('#alias') as HTMLInputElement;
+    activateRootOptions();
+    const alias = fixture.nativeElement.querySelector(
+      '#create-link-advanced-alias',
+    ) as HTMLInputElement;
     alias.value = 'My-Story';
     alias.dispatchEvent(new Event('input', { bubbles: true }));
     submitAtFormBoundary('https://example.com/story');
@@ -1563,9 +1567,10 @@ describe('CreateLinkPage', () => {
     ['ALIAS_RESERVED', 'no se puede usar', 422],
     ['ALIAS_CANONICAL_CONFLICT', 'no está disponible', 409],
   ])('keeps alias input-correction code %s inline', (code, message, status) => {
-    TestBed.inject(SessionStore).state.set('active');
-    fixture.detectChanges();
-    const alias = fixture.nativeElement.querySelector('#alias') as HTMLInputElement;
+    activateRootOptions();
+    const alias = fixture.nativeElement.querySelector(
+      '#create-link-advanced-alias',
+    ) as HTMLInputElement;
     alias.value = 'My-Story';
     alias.dispatchEvent(new Event('input', { bubbles: true }));
     submitAtFormBoundary('https://example.com/story');
@@ -1645,6 +1650,40 @@ describe('CreateLinkPage', () => {
     http.expectNone('/api/v1/links');
     expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toBe(message);
   });
+
+  it('hides advanced options and omits alias data for anonymous visitors', () => {
+    expect(fixture.nativeElement.querySelector('app-advanced-link-options')).toBeNull();
+
+    submitAtFormBoundary('https://example.com/anonymous');
+
+    expect(http.expectOne('/api/v1/links').request.body).toEqual({
+      destination: 'https://example.com/anonymous',
+    });
+  });
+
+  it('shows the shared options collapsed for an active session', () => {
+    TestBed.inject(SessionStore).state.set('active');
+    fixture.detectChanges();
+    const options = fixture.nativeElement.querySelector('app-advanced-link-options');
+    const toggle = options.querySelector('.advanced-toggle') as HTMLButtonElement;
+    const region = options.querySelector('#create-link-advanced') as HTMLElement;
+
+    expect(options).not.toBeNull();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.getAttribute('aria-controls')).toBe('create-link-advanced');
+    expect(region.getAttribute('aria-hidden')).toBe('true');
+    expect(region.hasAttribute('inert')).toBe(true);
+  });
+
+  function activateRootOptions(): void {
+    TestBed.inject(SessionStore).state.set('active');
+    fixture.detectChanges();
+    const toggle = fixture.nativeElement.querySelector('.advanced-toggle') as HTMLButtonElement;
+    if (toggle.getAttribute('aria-expanded') === 'false') {
+      toggle.click();
+      fixture.detectChanges();
+    }
+  }
 
   function notificationMessages(): string[] {
     return TestBed.inject(NotificationStore)

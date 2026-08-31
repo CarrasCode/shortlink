@@ -26,10 +26,18 @@ import { CuttingScissors, snapshotMaterial } from './cutting-scissors';
 import { NotificationStore } from '../../shared/notifications/notification-store';
 import { CreatedLinkResult, QR_DOWNLOAD } from './created-link-result';
 import { ALIAS_VALIDATORS, suggestAliases } from './alias-options';
+import { AdvancedLinkOptions } from './advanced-link-options';
 
 @Component({
   selector: 'app-create-link-page',
-  imports: [CommonModule, ReactiveFormsModule, HomeSections, CuttingScissors, CreatedLinkResult],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    HomeSections,
+    CuttingScissors,
+    CreatedLinkResult,
+    AdvancedLinkOptions,
+  ],
   providers: [CreateLinkApi],
   templateUrl: './create-link-page.html',
   styleUrl: './create-link-page.scss',
@@ -55,7 +63,6 @@ export class CreateLinkPage {
 
   @ViewChild(CreatedLinkResult) private result?: CreatedLinkResult;
   @ViewChild('error') private error?: ElementRef<HTMLElement>;
-  @ViewChild('aliasInput') private aliasInput?: ElementRef<HTMLInputElement>;
   @ViewChild(CuttingScissors) private cutter?: CuttingScissors;
 
   constructor() {
@@ -125,12 +132,6 @@ export class CreateLinkPage {
 
   protected warmUpAnimation(): void {
     this.cutter?.warmUp();
-  }
-
-  protected applyAliasSuggestion(suggestion: string): void {
-    this.alias.setValue(suggestion);
-    this.changeDetector.detectChanges();
-    this.aliasInput?.nativeElement.focus();
   }
 
   private revealResult(attempt: number, completed: boolean): void {

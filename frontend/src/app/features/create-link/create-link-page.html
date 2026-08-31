@@ -30,44 +30,11 @@
       </p>
 
       @if (session.state() === 'active') {
-        <div class="alias-field">
-          <label for="alias">Alias personalizado <span>Opcional</span></label>
-          <input
-            #aliasInput
-            id="alias"
-            name="alias"
-            type="text"
-            [formControl]="alias"
-            autocomplete="off"
-            minlength="3"
-            maxlength="32"
-            pattern="[A-Za-z0-9](?:[A-Za-z0-9-]{1,30}[A-Za-z0-9])?"
-            [attr.aria-invalid]="alias.invalid && alias.touched ? 'true' : null"
-            [attr.aria-describedby]="
-              aliasSuggestions().length ? 'alias-help alias-suggestions-title' : 'alias-help'
-            "
-          />
-          <p id="alias-help" class="help">
-            Usa entre 3 y 32 letras, números o guiones, sin espacios.
-          </p>
-          @if (aliasSuggestions().length) {
-            <div class="alias-suggestions" aria-labelledby="alias-suggestions-title">
-              <p id="alias-suggestions-title">Puedes probar una variante:</p>
-              <div class="suggestion-list">
-                @for (suggestion of aliasSuggestions(); track suggestion) {
-                  <button
-                    type="button"
-                    class="alias-suggestion"
-                    [attr.aria-label]="'Usar el alias ' + suggestion"
-                    (click)="applyAliasSuggestion(suggestion)"
-                  >
-                    {{ suggestion }}
-                  </button>
-                }
-              </div>
-            </div>
-          }
-        </div>
+        <app-advanced-link-options
+          [alias]="alias"
+          [aliasSuggestions]="aliasSuggestions()"
+          regionId="create-link-advanced"
+        />
       }
 
       <div
