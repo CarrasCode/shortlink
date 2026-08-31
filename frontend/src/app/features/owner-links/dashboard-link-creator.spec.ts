@@ -8,6 +8,7 @@ import { DashboardLinkCreator } from './dashboard-link-creator';
 import { RATE_LIMITED_CREATE_LINK_MESSAGE } from '../create-link/create-link-api';
 import { CUTTER_GSAP_LOADER, CUTTER_REDUCED_MOTION } from '../create-link/cutting-scissors';
 import { NotificationStore } from '../../shared/notifications/notification-store';
+import { SessionStore } from '../auth/session-store';
 
 describe('DashboardLinkCreator', () => {
   let fixture: ComponentFixture<DashboardLinkCreator>;
@@ -31,6 +32,7 @@ describe('DashboardLinkCreator', () => {
     }).compileComponents();
     fixture = TestBed.createComponent(DashboardLinkCreator);
     http = TestBed.inject(HttpTestingController);
+    TestBed.inject(SessionStore).state.set('active');
     TestBed.inject(NotificationStore).clear();
     fixture.detectChanges();
   });
@@ -41,9 +43,55 @@ describe('DashboardLinkCreator', () => {
     http.verify();
   });
 
+  it('uses the shared accessible options component and starts collapsed', () => {
+    const options = fixture.nativeElement.querySelector('app-advanced-link-options');
+    const toggle = options.querySelector('.advanced-toggle') as HTMLButtonElement;
+    const region = options.querySelector('#dashboard-link-advanced') as HTMLElement;
+
+    expect(options).not.toBeNull();
+    expect(toggle.textContent).toContain('Opciones avanzadas');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.getAttribute('aria-controls')).toBe('dashboard-link-advanced');
+    expect(region.getAttribute('aria-hidden')).toBe('true');
+    expect(region.hasAttribute('inert')).toBe(true);
+
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(options.querySelector('#dashboard-link-advanced')).toBe(region);
+    expect(region.hasAttribute('aria-hidden')).toBe(false);
+    expect(region.hasAttribute('inert')).toBe(false);
+    expect(options.querySelector('#dashboard-link-advanced-expiration')).not.toBeNull();
+  });
+
+  it('removes and clears advanced values when the dashboard session becomes anonymous', () => {
+    setValue('#dashboard-link-advanced-alias', 'private-alias');
+    setValue('#dashboard-link-advanced-expiration', 'NEVER');
+
+    TestBed.inject(SessionStore).markAnonymous('security');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('app-advanced-link-options')).toBeNull();
+    setValue('#dashboard-destination', 'https://example.com/anonymous');
+    submit();
+    http.expectNone('/api/v1/links');
+
+    TestBed.inject(SessionStore).state.set('active');
+    fixture.detectChanges();
+    expect(
+      (fixture.nativeElement.querySelector('.advanced-toggle') as HTMLButtonElement).getAttribute(
+        'aria-expanded',
+      ),
+    ).toBe('false');
+    expect(value('#dashboard-link-advanced-alias')).toBe('');
+    expect(value('#dashboard-link-advanced-expiration')).toBe('THIRTY_DAYS');
+  });
+
   it('preserves both fields, announces one generic message, and blocks retries during a bounded wait', () => {
+    expect(value('#dashboard-link-advanced-expiration')).toBe('THIRTY_DAYS');
     setValue('#dashboard-destination', 'https://example.com/story');
-    setValue('#dashboard-alias', 'my-story');
+    setValue('#dashboard-link-advanced-alias', 'my-story');
+    setValue('#dashboard-link-advanced-expiration', 'NINETY_DAYS');
     submit();
     http
       .expectOne('/api/v1/links')
@@ -54,7 +102,8 @@ describe('DashboardLinkCreator', () => {
     fixture.detectChanges();
 
     expect(value('#dashboard-destination')).toBe('https://example.com/story');
-    expect(value('#dashboard-alias')).toBe('my-story');
+    expect(value('#dashboard-link-advanced-alias')).toBe('my-story');
+    expect(value('#dashboard-link-advanced-expiration')).toBe('NINETY_DAYS');
     expect(fixture.nativeElement.querySelectorAll('[role="alert"]')).toHaveLength(1);
     expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain(
       RATE_LIMITED_CREATE_LINK_MESSAGE,
@@ -64,6 +113,39 @@ describe('DashboardLinkCreator', () => {
 
     submit();
     http.expectNone('/api/v1/links');
+  });
+
+  it.each(['ONE_DAY', 'SEVEN_DAYS', 'THIRTY_DAYS', 'NINETY_DAYS', 'NEVER'])(
+    'submits the allowlisted %s expiration policy',
+    (expirationPolicy) => {
+      setValue('#dashboard-destination', 'https://example.com/story');
+      setValue('#dashboard-link-advanced-expiration', expirationPolicy);
+
+      submit();
+
+      expect(http.expectOne('/api/v1/links').request.body).toEqual({
+        destination: 'https://example.com/story',
+        expirationPolicy,
+      });
+    },
+  );
+
+  it('renders a permanent creation response with a null expiry', async () => {
+    setValue('#dashboard-destination', 'https://example.com/permanent');
+    setValue('#dashboard-link-advanced-expiration', 'NEVER');
+
+    submit();
+    http.expectOne('/api/v1/links').flush({
+      code: 'Permanent',
+      alias: null,
+      expiresAt: null,
+      publicUrl: 'https://short.link/Permanent',
+    });
+    fixture.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(fixture.nativeElement.querySelector('app-created-link-result')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('https://short.link/Permanent');
   });
 
   it.each([undefined, '-1', 'unsafe'])(
@@ -125,13 +207,27 @@ describe('DashboardLinkCreator', () => {
   }
 
   function setValue(selector: string, value: string): void {
-    const input = fixture.nativeElement.querySelector(selector) as HTMLInputElement;
+    ensureAdvancedOptionsOpen(selector);
+    const input = fixture.nativeElement.querySelector(selector) as
+      HTMLInputElement | HTMLSelectElement;
     input.value = value;
-    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(
+      new Event(input instanceof HTMLSelectElement ? 'change' : 'input', { bubbles: true }),
+    );
     fixture.detectChanges();
   }
 
   function value(selector: string): string {
+    ensureAdvancedOptionsOpen(selector);
     return (fixture.nativeElement.querySelector(selector) as HTMLInputElement).value;
+  }
+
+  function ensureAdvancedOptionsOpen(selector: string): void {
+    if (!selector.startsWith('#dashboard-link-advanced-')) return;
+    const toggle = fixture.nativeElement.querySelector('.advanced-toggle') as HTMLButtonElement;
+    if (toggle.getAttribute('aria-expanded') === 'false') {
+      toggle.click();
+      fixture.detectChanges();
+    }
   }
 });

@@ -39,43 +39,12 @@ h2 {
 .help {
   color: var(--warm-gray);
 }
-.alias-suggestions {
-  margin-top: 0.7rem;
-}
-.alias-suggestions p {
-  margin-bottom: 0.45rem;
-  color: var(--warm-gray);
-  font-size: 0.75rem;
-}
-.suggestion-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-button.alias-suggestion {
-  min-height: 2.15rem;
-  padding: 0.35rem 0.65rem;
-  border-color: var(--border);
-  color: var(--carbon);
-  background: var(--ivory);
-  font-family: var(--mono);
-  font-size: 0.75rem;
-  font-weight: 650;
-}
-button.alias-suggestion:hover {
-  border-color: var(--coral-action);
-  color: var(--coral-action-hover);
-  background: var(--surface);
-}
 label {
   display: flex;
   justify-content: space-between;
   margin-bottom: 0.5rem;
   font-size: 0.82rem;
   font-weight: 720;
-}
-label:not(:first-child) {
-  margin-top: 1.2rem;
 }
 label span {
   color: var(--warm-gray);

@@ -22,40 +22,13 @@
       </button>
     </div>
     <p id="dashboard-destination-help" class="help">Admite URL HTTP y HTTPS públicas.</p>
-    <label for="dashboard-alias">Alias personalizado <span>Opcional</span></label>
-    <input
-      #aliasInput
-      id="dashboard-alias"
-      type="text"
-      autocomplete="off"
-      [formControl]="alias"
-      minlength="3"
-      maxlength="32"
-      pattern="[A-Za-z0-9](?:[A-Za-z0-9-]{1,30}[A-Za-z0-9])?"
-      [attr.aria-invalid]="alias.invalid && alias.touched ? 'true' : null"
-      [attr.aria-describedby]="
-        aliasSuggestions().length
-          ? 'dashboard-alias-help dashboard-alias-suggestions-title'
-          : 'dashboard-alias-help'
-      "
-    />
-    <p id="dashboard-alias-help" class="help">3 a 32 letras, números o guiones; sin espacios.</p>
-    @if (aliasSuggestions().length) {
-      <div class="alias-suggestions" aria-labelledby="dashboard-alias-suggestions-title">
-        <p id="dashboard-alias-suggestions-title">Puedes probar una variante:</p>
-        <div class="suggestion-list">
-          @for (suggestion of aliasSuggestions(); track suggestion) {
-            <button
-              type="button"
-              class="alias-suggestion"
-              [attr.aria-label]="'Usar el alias ' + suggestion"
-              (click)="applyAliasSuggestion(suggestion)"
-            >
-              {{ suggestion }}
-            </button>
-          }
-        </div>
-      </div>
+    @if (session.state() === 'active') {
+      <app-advanced-link-options
+        [alias]="alias"
+        [expirationPolicy]="expirationPolicy"
+        [aliasSuggestions]="aliasSuggestions()"
+        regionId="dashboard-link-advanced"
+      />
     }
 
     @if (state(); as current) {

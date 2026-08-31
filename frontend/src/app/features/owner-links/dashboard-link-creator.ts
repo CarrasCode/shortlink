@@ -4,6 +4,7 @@ import {
   DestroyRef,
   ElementRef,
   ViewChild,
+  effect,
   inject,
   output,
   signal,
@@ -25,6 +26,8 @@ import { NotificationStore } from '../../shared/notifications/notification-store
 import { CreatedLinkResult } from '../create-link/created-link-result';
 import { CuttingScissors, snapshotMaterial } from '../create-link/cutting-scissors';
 import { ALIAS_VALIDATORS, suggestAliases } from '../create-link/alias-options';
+import { ExpirationPolicy } from '../create-link/create-link.models';
+import { AdvancedLinkOptions } from '../create-link/advanced-link-options';
 
 type CreatorState =
   | { phase: 'idle' | 'pending' }
@@ -33,7 +36,7 @@ type CreatorState =
 
 @Component({
   selector: 'app-dashboard-link-creator',
-  imports: [ReactiveFormsModule, CreatedLinkResult, CuttingScissors],
+  imports: [ReactiveFormsModule, CreatedLinkResult, CuttingScissors, AdvancedLinkOptions],
   providers: [CreateLinkApi],
   templateUrl: './dashboard-link-creator.html',
   styleUrl: './dashboard-link-creator.scss',
@@ -45,6 +48,9 @@ export class DashboardLinkCreator {
     nonNullable: true,
     validators: ALIAS_VALIDATORS,
   });
+  protected readonly expirationPolicy = new FormControl<ExpirationPolicy>('THIRTY_DAYS', {
+    nonNullable: true,
+  });
   protected readonly aliasSuggestions = signal<string[]>([]);
   protected readonly state = signal<CreatorState>({ phase: 'idle' });
   protected readonly animationCycle = signal(0);
@@ -55,9 +61,8 @@ export class DashboardLinkCreator {
   private readonly destroyRef = inject(DestroyRef);
   private readonly notifications = inject(NotificationStore);
   private readonly router = inject(Router);
-  private readonly session = inject(SessionStore);
+  protected readonly session = inject(SessionStore);
   @ViewChild('feedback') private feedback?: ElementRef<HTMLElement>;
-  @ViewChild('aliasInput') private aliasInput?: ElementRef<HTMLInputElement>;
   @ViewChild(CuttingScissors) private cutter?: CuttingScissors;
   @ViewChild(CreatedLinkResult) private result?: CreatedLinkResult;
   private attempt = 0;
@@ -69,17 +74,37 @@ export class DashboardLinkCreator {
       this.aliasSuggestions.set([]);
       if (this.state().phase === 'error') this.state.set({ phase: 'idle' });
     });
-    merge(this.destination.valueChanges, this.alias.valueChanges)
+    merge(
+      this.destination.valueChanges,
+      this.alias.valueChanges,
+      this.expirationPolicy.valueChanges,
+    )
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         if (!['pending', 'success'].includes(this.state().phase)) return;
         this.resetJourney();
       });
+    let hadActiveSession = this.session.state() === 'active';
+    effect(() => {
+      const active = this.session.state() === 'active';
+      if (hadActiveSession && !active) {
+        this.alias.reset('');
+        this.expirationPolicy.reset('THIRTY_DAYS');
+        this.aliasSuggestions.set([]);
+        this.resetJourney();
+      }
+      hadActiveSession = active;
+    });
     this.destroyRef.onDestroy(() => this.invalidateActiveRequest());
   }
 
   protected submit(): void {
-    if (this.state().phase === 'pending' || this.rateLimit.blocked()) return;
+    if (
+      this.session.state() !== 'active' ||
+      this.state().phase === 'pending' ||
+      this.rateLimit.blocked()
+    )
+      return;
     const destination = this.destination.value.trim();
     if (!destination) return this.fail('Introduce una URL de destino.');
     if (this.alias.invalid) {
@@ -94,52 +119,48 @@ export class DashboardLinkCreator {
     this.state.set({ phase: 'pending' });
     const alias = this.alias.value === '' ? undefined : this.alias.value;
     this.cutter?.begin(snapshotMaterial(destination));
-    this.activeRequest = this.api.create(destination, alias).subscribe({
-      next: (response) => {
-        if (attempt !== this.attempt) return;
-        this.activeRequest = undefined;
-        const url = safePublicUrl(response.publicUrl);
-        if (!url) return this.fail(createLinkMessageFor('generic'));
-        this.state.set({ phase: 'success', url, qr: 'idle' });
-        this.notifications.success('Enlace creado.');
-        this.created.emit();
-        const completion = this.cutter?.complete() ?? true;
-        if (typeof completion === 'boolean') this.revealResult(attempt, completion);
-        else void completion.then((completed) => this.revealResult(attempt, completed));
-      },
-      error: (failure: { kind?: string; status?: number; retryAfterSeconds?: number }) => {
-        if (attempt !== this.attempt) return;
-        this.activeRequest = undefined;
-        if (failure.status === 401) {
-          this.cutter?.cancel();
-          this.session.markAnonymous('security');
-          void this.router.navigateByUrl('/app/login', { replaceUrl: true });
-          return;
-        }
-        const message = createLinkMessageFor(failure.kind);
-        if (failure.kind === 'rate-limited') {
-          this.rateLimit.block(failure.retryAfterSeconds);
-          this.fail(createLinkMessageFor(failure.kind));
-        } else if (isCreateLinkInputCorrection(failure.kind)) {
-          this.aliasSuggestions.set(
-            failure.kind === 'alias-conflict' ? suggestAliases(this.alias.value) : [],
-          );
-          this.fail(message);
-        } else {
-          this.fail(message, true);
-        }
-      },
-    });
+    this.activeRequest = this.api
+      .create(destination, alias, this.expirationPolicy.value)
+      .subscribe({
+        next: (response) => {
+          if (attempt !== this.attempt) return;
+          this.activeRequest = undefined;
+          const url = safePublicUrl(response.publicUrl);
+          if (!url) return this.fail(createLinkMessageFor('generic'));
+          this.state.set({ phase: 'success', url, qr: 'idle' });
+          this.notifications.success('Enlace creado.');
+          this.created.emit();
+          const completion = this.cutter?.complete() ?? true;
+          if (typeof completion === 'boolean') this.revealResult(attempt, completion);
+          else void completion.then((completed) => this.revealResult(attempt, completed));
+        },
+        error: (failure: { kind?: string; status?: number; retryAfterSeconds?: number }) => {
+          if (attempt !== this.attempt) return;
+          this.activeRequest = undefined;
+          if (failure.status === 401) {
+            this.cutter?.cancel();
+            this.session.markAnonymous('security');
+            void this.router.navigateByUrl('/app/login', { replaceUrl: true });
+            return;
+          }
+          const message = createLinkMessageFor(failure.kind);
+          if (failure.kind === 'rate-limited') {
+            this.rateLimit.block(failure.retryAfterSeconds);
+            this.fail(createLinkMessageFor(failure.kind));
+          } else if (isCreateLinkInputCorrection(failure.kind)) {
+            this.aliasSuggestions.set(
+              failure.kind === 'alias-conflict' ? suggestAliases(this.alias.value) : [],
+            );
+            this.fail(message);
+          } else {
+            this.fail(message, true);
+          }
+        },
+      });
   }
 
   protected warmUpAnimation(): void {
     this.cutter?.warmUp();
-  }
-
-  protected applyAliasSuggestion(suggestion: string): void {
-    this.alias.setValue(suggestion);
-    this.changeDetector.detectChanges();
-    this.aliasInput?.nativeElement.focus();
   }
 
   private revealResult(attempt: number, completed: boolean): void {

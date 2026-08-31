@@ -29,6 +29,7 @@ describe('owner dashboard', () => {
     }).compileComponents();
     fixture = TestBed.createComponent(OwnerLinksPage);
     http = TestBed.inject(HttpTestingController);
+    TestBed.inject(SessionStore).state.set('active');
     TestBed.inject(NotificationStore).clear();
     fixture.detectChanges();
   });
@@ -73,6 +74,19 @@ describe('owner dashboard', () => {
     expect(page().textContent).toContain('Expira');
     expect(page().textContent).not.toContain('2026-01-01T00:00:00Z');
     expect(page().textContent).not.toContain('ownerId');
+  });
+
+  it('renders permanent links honestly without trying to format a missing date', () => {
+    http.expectOne('/api/v1/me').flush(data);
+    flushGlobal();
+    http.expectOne('/api/v1/me/links?filter=active&limit=20').flush({
+      items: [{ ...link, expiresAt: null }],
+      nextCursor: null,
+    });
+    fixture.detectChanges();
+
+    expect(page().textContent).toContain('No expira');
+    expect(page().textContent).not.toContain('No disponible');
   });
 
   it('renders only the approved simple reputation states and omits historical null copy', () => {
@@ -512,8 +526,9 @@ describe('owner dashboard', () => {
       .flush({ items: [link], nextCursor: null });
     fixture.detectChanges();
     const creator = page().querySelector('app-dashboard-link-creator') as HTMLElement;
+    openDashboardAdvanced();
     const destination = creator.querySelector('#dashboard-destination') as HTMLInputElement;
-    const alias = creator.querySelector('#dashboard-alias') as HTMLInputElement;
+    const alias = creator.querySelector('#dashboard-link-advanced-alias') as HTMLInputElement;
     destination.value = ' https://example.com/new ';
     destination.dispatchEvent(new Event('input'));
     alias.value = 'My-New-Link';
@@ -524,6 +539,7 @@ describe('owner dashboard', () => {
     expect(creation.request.body).toEqual({
       destination: 'https://example.com/new',
       alias: 'My-New-Link',
+      expirationPolicy: 'THIRTY_DAYS',
     });
     creation.flush({
       code: 'New12abc',
@@ -551,8 +567,9 @@ describe('owner dashboard', () => {
     'blocks dashboard alias %s before the POST',
     (value) => {
       loadDashboard();
+      openDashboardAdvanced();
       const destination = page().querySelector('#dashboard-destination') as HTMLInputElement;
-      const alias = page().querySelector('#dashboard-alias') as HTMLInputElement;
+      const alias = page().querySelector('#dashboard-link-advanced-alias') as HTMLInputElement;
       destination.value = 'https://example.com/new';
       destination.dispatchEvent(new Event('input', { bubbles: true }));
       alias.value = value;
@@ -572,9 +589,10 @@ describe('owner dashboard', () => {
 
   it('shows dashboard suggestions only for conflict and applies one for explicit retry', () => {
     loadDashboard();
+    openDashboardAdvanced();
     const creator = page().querySelector('app-dashboard-link-creator') as HTMLElement;
     const destination = creator.querySelector('#dashboard-destination') as HTMLInputElement;
-    const alias = creator.querySelector('#dashboard-alias') as HTMLInputElement;
+    const alias = creator.querySelector('#dashboard-link-advanced-alias') as HTMLInputElement;
     destination.value = 'https://example.com/new';
     destination.dispatchEvent(new Event('input', { bubbles: true }));
     alias.value = 'My-Story';
@@ -617,6 +635,7 @@ describe('owner dashboard', () => {
     expect(http.expectOne('/api/v1/links').request.body).toEqual({
       destination: 'https://example.com/new',
       alias: suggestedAlias,
+      expirationPolicy: 'THIRTY_DAYS',
     });
   });
 
@@ -705,12 +724,13 @@ describe('owner dashboard', () => {
       .flush({ items: [], nextCursor: null });
     fixture.detectChanges();
 
-    const alias = page().querySelector('#dashboard-alias') as HTMLInputElement;
+    openDashboardAdvanced();
+    const alias = page().querySelector('#dashboard-link-advanced-alias') as HTMLInputElement;
     expect(alias).not.toBeNull();
-    expect(alias.getAttribute('aria-describedby')).toBe('dashboard-alias-help');
-    expect(page().querySelector('label[for="dashboard-alias"]')?.textContent).toContain(
-      'Alias personalizado',
-    );
+    expect(alias.getAttribute('aria-describedby')).toBe('dashboard-link-advanced-alias-help');
+    expect(
+      page().querySelector('label[for="dashboard-link-advanced-alias"]')?.textContent,
+    ).toContain('Alias personalizado');
     expect(page().querySelector('.alias-row')).toBeNull();
   });
 
@@ -808,6 +828,14 @@ describe('owner dashboard', () => {
       .expectOne('/api/v1/me/links?filter=active&limit=20')
       .flush({ items: [link], nextCursor: null });
     fixture.detectChanges();
+  }
+
+  function openDashboardAdvanced(): void {
+    const toggle = page().querySelector('.advanced-toggle') as HTMLButtonElement;
+    if (toggle.getAttribute('aria-expanded') === 'false') {
+      toggle.click();
+      fixture.detectChanges();
+    }
   }
 
   function flushGlobal(response = globalAnalytics): void {

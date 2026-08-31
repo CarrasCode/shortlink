@@ -3,14 +3,18 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 export type Filter = 'active' | 'expired' | 'all';
-export type Reputation = { status: 'PENDING' | 'REVIEWED' | 'BLOCKED'; checkedAt: string | null; verdictExpiresAt: string | null };
+export type Reputation = {
+  status: 'PENDING' | 'REVIEWED' | 'BLOCKED';
+  checkedAt: string | null;
+  verdictExpiresAt: string | null;
+};
 export type Link = {
   code: string;
   alias: string | null;
   shortUrl: string;
   destination: string;
   createdAt: string;
-  expiresAt: string;
+  expiresAt: string | null;
   status: 'ACTIVE' | 'EXPIRED' | 'DELETED';
   deletedAt: string | null;
   restoreUntil: string | null;

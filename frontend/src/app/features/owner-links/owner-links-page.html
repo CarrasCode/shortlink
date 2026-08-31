@@ -170,7 +170,7 @@
           <dt>Creado</dt>
           <dd>{{ formatDate(link.createdAt) }}</dd>
           <dt>Expira</dt>
-          <dd>{{ formatDate(link.expiresAt) }}</dd>
+          <dd>{{ link.expiresAt ? formatDate(link.expiresAt) : 'No expira' }}</dd>
           @if (link.status === 'DELETED') {
             <dt>Eliminado</dt>
             <dd>{{ formatDate(link.deletedAt) }}</dd>
