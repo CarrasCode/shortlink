@@ -5,6 +5,7 @@ import {
   DestroyRef,
   ElementRef,
   ViewChild,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -19,7 +20,7 @@ import {
 } from './create-link-api';
 import { CreateLinkRateLimitState } from './create-link-rate-limit-state';
 import { downloadQrPng } from './create-link-actions';
-import { JourneyState } from './create-link.models';
+import { ExpirationPolicy, JourneyState } from './create-link.models';
 import { SessionStore } from '../auth/session-store';
 import { HomeSections } from './home-sections';
 import { CuttingScissors, snapshotMaterial } from './cutting-scissors';
@@ -48,6 +49,9 @@ export class CreateLinkPage {
     nonNullable: true,
     validators: ALIAS_VALIDATORS,
   });
+  protected readonly expirationPolicy = new FormControl<ExpirationPolicy>('THIRTY_DAYS', {
+    nonNullable: true,
+  });
   protected readonly aliasSuggestions = signal<string[]>([]);
   protected readonly state = signal<JourneyState>({ phase: 'idle' });
   protected readonly animationCycle = signal(0);
@@ -71,12 +75,27 @@ export class CreateLinkPage {
       this.aliasSuggestions.set([]);
       if (this.state().phase === 'error') this.state.set({ phase: 'idle' });
     });
-    merge(this.destination.valueChanges, this.alias.valueChanges)
+    merge(
+      this.destination.valueChanges,
+      this.alias.valueChanges,
+      this.expirationPolicy.valueChanges,
+    )
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         if (!['pending', 'success'].includes(this.state().phase)) return;
         this.resetJourney();
       });
+    let hadActiveSession = this.session.state() === 'active';
+    effect(() => {
+      const active = this.session.state() === 'active';
+      if (hadActiveSession && !active) {
+        this.alias.reset('');
+        this.expirationPolicy.reset('THIRTY_DAYS');
+        this.aliasSuggestions.set([]);
+        this.resetJourney();
+      }
+      hadActiveSession = active;
+    });
     this.destroyRef.onDestroy(() => this.invalidateActiveRequest());
   }
 
@@ -94,7 +113,8 @@ export class CreateLinkPage {
       return;
     }
 
-    if (this.session.state() === 'active' && this.alias.invalid) {
+    const authenticated = this.session.state() === 'active';
+    if (authenticated && this.alias.invalid) {
       this.alias.markAsTouched();
       this.failCreation('alias-invalid-format');
       return;
@@ -105,10 +125,10 @@ export class CreateLinkPage {
     this.animationCycle.set(attempt);
     this.resultReady.set(false);
     this.state.set({ phase: 'pending' });
-    const alias =
-      this.session.state() === 'active' && this.alias.value !== '' ? this.alias.value : undefined;
+    const alias = authenticated && this.alias.value !== '' ? this.alias.value : undefined;
+    const expirationPolicy = authenticated ? this.expirationPolicy.value : undefined;
     this.cutter?.begin(snapshotMaterial(value));
-    this.activeRequest = this.api.create(value, alias).subscribe({
+    this.activeRequest = this.api.create(value, alias, expirationPolicy).subscribe({
       next: (response) => {
         if (attempt !== this.attempt) return;
         this.activeRequest = undefined;

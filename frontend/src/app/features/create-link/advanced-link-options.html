@@ -48,6 +48,22 @@
         Usa entre 3 y 32 letras, números o guiones, sin espacios.
       </p>
 
+      <label [for]="regionId() + '-expiration'">Caducidad</label>
+      <select
+        [id]="regionId() + '-expiration'"
+        [formControl]="expirationPolicy()"
+        [attr.aria-describedby]="regionId() + '-expiration-help'"
+      >
+        <option value="ONE_DAY">1 día</option>
+        <option value="SEVEN_DAYS">7 días</option>
+        <option value="THIRTY_DAYS">30 días</option>
+        <option value="NINETY_DAYS">90 días</option>
+        <option value="NEVER">No expira</option>
+      </select>
+      <p [id]="regionId() + '-expiration-help'" class="help">
+        La caducidad se fija al crear el enlace y no se puede cambiar.
+      </p>
+
       @if (aliasSuggestions().length) {
         <div
           class="alias-suggestions"

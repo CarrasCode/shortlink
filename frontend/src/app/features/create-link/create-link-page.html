@@ -32,6 +32,7 @@
       @if (session.state() === 'active') {
         <app-advanced-link-options
           [alias]="alias"
+          [expirationPolicy]="expirationPolicy"
           [aliasSuggestions]="aliasSuggestions()"
           regionId="create-link-advanced"
         />

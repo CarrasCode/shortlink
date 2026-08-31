@@ -6,6 +6,7 @@ import {
   CreateLinkFailure,
   CreateLinkRequest,
   CreateLinkResponse,
+  ExpirationPolicy,
   ProblemDetails,
 } from './create-link.models';
 
@@ -27,9 +28,14 @@ export const RATE_LIMITED_CREATE_LINK_MESSAGE =
 export class CreateLinkApi {
   private readonly http = inject(HttpClient);
 
-  create(destination: string, alias?: string): Observable<CreateLinkResponse> {
+  create(
+    destination: string,
+    alias?: string,
+    expirationPolicy?: ExpirationPolicy,
+  ): Observable<CreateLinkResponse> {
     const request: CreateLinkRequest = { destination: destination.trim() };
     if (alias !== undefined) request.alias = alias;
+    if (expirationPolicy !== undefined) request.expirationPolicy = expirationPolicy;
     return this.http.post<CreateLinkResponse>('/api/v1/links', request).pipe(
       map((response) => {
         if (

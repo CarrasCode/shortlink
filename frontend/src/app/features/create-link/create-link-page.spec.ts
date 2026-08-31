@@ -207,6 +207,7 @@ describe('CreateLinkPage', () => {
     expect(first.request.body).toEqual({
       destination: 'https://example.com/story',
       alias: 'first-alias',
+      expirationPolicy: 'THIRTY_DAYS',
     });
     first.flush(response('first', `${location.origin}/r/first-alias`));
     fixture.detectChanges();
@@ -228,6 +229,7 @@ describe('CreateLinkPage', () => {
     expect(second.request.body).toEqual({
       destination: 'https://example.com/story',
       alias: 'second-alias',
+      expirationPolicy: 'THIRTY_DAYS',
     });
     second.flush(response('second', `${location.origin}/r/second-alias`));
   });
@@ -301,6 +303,7 @@ describe('CreateLinkPage', () => {
     expect(http.expectOne('/api/v1/links').request.body).toEqual({
       destination: 'https://example.com/story',
       alias: 'replacement',
+      expirationPolicy: 'THIRTY_DAYS',
     });
   });
 
@@ -1498,6 +1501,7 @@ describe('CreateLinkPage', () => {
     expect(request.request.body).toEqual({
       destination: 'https://example.com/story',
       alias: 'My-Story',
+      expirationPolicy: 'THIRTY_DAYS',
     });
     request.flush({ ...response('Ab12cd34', `${location.origin}/r/My-Story`), alias: 'My-Story' });
     await settleCompletionFocus();
@@ -1558,6 +1562,7 @@ describe('CreateLinkPage', () => {
     expect(http.expectOne('/api/v1/links').request.body).toEqual({
       destination: 'https://example.com/story',
       alias: suggestedAlias,
+      expirationPolicy: 'THIRTY_DAYS',
     });
   });
 
@@ -1651,8 +1656,9 @@ describe('CreateLinkPage', () => {
     expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toBe(message);
   });
 
-  it('hides advanced options and omits alias data for anonymous visitors', () => {
+  it('hides advanced options and omits their request fields for anonymous visitors', () => {
     expect(fixture.nativeElement.querySelector('app-advanced-link-options')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.advanced-toggle')).toBeNull();
 
     submitAtFormBoundary('https://example.com/anonymous');
 
@@ -1661,7 +1667,7 @@ describe('CreateLinkPage', () => {
     });
   });
 
-  it('shows the shared options collapsed for an active session', () => {
+  it('shows the shared options collapsed for an active session and submits its policy', () => {
     TestBed.inject(SessionStore).state.set('active');
     fixture.detectChanges();
     const options = fixture.nativeElement.querySelector('app-advanced-link-options');
@@ -1673,6 +1679,47 @@ describe('CreateLinkPage', () => {
     expect(toggle.getAttribute('aria-controls')).toBe('create-link-advanced');
     expect(region.getAttribute('aria-hidden')).toBe('true');
     expect(region.hasAttribute('inert')).toBe(true);
+
+    toggle.click();
+    fixture.detectChanges();
+    expect(options.querySelector('#create-link-advanced')).toBe(region);
+    expect(region.hasAttribute('aria-hidden')).toBe(false);
+    expect(region.hasAttribute('inert')).toBe(false);
+    setAdvancedValue('#create-link-advanced-expiration', 'NINETY_DAYS');
+    submitAtFormBoundary('https://example.com/owned');
+
+    expect(http.expectOne('/api/v1/links').request.body).toEqual({
+      destination: 'https://example.com/owned',
+      expirationPolicy: 'NINETY_DAYS',
+    });
+  });
+
+  it('clears expanded values when the session becomes anonymous and cannot leak them', () => {
+    activateRootOptions();
+    setAdvancedValue('#create-link-advanced-alias', 'private-alias');
+    setAdvancedValue('#create-link-advanced-expiration', 'NEVER');
+
+    TestBed.inject(SessionStore).markAnonymous('security');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('app-advanced-link-options')).toBeNull();
+    submitAtFormBoundary('https://example.com/after-session-loss');
+    expect(http.expectOne('/api/v1/links').request.body).toEqual({
+      destination: 'https://example.com/after-session-loss',
+    });
+
+    TestBed.inject(SessionStore).state.set('active');
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.advanced-toggle') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(
+      (fixture.nativeElement.querySelector('#create-link-advanced-alias') as HTMLInputElement)
+        .value,
+    ).toBe('');
+    expect(
+      (fixture.nativeElement.querySelector('#create-link-advanced-expiration') as HTMLSelectElement)
+        .value,
+    ).toBe('THIRTY_DAYS');
   });
 
   function activateRootOptions(): void {
@@ -1683,6 +1730,16 @@ describe('CreateLinkPage', () => {
       toggle.click();
       fixture.detectChanges();
     }
+  }
+
+  function setAdvancedValue(selector: string, value: string): void {
+    const control = fixture.nativeElement.querySelector(selector) as
+      HTMLInputElement | HTMLSelectElement;
+    control.value = value;
+    control.dispatchEvent(
+      new Event(control instanceof HTMLSelectElement ? 'change' : 'input', { bubbles: true }),
+    );
+    fixture.detectChanges();
   }
 
   function notificationMessages(): string[] {

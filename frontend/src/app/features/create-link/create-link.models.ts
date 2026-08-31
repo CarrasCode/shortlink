@@ -1,11 +1,14 @@
+export type ExpirationPolicy = 'ONE_DAY' | 'SEVEN_DAYS' | 'THIRTY_DAYS' | 'NINETY_DAYS' | 'NEVER';
+
 export interface CreateLinkRequest {
   destination: string;
   alias?: string;
+  expirationPolicy?: ExpirationPolicy;
 }
 
 export interface CreateLinkResponse {
   code: string;
-  expiresAt: string;
+  expiresAt: string | null;
   alias: string | null;
   publicUrl: string;
 }
