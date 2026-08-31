@@ -39,9 +39,15 @@ class OwnerLinkManagementPersistenceIT {
         UUID owner=UUID.randomUUID(), foreign=UUID.randomUUID(); Instant now=Instant.now();
         jdbc.update("insert into users(id,email,password_hash,created_at) values(?,?,?,?)",owner,owner+"@x", "hash", java.sql.Timestamp.from(now));
         jdbc.update("insert into users(id,email,password_hash,created_at) values(?,?,?,?)",foreign,foreign+"@x", "hash", java.sql.Timestamp.from(now));
-        add(owner,"Aaaaaaaa",now.minusSeconds(1),now.plusSeconds(100)); add(owner,"Bbbbbbbb",now.minusSeconds(2),now.minusSeconds(1)); add(owner,"Dddddddd",now.minusSeconds(3),now.plusSeconds(100)); add(foreign,"Cccccccc",now,now.plusSeconds(100));
-        OwnerLinkPage page=store.list(owner,OwnerLinkFilter.ACTIVE,1,null,null,now); assertThat(page.items()).extracting(OwnerLinkView::code).containsExactly("Aaaaaaaa"); assertThat(page.nextCursor()).isNotBlank();
-        var after=cursors.decode(page.nextCursor()); assertThat(store.list(owner,OwnerLinkFilter.ACTIVE,1,null,after,now).items()).extracting(OwnerLinkView::code).containsExactly("Dddddddd");
+        add(owner,"Aaaaaaaa",now.minusSeconds(1),now.plusSeconds(100)); add(owner,"Bbbbbbbb",now.minusSeconds(2),now.minusSeconds(1)); add(owner,"Dddddddd",now.minusSeconds(3),now.plusSeconds(100)); add(owner,"Permnent",now.minusSeconds(4),null); add(foreign,"Cccccccc",now,now.plusSeconds(100));
+        OwnerLinkPage page=store.list(owner,OwnerLinkFilter.ACTIVE,2,null,null,now); assertThat(page.items()).extracting(OwnerLinkView::code).containsExactly("Aaaaaaaa","Dddddddd"); assertThat(page.nextCursor()).isNotBlank();
+        var after=cursors.decode(page.nextCursor());
+        OwnerLinkPage next=store.list(owner,OwnerLinkFilter.ACTIVE,2,null,after,now);
+        assertThat(next.items()).extracting(OwnerLinkView::code).containsExactly("Permnent");
+        assertThat(next.items().getFirst().expiresAt()).isNull();
+        assertThat(next.items().getFirst().status()).isEqualTo(com.shortlink.url.domain.ShortLinkStatus.ACTIVE);
+        assertThat(store.list(owner,OwnerLinkFilter.EXPIRED,20,null,null,now).items())
+                .extracting(OwnerLinkView::code).containsExactly("Bbbbbbbb");
      assertThat(store.delete(owner,"Aaaaaaaa",now)).isTrue();
      var window=jdbc.queryForObject("select deleted_at,restore_until from short_links where owner_id=? and code=?",(rs,n)->new Instant[]{rs.getTimestamp(1).toInstant(),rs.getTimestamp(2).toInstant()},owner,"Aaaaaaaa");
      assertThat(Duration.between(window[0],window[1])).isEqualTo(Duration.ofDays(30));
@@ -50,7 +56,7 @@ class OwnerLinkManagementPersistenceIT {
      assertThat(store.restore(owner,"Aaaaaaaa",now.plusSeconds(2))).isEqualTo(OwnerLinkStore.RestoreResult.RESTORED);
         assertThat(store.restore(owner,"Cccccccc",now)).isEqualTo(OwnerLinkStore.RestoreResult.NOT_FOUND);
     }
-    private void add(UUID owner,String code,Instant created,Instant expiry) { jdbc.update("insert into short_links(id,code,destination,status,created_at,expires_at,owner_id) values(?,?,?,'ACTIVE',?,?,?)",UUID.randomUUID(),code,"https://x/"+code,java.sql.Timestamp.from(created),java.sql.Timestamp.from(expiry),owner); }
+    private void add(UUID owner,String code,Instant created,Instant expiry) { jdbc.update("insert into short_links(id,code,destination,status,created_at,expires_at,owner_id) values(?,?,?,'ACTIVE',?,?,?)",UUID.randomUUID(),code,"https://x/"+code,java.sql.Timestamp.from(created),expiry==null?null:java.sql.Timestamp.from(expiry),owner); }
 
     @Test void staleCursorSkipsDeletedAnchorAndNewerInsert() {
         UUID owner = UUID.randomUUID(); Instant now = Instant.parse("2026-01-10T00:00:00Z");

@@ -3,6 +3,7 @@ package com.shortlink.url;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.shortlink.url.application.CreateLinkService;
+import com.shortlink.url.application.ExpirationPolicy;
 import com.shortlink.url.application.LinkNotFoundException;
 import com.shortlink.url.application.ResolveLinkService;
 import com.shortlink.url.domain.ShortLink;
@@ -123,5 +124,28 @@ class ShortLinkPersistenceIT {
                 java.sql.Timestamp.from(created.plus(Duration.ofHours(1))));
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/" + code))
                 .andExpect(status().isGone()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.code").value("LINK_EXPIRED"));
+    }
+
+    @Test
+    void migrationAndJpaRoundTripPreservePermanentLinks() {
+        UUID owner = UUID.randomUUID();
+        jdbc.update("insert into users(id,email,password_hash,created_at,verified_at) values(?,?,?,?,?)",
+                owner, owner + "@example.com", "hash", java.sql.Timestamp.from(Instant.now()),
+                java.sql.Timestamp.from(Instant.now()));
+        ShortLink permanent = service.create("https://example.com/permanent-" + UUID.randomUUID(),
+                owner, null, ExpirationPolicy.NEVER);
+
+        assertThat(permanent.expiresAt()).isNull();
+        assertThat(store.findByCode(permanent.code()).orElseThrow().expiresAt()).isNull();
+        assertThat(resolver.resolve(permanent.code()).code()).isEqualTo(permanent.code());
+        assertThat(jdbc.queryForObject("select expires_at from short_links where code = ?",
+                java.sql.Timestamp.class, permanent.code())).isNull();
+        assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history where version = '11'",
+                Integer.class)).isEqualTo(1);
+        assertThatThrownBy(() -> jdbc.update(
+                "insert into short_links(id,code,destination,status,created_at,expires_at) values(?,?,?,'ACTIVE',?,?)",
+                UUID.randomUUID(), "BadDate1", "https://example.com", java.sql.Timestamp.from(Instant.now()),
+                java.sql.Timestamp.from(Instant.now().minusSeconds(1))))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
     }
 }

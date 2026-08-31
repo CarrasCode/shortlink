@@ -41,12 +41,20 @@ public class CreateLinkService {
     }
 
     public ShortLink create(String destination, UUID ownerId, String requestedAlias) {
+        return create(destination, ownerId, requestedAlias, null);
+    }
+
+    public ShortLink create(String destination, UUID ownerId, String requestedAlias,
+                            ExpirationPolicy expirationPolicy) {
         String validDestination = validator.validate(destination);
         AliasPolicy.Alias alias = requestedAlias == null ? null : AliasPolicy.validateForCreation(requestedAlias);
         Instant now = clock.instant();
+        Instant expiresAt = expirationPolicy == null
+                ? now.plus(properties.lifetime())
+                : expirationPolicy.expiresAt(now);
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             ShortLink link = new ShortLink(UUID.randomUUID(), generator.nextCode(), validDestination,
-                    ShortLinkStatus.ACTIVE, now, now.plus(properties.lifetime()), ownerId, null, null,
+                    ShortLinkStatus.ACTIVE, now, expiresAt, ownerId, null, null,
                     alias == null ? null : alias.display(), alias == null ? null : alias.canonical());
             try {
                 return transaction.persist(link);

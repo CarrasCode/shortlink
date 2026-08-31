@@ -28,6 +28,8 @@ class ShortLinkLifecycleTest {
         assertThat(link(NOW.minusSeconds(60), NOW.minusSeconds(1), null).lifecycleStatus(NOW))
                 .isEqualTo(ShortLinkStatus.EXPIRED);
         assertThat(active.lifecycleStatus(NOW)).isEqualTo(ShortLinkStatus.ACTIVE);
+        assertThat(link(NOW.minusSeconds(60), null, null).lifecycleStatus(NOW))
+                .isEqualTo(ShortLinkStatus.ACTIVE);
     }
 
     @Test
@@ -38,6 +40,18 @@ class ShortLinkLifecycleTest {
         ResolveLinkService resolver = new ResolveLinkService(store, Clock.fixed(NOW, ZoneOffset.UTC));
         assertThatThrownBy(() -> resolver.resolve(deleted.code())).isInstanceOf(LinkNotFoundException.class);
         assertThat(deleted.expiresAt()).isEqualTo(NOW.plusSeconds(60));
+    }
+
+    @Test
+    void permanentLinkContinuesResolving() {
+        ShortLinkStore store = mock(ShortLinkStore.class);
+        ShortLink permanent = link(NOW.minusSeconds(60), null, null);
+        when(store.findByCode(permanent.code())).thenReturn(Optional.of(permanent));
+
+        ShortLink resolved = new ResolveLinkService(store, Clock.fixed(NOW, ZoneOffset.UTC))
+                .resolve(permanent.code());
+
+        assertThat(resolved).isEqualTo(permanent);
     }
 
     private static ShortLink link(Instant created, Instant expires, Instant deletedAt) {

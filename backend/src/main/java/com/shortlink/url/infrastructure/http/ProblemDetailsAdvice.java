@@ -19,6 +19,9 @@ import com.shortlink.url.application.AliasPersistenceUnavailableException;
 import com.shortlink.url.application.AliasPersistenceFailureException;
 import com.shortlink.url.application.LinkCreationRateLimitedException;
 import com.shortlink.url.application.LinkCreationRateLimitUnavailableException;
+import com.shortlink.url.application.ExpirationAuthenticationRequiredException;
+import com.shortlink.url.application.ExpirationVerifiedOwnerRequiredException;
+import com.shortlink.url.application.InvalidExpirationPolicyException;
 import com.shortlink.analytics.AnalyticsNotFoundException;
 import com.shortlink.analytics.AnalyticsReadUnavailableException;
 import com.shortlink.url.infrastructure.observability.TraceIdFilter;
@@ -45,6 +48,9 @@ public class ProblemDetailsAdvice {
     @ExceptionHandler(AliasCanonicalConflictException.class) ResponseEntity<ProblemDetail> aliasConflict(HttpServletRequest r) { return problem(HttpStatus.CONFLICT,"ALIAS_CANONICAL_CONFLICT","The request is invalid",r); }
     @ExceptionHandler(AliasPersistenceUnavailableException.class) ResponseEntity<ProblemDetail> aliasUnavailable(HttpServletRequest r) { return problem(HttpStatus.SERVICE_UNAVAILABLE,"ALIAS_PERSISTENCE_UNAVAILABLE","The request is invalid",r); }
     @ExceptionHandler(AliasPersistenceFailureException.class) ResponseEntity<ProblemDetail> aliasFailure(HttpServletRequest r) { return problem(HttpStatus.INTERNAL_SERVER_ERROR,"ALIAS_PERSISTENCE_FAILURE","The request is invalid",r); }
+    @ExceptionHandler(ExpirationAuthenticationRequiredException.class) ResponseEntity<ProblemDetail> expirationAuthentication(HttpServletRequest r) { return problem(HttpStatus.UNAUTHORIZED,"EXPIRATION_AUTHENTICATION_REQUIRED","The request is invalid",r); }
+    @ExceptionHandler(ExpirationVerifiedOwnerRequiredException.class) ResponseEntity<ProblemDetail> expirationVerifiedOwner(HttpServletRequest r) { return problem(HttpStatus.FORBIDDEN,"EXPIRATION_VERIFIED_OWNER_REQUIRED","The request is invalid",r); }
+    @ExceptionHandler(InvalidExpirationPolicyException.class) ResponseEntity<ProblemDetail> invalidExpiration(HttpServletRequest r) { return problem(HttpStatus.BAD_REQUEST,"INVALID_EXPIRATION_POLICY","The request is invalid",r); }
     @ExceptionHandler({InvalidOwnerLinkQueryException.class,InvalidOwnerLinkCursorException.class}) ResponseEntity<ProblemDetail> ownerQuery(RuntimeException e,HttpServletRequest r) { return problem(HttpStatus.BAD_REQUEST,"INVALID_OWNER_LINK_QUERY","The request is invalid",r); }
     @ExceptionHandler(OwnerLinkNotFoundException.class) ResponseEntity<ProblemDetail> ownerMissing(HttpServletRequest r) { return problem(HttpStatus.NOT_FOUND,"RESOURCE_NOT_FOUND","The request is invalid",r); }
     @ExceptionHandler(OwnerLinkRestoreExpiredException.class) ResponseEntity<ProblemDetail> ownerExpired(HttpServletRequest r) { return problem(HttpStatus.GONE,"RESTORE_WINDOW_EXPIRED","The request is invalid",r); }

@@ -29,6 +29,6 @@ public record ShortLink(UUID id, String code, String destination, ShortLinkStatu
     }
 
     public boolean isExpired(Instant now) {
-        return !now.isBefore(expiresAt);
+        return expiresAt != null && !now.isBefore(expiresAt);
     }
 }

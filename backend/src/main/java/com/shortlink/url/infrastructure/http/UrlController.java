@@ -4,6 +4,9 @@ import com.shortlink.url.application.CreateLinkService;
 import com.shortlink.url.application.ResolveLinkService;
 import com.shortlink.url.application.AliasAuthenticationRequiredException;
 import com.shortlink.url.application.AliasVerifiedOwnerRequiredException;
+import com.shortlink.url.application.ExpirationAuthenticationRequiredException;
+import com.shortlink.url.application.ExpirationPolicy;
+import com.shortlink.url.application.ExpirationVerifiedOwnerRequiredException;
 import com.shortlink.url.application.LinkCreationRateLimitService;
 import com.shortlink.url.application.LinkCreationRateLimitUnavailableException;
 import com.shortlink.gateway.TrustedCaddyClientIpResolver;
@@ -87,9 +90,17 @@ public class UrlController {
             if (owner == null) throw new AliasAuthenticationRequiredException();
             if (!caller.verified()) throw new AliasVerifiedOwnerRequiredException();
         }
-        ShortLink link = request.alias() == null
-                ? creator.create(request.destination(), owner)
-                : creator.create(request.destination(), owner, request.alias());
+        ExpirationPolicy expirationPolicy = null;
+        if (request.expirationPolicy() != null) {
+            if (owner == null) throw new ExpirationAuthenticationRequiredException();
+            if (!caller.verified()) throw new ExpirationVerifiedOwnerRequiredException();
+            expirationPolicy = ExpirationPolicy.fromRequestValue(request.expirationPolicy());
+        }
+        ShortLink link = expirationPolicy != null
+                ? creator.create(request.destination(), owner, request.alias(), expirationPolicy)
+                : request.alias() == null
+                        ? creator.create(request.destination(), owner)
+                        : creator.create(request.destination(), owner, request.alias());
         String path = link.aliasDisplay() == null ? "/" + link.code() : "/r/" + link.aliasDisplay();
         return ResponseEntity.status(201).body(new CreateLinkResponse(
                 link.code(), link.expiresAt(), link.aliasDisplay(), properties.publicOrigin() + path));

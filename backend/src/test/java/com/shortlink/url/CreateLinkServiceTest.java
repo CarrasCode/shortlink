@@ -10,6 +10,7 @@ import com.shortlink.url.application.CodeCollision;
 import com.shortlink.url.application.CodeCollisionExhaustedException;
 import com.shortlink.url.application.CreateLinkService;
 import com.shortlink.url.application.DestinationValidator;
+import com.shortlink.url.application.ExpirationPolicy;
 import com.shortlink.url.application.ShortLinkStore;
 import com.shortlink.url.domain.ShortLink;
 import com.shortlink.url.infrastructure.configuration.UrlProperties;
@@ -19,6 +20,8 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import java.security.SecureRandom;
 
 class CreateLinkServiceTest {
@@ -70,6 +73,33 @@ class CreateLinkServiceTest {
 
         assertThat(anonymous.ownerId()).isNull();
         assertThat(owned.ownerId()).isEqualTo(owner);
+        assertThat(anonymous.expiresAt()).isEqualTo(clock.instant().plus(Duration.ofDays(30)));
+        assertThat(owned.expiresAt()).isEqualTo(clock.instant().plus(Duration.ofDays(30)));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ExpirationPolicy.class, names = "NEVER", mode = EnumSource.Mode.EXCLUDE)
+    void appliesEveryAllowedFiniteExpirationPolicy(ExpirationPolicy policy) {
+        ShortLinkStore store = mock(ShortLinkStore.class);
+        when(store.insert(org.mockito.ArgumentMatchers.any(ShortLink.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        ShortLink link = service(store, () -> "Ab12cd34")
+                .create("https://example.com", UUID.randomUUID(), null, policy);
+
+        assertThat(link.expiresAt()).isEqualTo(policy.expiresAt(clock.instant()));
+    }
+
+    @Test
+    void createsPermanentLinkWithoutExpiry() {
+        ShortLinkStore store = mock(ShortLinkStore.class);
+        when(store.insert(org.mockito.ArgumentMatchers.any(ShortLink.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        ShortLink link = service(store, () -> "Ab12cd34")
+                .create("https://example.com", UUID.randomUUID(), null, ExpirationPolicy.NEVER);
+
+        assertThat(link.expiresAt()).isNull();
     }
 
     @Test

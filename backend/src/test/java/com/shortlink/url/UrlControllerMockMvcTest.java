@@ -23,6 +23,7 @@ import com.shortlink.url.application.CodeCollisionExhaustedException;
 import com.shortlink.url.application.LinkCreationRateLimitedException;
 import com.shortlink.url.application.LinkCreationRateLimitService;
 import com.shortlink.url.application.LinkCreationRateLimitUnavailableException;
+import com.shortlink.url.application.ExpirationPolicy;
 import com.shortlink.url.application.ResolveLinkService;
 import com.shortlink.url.domain.ShortLink;
 import com.shortlink.url.domain.ShortLinkStatus;
@@ -144,6 +145,59 @@ class UrlControllerMockMvcTest {
         when(creator.create("https://example.com/a",owner)).thenReturn(new ShortLink(UUID.randomUUID(),"Ab12cd34","https://example.com/a",ShortLinkStatus.ACTIVE,Instant.now(),Instant.now().plusSeconds(60)));
         mvc.perform(post("/api/v1/links").contentType("application/json").content("{\"destination\":\"https://example.com/a\"}"))
                 .andExpect(status().isCreated()); verify(creator).create("https://example.com/a",owner);
+    }
+
+    @Test
+    void acceptsAllowlistedExpirationForVerifiedOwnerAndReturnsNullableExpiry() throws Exception {
+        UUID owner = UUID.randomUUID();
+        mvc = MockMvcBuilders.standaloneSetup(new UrlController(creator, resolver, () -> Optional.of(owner)))
+                .setControllerAdvice(new ProblemDetailsAdvice()).build();
+        ShortLink permanent = new ShortLink(UUID.randomUUID(), "Ab12cd34", "https://example.com",
+                ShortLinkStatus.ACTIVE, Instant.now(), null, owner);
+        when(creator.create("https://example.com", owner, null, ExpirationPolicy.NEVER)).thenReturn(permanent);
+
+        mvc.perform(post("/api/v1/links").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"destination\":\"https://example.com\",\"expirationPolicy\":\"NEVER\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.expiresAt").isEmpty());
+        verify(creator).create("https://example.com", owner, null, ExpirationPolicy.NEVER);
+    }
+
+    @Test
+    void rejectsExpirationSelectionForAnonymousAndUnverifiedCallers() throws Exception {
+        mvc.perform(post("/api/v1/links").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"destination\":\"https://example.com\",\"expirationPolicy\":\"ONE_DAY\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("EXPIRATION_AUTHENTICATION_REQUIRED"))
+                .andExpect(jsonPath("$.detail").value("The request is invalid"));
+
+        UUID owner = UUID.randomUUID();
+        com.shortlink.caller.CallerContext unverified = new com.shortlink.caller.CallerContext() {
+            public Optional<UUID> callerId() { return Optional.of(owner); }
+            public boolean verified() { return false; }
+        };
+        mvc = MockMvcBuilders.standaloneSetup(new UrlController(creator, resolver, unverified))
+                .setControllerAdvice(new ProblemDetailsAdvice()).build();
+        mvc.perform(post("/api/v1/links").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"destination\":\"https://example.com\",\"expirationPolicy\":\"ONE_DAY\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("EXPIRATION_VERIFIED_OWNER_REQUIRED"))
+                .andExpect(jsonPath("$.detail").value("The request is invalid"));
+        verifyNoInteractions(creator);
+    }
+
+    @Test
+    void rejectsValuesOutsideTheExpirationAllowlistWithoutLeakingDetails() throws Exception {
+        UUID owner = UUID.randomUUID();
+        mvc = MockMvcBuilders.standaloneSetup(new UrlController(creator, resolver, () -> Optional.of(owner)))
+                .setControllerAdvice(new ProblemDetailsAdvice()).build();
+
+        mvc.perform(post("/api/v1/links").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"destination\":\"https://example.com\",\"expirationPolicy\":\"365_DAYS\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_EXPIRATION_POLICY"))
+                .andExpect(jsonPath("$.detail").value("The request is invalid"));
+        verifyNoInteractions(creator);
     }
 
     @Test
