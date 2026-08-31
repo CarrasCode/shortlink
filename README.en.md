@@ -1,6 +1,6 @@
 # ShortLink
 
-> A production-minded full-stack URL shortener with secure owner workflows, privacy-minimized analytics, and reproducible deployments.
+Shorten a URL without creating an account, or manage links, aliases, and analytics from a verified account.
 
 [![Java 21](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)](backend/pom.xml)
 [![Spring Boot 3.5.9](https://img.shields.io/badge/Spring_Boot-3.5.9-6DB33F?logo=springboot&logoColor=white)](backend/pom.xml)
@@ -8,154 +8,165 @@
 [![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)](docker-compose.yml)
 [![MIT License](https://img.shields.io/badge/license-MIT-2F855A)](LICENSE)
 
-[Español](README.md) | **English** · [Live application](https://curtu.link/)
+[Español](README.md) | **English** · [Live application](https://curtu.link/) · [Repository](https://github.com/CarrasCode/shortlink)
 
-ShortLink supports anonymous link creation and account-based link management. PostgreSQL holds authoritative state, Spring Boot resolves redirects and business rules, and Angular provides the public and owner journeys. This repository contains the application, its verification assets, and the deployment contracts used by the public instance.
+The capabilities described here were verified at commit `3958651`. The live application may run a different revision; this document does not identify the deployed commit.
 
-## Implemented capabilities
+## What you can do
 
-| Area       | Current scope                                                                                               |
-| ---------- | ----------------------------------------------------------------------------------------------------------- |
-| Links      | Anonymous and authenticated creation, Base62 codes, immutable custom aliases, and persistent redirects      |
-| Identity   | Registration, email verification, recovery, HttpOnly cookie JWTs, rotation, revocation, and CSRF protection |
-| Management | Owner inventory, search, signed cursors, logical deletion, and a 30-day restoration window                  |
-| Analytics  | Owner-only daily and lifetime aggregates, bot classification, and transient IP and User-Agent processing    |
-| Protection | Separate owner and HMAC-pseudonymized IP limits; asynchronous destination review through Google Web Risk    |
-| Delivery   | Backend, frontend, and Playwright CI; production images, secret validation, and application rollback        |
+- **Create and open links.** Creation may be anonymous or authenticated. Links expire after 30 days unless another option is selected.
+- **Configure links as a verified owner.** A verified account can set a custom alias and choose 1, 7, 30, or 90 days, or a permanent link. The alias and expiration cannot be changed after creation.
+- **Manage private links.** The dashboard supports creation, search by alias, code, or destination, filters for active, expired, or all links, and pagination with signed cursors. Deletion is logical, with a 30-day restoration window.
+- **Read owner analytics.** The dashboard shows global and per-link totals, daily activity, lifetime history, and bot classification. When country lookup is enabled, it shows the top five countries and groups the remainder as `Other`; unresolved cases appear as `Unknown`.
+- **Use the Chromium extension.** The Manifest V3 extension shortens HTTP(S) links or selected URLs from the context menu, copies the result, and displays a notification. It does not use cookies, omits credentials, and needs no dependency installation for local testing or packaging. No Chrome Web Store release is documented.
 
-Country resolution is implemented as an optional capability and remains disabled by default. Redis, Kafka, and OpenAPI are deferred until a concrete capability needs them.
+## Account, security, and privacy
 
-## Architecture
+The identity journey includes registration, email verification, login, and account recovery. Sessions use JWTs in `HttpOnly` cookies, refresh-token rotation, reuse detection, revocation, and a cookie-and-header CSRF check for state-changing operations.
 
-ShortLink is a feature-oriented modular monolith. The backend keeps domain, application, and infrastructure boundaries inside each module, while PostgreSQL remains the only source of truth. In production, Caddy terminates TLS and preserves one origin for the SPA, API, and redirects.
+Analytics are generated only for links associated with an account. During a redirect, the IP address and `User-Agent` are processed transiently for optional country lookup and bot classification; the stored aggregates do not contain those raw values. Creation quotas store an HMAC-pseudonymized IP identity rather than the original IP address.
+
+The application's [privacy policy](https://curtu.link/app/privacidad) explains data processing for the extension and public service.
+
+## Optional capabilities
+
+| Integration            | State at `3958651`                                                                                                                                             | Default                                                                                   |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Country lookup         | Implemented with a local GeoLite2 database and an explicit list of trusted Caddy peers. It requires configuration and an MMDB kept outside Git.                | `ANALYTICS_COUNTRY_ENABLED=false`                                                         |
+| Destination reputation | Asynchronous review with owner-visible `PENDING`, `REVIEWED`, and `BLOCKED` states. The `observe` and `enforce` modes require a Google Web Risk key.           | `SHORTLINK_REPUTATION_MODE=disabled`; it neither calls the provider nor blocks redirects. |
+| Email                  | Registration and recovery support SMTP delivery. The example configuration includes Resend values, but delivery requires valid credentials and a valid sender. | `IDENTITY_EMAIL_MODE=log`; it sends no email.                                             |
+
+Redis, Kafka, and OpenAPI are not part of this revision.
+
+## Architecture and repository
+
+ShortLink is a feature-oriented modular monolith. Spring Boot contains the identity, link, analytics, and reputation rules; PostgreSQL is the source of truth. Angular consumes the API and serves the public and private journeys.
 
 ```mermaid
 flowchart LR
-    browser["Browser"] --> caddy["Caddy<br/>TLS and same origin"]
-    caddy --> frontend["Angular"]
-    caddy --> backend["Spring Boot"]
-    backend --> postgres[("PostgreSQL")]
-    backend -. "asynchronous reputation" .-> webrisk["Google Web Risk"]
-    backend --> resend["Resend"]
+    user["Browser or extension"] --> edge["Caddy<br/>TLS and same origin"]
+    edge --> ui["Angular"]
+    edge --> api["Spring Boot"]
+    api --> db[("PostgreSQL")]
+    api -. "optional" .-> geo["Local GeoLite2"]
+    api -. "optional" .-> risk["Google Web Risk"]
+    api -. "optional" .-> smtp["SMTP provider"]
 ```
 
-| Path                                       | Responsibility                                                      |
+| Path                                       | Contents                                                            |
 | ------------------------------------------ | ------------------------------------------------------------------- |
 | [`backend/`](backend/)                     | Java 21, Spring Boot, business modules, Flyway, and tests           |
 | [`frontend/`](frontend/)                   | Angular, Vitest, and Playwright E2E journeys                        |
+| [`extension/`](extension/)                 | Chromium Manifest V3 extension, tests, validation, and packaging    |
 | [`deploy/production/`](deploy/production/) | Production Compose, secret validation, SSH deployment, and rollback |
-| [`harness/`](harness/)                     | Bounded test harnesses for infrastructure boundaries                |
-| [`docs/`](docs/)                           | Product direction and architecture                                  |
+| [`harness/`](harness/)                     | Bounded checks for infrastructure boundaries                        |
+| [`docs/`](docs/)                           | Product direction and architecture decisions                        |
 
-## Quick start
+## Local start
 
-Requirements: Docker with Compose, Java 21, and Node.js `24.19.0` (pinned in [`frontend/.node-version`](frontend/.node-version)).
+Requirements: Docker with Compose, Java 21, and Node.js `24.19.0`, pinned in [`frontend/.node-version`](frontend/.node-version).
 
-1. Prepare a local environment without overwriting an existing one, then start PostgreSQL:
+1. Create the local configuration without overwriting an existing file:
 
    ```bash
    test -e .env.local || cp .env.example .env.local
-   docker compose --env-file .env.local up -d --wait postgres
    ```
 
-2. Load the configuration and start the backend:
+2. Set these values in `.env.local` before starting the backend:
+
+   | Variable                                            | Required format                                        |
+   | --------------------------------------------------- | ------------------------------------------------------ |
+   | `SHORTLINK_CURSOR_SECRET`                           | Non-empty value; use 64 hexadecimal characters         |
+   | `SHORTLINK_LINK_CREATION_RATE_LIMIT_IP_HMAC_SECRET` | At least 32 UTF-8 bytes; use 64 hexadecimal characters |
+   | `SHORTLINK_PUBLIC_ORIGIN`                           | `http://localhost:4200` for the local journey          |
+
+   Generate two independent assignments with the project's required Node.js runtime, then replace the corresponding blank lines in `.env.local`:
+
+   ```bash
+   node -e 'const { randomBytes } = require("node:crypto"); for (const name of ["SHORTLINK_CURSOR_SECRET", "SHORTLINK_LINK_CREATION_RATE_LIMIT_IP_HMAC_SECRET"]) console.log(name + "=" + randomBytes(32).toString("hex"));'
+   ```
+
+   Each generated value contains 64 lowercase hexadecimal characters and is 64 UTF-8 bytes. Because the next step sources `.env.local` as shell code, every value must be a shell-safe, single-line assignment. Do not include spaces, quotes, `#`, backticks, command substitution (`$()`), variable expansion (`${...}`), or other shell metacharacters. The validation contracts are in [`application.yml`](backend/src/main/resources/application.yml) and [`validate-secrets.sh`](deploy/production/validate-secrets.sh); do not add `.env.local` to Git.
+
+3. Load the configuration, generate an ephemeral RSA pair in the backend's format, then start PostgreSQL and Spring Boot:
 
    ```bash
    set -a
    . ./.env.local
    set +a
+   eval "$(node frontend/e2e/support/provision-jwt.mjs)"
+   docker compose --env-file .env.local up -d --wait postgres
    (cd backend && ./mvnw spring-boot:run)
    ```
 
-3. In another terminal, start Angular at `http://localhost:4200/`:
+   The generator emits the RSA private key as Base64 PKCS#8, the public key as Base64 X.509/SPKI, and disables secure cookies only for that local shell. Persistent or production keys must use the same format and follow the protected contract under [`deploy/production/`](deploy/production/README.md).
+
+4. In another terminal, start Angular:
 
    ```bash
    (cd frontend && npm ci && npm start)
    ```
 
-The example configuration uses `SHORTLINK_REPUTATION_MODE=disabled`: it neither sends destinations to Google nor claims review jobs. See the [frontend guide](frontend/README.md) for E2E commands and isolated ports.
+The application is available at `http://localhost:4200/`. The E2E journey provides an isolated alternative that creates its own keys, ports, and database; see the [frontend guide](frontend/README.md).
 
-## Local verification
+## Verification
+
+### Backend and Compose
 
 ```bash
 docker compose config --quiet
 docker compose up -d --wait postgres
 (cd backend && ./mvnw test)
 (cd backend && ./mvnw verify)
+```
+
+The `pom.xml` does not configure Maven Failsafe, and Surefire does not select classes ending in `*IT` by default. `test` and `verify` run Maven's normal test selection, but not those integration classes. To include them explicitly, with Docker available:
+
+```bash
+(cd backend && ./mvnw -Dtest='*IT' test)
+```
+
+### Frontend and browser
+
+```bash
 (cd frontend && npm ci)
 (cd frontend && npm test -- --watch=false)
 (cd frontend && npm run build)
+(cd frontend && npm run e2e:install)
+(cd frontend && npm run e2e)
 ```
 
-The integration suites require Docker. The repository also provides the `npm run e2e` full-stack journey documented in [`frontend/README.md`](frontend/README.md).
+The E2E journey requires Docker, Docker Compose, Java 21, and the repository's Node.js version.
 
-## Production and security
+### Extension
 
-The public instance runs on a Contabo VPS. Caddy is the only ingress, connects application containers through a dedicated network, and keeps PostgreSQL on a private network. Each deployment retains manifest-bound images, validates secrets, and restores a backup into an isolated database before activating the new application. Rollback switches frontend and backend images; it does not roll back PostgreSQL data or Flyway migrations.
+Do not run `npm install` or `npm ci` under `extension/`; it has no external dependencies.
 
-The current limitations are explicit:
+```bash
+(cd extension && npm test)
+(cd extension && npm run validate)
+(cd extension && npm run package)
+```
 
-- The pre-activation backup remains on the same VPS. Encrypted off-server backup, automated retention, and recurring restore exercises are still pending.
-- Monitoring and alerting remain pending for the application, database, TLS, email, reputation, backups, and deployment workflow.
-- Image and release cleanup is manual; GHCR and fully automated continuous deployment remain future work.
-- The project does not claim high availability or complete disaster recovery.
-- Credentials, tokens, private endpoints, and raw analytics metadata must never enter the repository.
+Packaging writes a deterministic upload archive under `extension/dist/`.
 
-Operational prerequisites, failure states, and recovery boundaries are documented in the [production deployment guide](deploy/production/README.md).
+### Operational harnesses
 
-<details>
-<summary><strong>Configure Google Web Risk</strong></summary>
+```bash
+bash -n deploy/production/deploy.sh deploy/production/remote-deployment.sh deploy/production/test-deployment-workflow.sh deploy/production/test-support/docker deploy/production/test-support/sync
+bash deploy/production/test-runtime-contract.sh
+bash deploy/production/test-deployment-workflow.sh
+```
 
-### Reputation modes
+At `3958651`, the GitHub workflows run `./mvnw verify`, the frontend tests and build, and the full-stack Playwright journey. They do not separately run the `*IT` classes, extension checks, or deployment harnesses.
 
-| Mode       | Configuration                               | Behavior                                                                             |
-| ---------- | ------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `disabled` | The key may remain blank                    | Persists `PENDING` jobs without claiming them, calling Google, or blocking redirects |
-| `observe`  | Requires `SHORTLINK_REPUTATION_BACKEND_KEY` | Records verdicts without changing redirects                                          |
-| `enforce`  | Requires the key and operational approval   | `BLOCKED` verdicts return the generic not-found response                             |
+## Deployment contract
 
-`observe` and `enforce` prevent startup when the key is blank. The endpoint is fixed to `https://webrisk.googleapis.com`, and the review deadline is 24 hours. The worker and maintenance use internal intervals of 1 second and 1 hour; these are not routine environment settings. Each Lookup request sends one encoded URL per GET and may repeat `threatTypes` to evaluate multiple categories.
+The repository can deploy only a clean, committed `HEAD`. It retains the source archive and content-addressed images, binds them to a release manifest, and validates secrets and image identities before activation. As a pre-activation gate, it creates a mode-`0600` PostgreSQL backup, checks its contents, and restores it into an isolated database.
 
-Before enabling `enforce`:
+Rollback switches the application to the previous manifest's retained images. It does not roll back data or Flyway migrations. Backups remain unencrypted on the same VPS and do not provide disaster recovery. The repository also provides no evidence of high availability, off-server backup, automated retention, or complete monitoring. This contract describes behavior implemented and tested in the repository; it does not establish that `3958651` is the live application's active revision.
 
-1. Create a dedicated Google Cloud project, enable billing, and run `gcloud services enable webrisk.googleapis.com`.
-2. Create an API key restricted to Web Risk API. Add a server IP restriction when production has a stable egress IP.
-3. Store the key only in `.env.local` or the protected production environment file. Never commit it.
-4. Run `observe` first and verify terms, billing, URL-processing disclosure, user warnings, verdict freshness, key scope, TLS, and observed results.
-5. Select `enforce` only when that evidence is acceptable for deployment.
-
-Official references: [detect malicious URLs](https://cloud.google.com/web-risk/docs/detect-malicious-urls), [Lookup API](https://cloud.google.com/web-risk/docs/lookup-api), and [manage API keys](https://cloud.google.com/docs/authentication/api-keys).
-
-Manual approve, unblock, and replay actions retain a separate authorization gate. Use `SHORTLINK_REPUTATION_MAINTENANCE_ENABLED=true` with a dedicated `SHORTLINK_REPUTATION_MAINTENANCE_ACTOR` only while running those protected operations. These variables do not expose public endpoints or control automatic maintenance. Rotate any secret that has appeared in logs; never quote it in documentation or issues.
-
-</details>
-
-<details>
-<summary><strong>Configure production email with Resend</strong></summary>
-
-Email defaults to `IDENTITY_EMAIL_MODE=log`. To deliver through Resend SMTP, configure the protected backend environment with these values:
-
-| Variable                             | Expected value                           |
-| ------------------------------------ | ---------------------------------------- |
-| `IDENTITY_EMAIL_MODE`                | `smtp`                                   |
-| `IDENTITY_EMAIL_FROM`                | Address from a domain verified in Resend |
-| `SPRING_MAIL_HOST`                   | `smtp.resend.com`                        |
-| `SPRING_MAIL_PORT`                   | `587`                                    |
-| `SPRING_MAIL_USERNAME`               | `resend`                                 |
-| `SPRING_MAIL_PASSWORD`               | Resend API key                           |
-| `SPRING_MAIL_SMTP_AUTH`              | `true`                                   |
-| `SPRING_MAIL_SMTP_STARTTLS_ENABLE`   | `true`                                   |
-| `SPRING_MAIL_SMTP_STARTTLS_REQUIRED` | `true`                                   |
-
-Resend requires a verified domain for the sender. The API key used as the SMTP password is secret: store it only in protected runtime configuration and never add a real key to the repository. Verification and recovery emails lead to manual code-entry pages and never place tokens in URLs.
-
-</details>
-
-## Project status
-
-The repository is [public on GitHub](https://github.com/CarrasCode/shortlink), and the application is available at [`curtu.link`](https://curtu.link/).
-
-The priority operational gaps are encrypted off-server PostgreSQL backups with automated retention and documented restore verification, observability, release pruning, and more automated delivery.
+See the [deployment guide](deploy/production/README.md) for prerequisites, uncertain states, and recovery limits.
 
 ## Documentation
 
