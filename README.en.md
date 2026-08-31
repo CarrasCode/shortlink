@@ -8,20 +8,20 @@
 [![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)](docker-compose.yml)
 [![MIT License](https://img.shields.io/badge/license-MIT-2F855A)](LICENSE)
 
-[Español](README.md) | **English** · [Live application](https://curtu.link/) · [Current status](docs/context/CURRENT.md)
+[Español](README.md) | **English** · [Live application](https://curtu.link/)
 
 ShortLink supports anonymous link creation and account-based link management. PostgreSQL holds authoritative state, Spring Boot resolves redirects and business rules, and Angular provides the public and owner journeys. This repository contains the application, its verification assets, and the deployment contracts used by the public instance.
 
 ## Implemented capabilities
 
-| Area | Current scope |
-|---|---|
-| Links | Anonymous and authenticated creation, Base62 codes, immutable custom aliases, and persistent redirects |
-| Identity | Registration, email verification, recovery, HttpOnly cookie JWTs, rotation, revocation, and CSRF protection |
-| Management | Owner inventory, search, signed cursors, logical deletion, and a 30-day restoration window |
-| Analytics | Owner-only daily and lifetime aggregates, bot classification, and transient IP and User-Agent processing |
-| Protection | Separate owner and HMAC-pseudonymized IP limits; asynchronous destination review through Google Web Risk |
-| Delivery | Backend, frontend, and Playwright CI; production images, secret validation, and application rollback |
+| Area       | Current scope                                                                                               |
+| ---------- | ----------------------------------------------------------------------------------------------------------- |
+| Links      | Anonymous and authenticated creation, Base62 codes, immutable custom aliases, and persistent redirects      |
+| Identity   | Registration, email verification, recovery, HttpOnly cookie JWTs, rotation, revocation, and CSRF protection |
+| Management | Owner inventory, search, signed cursors, logical deletion, and a 30-day restoration window                  |
+| Analytics  | Owner-only daily and lifetime aggregates, bot classification, and transient IP and User-Agent processing    |
+| Protection | Separate owner and HMAC-pseudonymized IP limits; asynchronous destination review through Google Web Risk    |
+| Delivery   | Backend, frontend, and Playwright CI; production images, secret validation, and application rollback        |
 
 Country resolution is implemented as an optional capability and remains disabled by default. Redis, Kafka, and OpenAPI are deferred until a concrete capability needs them.
 
@@ -39,14 +39,13 @@ flowchart LR
     backend --> resend["Resend"]
 ```
 
-| Path | Responsibility |
-|---|---|
-| [`backend/`](backend/) | Java 21, Spring Boot, business modules, Flyway, and tests |
-| [`frontend/`](frontend/) | Angular, Vitest, and Playwright E2E journeys |
+| Path                                       | Responsibility                                                      |
+| ------------------------------------------ | ------------------------------------------------------------------- |
+| [`backend/`](backend/)                     | Java 21, Spring Boot, business modules, Flyway, and tests           |
+| [`frontend/`](frontend/)                   | Angular, Vitest, and Playwright E2E journeys                        |
 | [`deploy/production/`](deploy/production/) | Production Compose, secret validation, SSH deployment, and rollback |
-| [`harness/`](harness/) | Bounded test harnesses for infrastructure boundaries |
-| [`docs/`](docs/) | Product direction, architecture, status, and verified deliveries |
-| [`openspec/`](openspec/) | Executable requirements and historical change evidence |
+| [`harness/`](harness/)                     | Bounded test harnesses for infrastructure boundaries                |
+| [`docs/`](docs/)                           | Product direction and architecture                                  |
 
 ## Quick start
 
@@ -109,11 +108,11 @@ Operational prerequisites, failure states, and recovery boundaries are documente
 
 ### Reputation modes
 
-| Mode | Configuration | Behavior |
-|---|---|---|
-| `disabled` | The key may remain blank | Persists `PENDING` jobs without claiming them, calling Google, or blocking redirects |
-| `observe` | Requires `SHORTLINK_REPUTATION_BACKEND_KEY` | Records verdicts without changing redirects |
-| `enforce` | Requires the key and operational approval | `BLOCKED` verdicts return the generic not-found response |
+| Mode       | Configuration                               | Behavior                                                                             |
+| ---------- | ------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `disabled` | The key may remain blank                    | Persists `PENDING` jobs without claiming them, calling Google, or blocking redirects |
+| `observe`  | Requires `SHORTLINK_REPUTATION_BACKEND_KEY` | Records verdicts without changing redirects                                          |
+| `enforce`  | Requires the key and operational approval   | `BLOCKED` verdicts return the generic not-found response                             |
 
 `observe` and `enforce` prevent startup when the key is blank. The endpoint is fixed to `https://webrisk.googleapis.com`, and the review deadline is 24 hours. The worker and maintenance use internal intervals of 1 second and 1 hour; these are not routine environment settings. Each Lookup request sends one encoded URL per GET and may repeat `threatTypes` to evaluate multiple categories.
 
@@ -136,17 +135,17 @@ Manual approve, unblock, and replay actions retain a separate authorization gate
 
 Email defaults to `IDENTITY_EMAIL_MODE=log`. To deliver through Resend SMTP, configure the protected backend environment with these values:
 
-| Variable | Expected value |
-|---|---|
-| `IDENTITY_EMAIL_MODE` | `smtp` |
-| `IDENTITY_EMAIL_FROM` | Address from a domain verified in Resend |
-| `SPRING_MAIL_HOST` | `smtp.resend.com` |
-| `SPRING_MAIL_PORT` | `587` |
-| `SPRING_MAIL_USERNAME` | `resend` |
-| `SPRING_MAIL_PASSWORD` | Resend API key |
-| `SPRING_MAIL_SMTP_AUTH` | `true` |
-| `SPRING_MAIL_SMTP_STARTTLS_ENABLE` | `true` |
-| `SPRING_MAIL_SMTP_STARTTLS_REQUIRED` | `true` |
+| Variable                             | Expected value                           |
+| ------------------------------------ | ---------------------------------------- |
+| `IDENTITY_EMAIL_MODE`                | `smtp`                                   |
+| `IDENTITY_EMAIL_FROM`                | Address from a domain verified in Resend |
+| `SPRING_MAIL_HOST`                   | `smtp.resend.com`                        |
+| `SPRING_MAIL_PORT`                   | `587`                                    |
+| `SPRING_MAIL_USERNAME`               | `resend`                                 |
+| `SPRING_MAIL_PASSWORD`               | Resend API key                           |
+| `SPRING_MAIL_SMTP_AUTH`              | `true`                                   |
+| `SPRING_MAIL_SMTP_STARTTLS_ENABLE`   | `true`                                   |
+| `SPRING_MAIL_SMTP_STARTTLS_REQUIRED` | `true`                                   |
 
 Resend requires a verified domain for the sender. The API key used as the SMTP password is secret: store it only in protected runtime configuration and never add a real key to the repository. Verification and recovery emails lead to manual code-entry pages and never place tokens in URLs.
 
@@ -154,16 +153,14 @@ Resend requires a verified domain for the sender. The API key used as the SMTP p
 
 ## Project status
 
-The repository is [public on GitHub](https://github.com/CarrasCode/shortlink), and the application is live at [`curtu.link`](https://curtu.link/). The recorded delivery verified the backend, frontend, images, runtime contract, TLS, public health, and remote activation. This documentation change does not rerun those checks.
+The repository is [public on GitHub](https://github.com/CarrasCode/shortlink), and the application is available at [`curtu.link`](https://curtu.link/).
 
-The next bounded delivery is encrypted off-server PostgreSQL backup with automated retention and documented restore verification. Operational observability, release pruning, and delivery automation follow. [`docs/context/CURRENT.md`](docs/context/CURRENT.md) remains the source for exact status and current risks.
+The priority operational gaps are encrypted off-server PostgreSQL backups with automated retention and documented restore verification, observability, release pruning, and more automated delivery.
 
 ## Documentation
 
 - [Product direction and open decisions](docs/product/shortlink-product-brief.md)
-- [Current status and next delivery](docs/context/CURRENT.md)
-- [Single-origin architecture](docs/architecture/single-origin-cloudfront-gateway.md)
-- [Final SSH production delivery](docs/context/handoffs/ssh-production-deployment/final-delivery.md)
+- [Production edge gateway architecture](docs/architecture/production-edge-gateway.md)
 - [Frontend and Playwright guide](frontend/README.md)
 - [Production deployment operations](deploy/production/README.md)
 - [MIT License](LICENSE)

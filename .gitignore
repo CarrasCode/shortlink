@@ -1,6 +1,22 @@
 # Local AI runtime state
 .atl/
 /.codegraph/
+/.agents/
+/skills-lock.json
+
+# Local repository workflow and planning state
+/AGENTS.md
+/.opencode/
+/docs/context/
+/openspec/
+
+# Local architecture render and visual-check output
+/docs/architecture/*.correction-*.architecture.*
+/docs/architecture/*.visual-check.*
+/docs/architecture/shortlink-current.es.architecture.html
+/docs/architecture/shortlink-current.es.architecture.json
+/docs/architecture/shortlink-link-creation.es.sequence.html
+/docs/architecture/shortlink-link-creation.es.sequence.json
 
 # Maven build output
 /backend/target/

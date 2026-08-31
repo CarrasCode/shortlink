@@ -76,7 +76,7 @@ Preserve the output and obtain a maintainer decision before any mutation. No aut
 - Encrypted off-server storage and automated retention are explicitly deferred temporary risks.
 - Database rollback is not provided. Forward migrations remain after application rollback.
 - Release/image retention cleanup is manual. Monitoring, Caddy changes, DNS/TLS, and high availability are outside this workflow.
-- No Git remote, image registry, deployment CI, or secret transport is introduced.
+- The workflow does not publish images to a registry or transport production secrets.
 
 ## Local Verification
 
