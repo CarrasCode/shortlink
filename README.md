@@ -1,6 +1,6 @@
 # ShortLink
 
-Acorte una URL sin crear una cuenta o gestione enlaces y analíticas desde una cuenta verificada.
+Acortador de URLs sin crear una cuenta, con gestion de  enlaces y analíticas.
 
 [![Java 21](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)](backend/pom.xml)
 [![Spring Boot 3.5.9](https://img.shields.io/badge/Spring_Boot-3.5.9-6DB33F?logo=springboot&logoColor=white)](backend/pom.xml)
@@ -10,29 +10,28 @@ Acorte una URL sin crear una cuenta o gestione enlaces y analíticas desde una c
 
 **Español** | [English](README.en.md) · [Aplicación](https://curtu.link/) · [Repositorio](https://github.com/CarrasCode/shortlink)
 
-Este documento describe el estado confirmado en Git. La aplicación pública puede ejecutar otra revisión.
 
 ## Capacidades
 
 - **Enlaces:** creación anónima o autenticada, alias personalizados y vencimiento a 1, 7, 30 o 90 días, o sin vencimiento. Los enlaces anónimos vencen a los 30 días.
-- **Gestión privada:** búsqueda y filtros, paginación con cursores firmados, eliminación lógica y restauración durante 30 días.
+- **Gestión privada:** búsqueda y filtros, paginación , eliminación  y restauración durante 30 días.
 - **Analíticas del titular:** totales globales y por enlace, evolución diaria, histórico acumulado, clasificación de bots y agrupación opcional por país.
 - **Identidad y seguridad:** registro, verificación de correo, recuperación de cuenta, JWT en cookies `HttpOnly`, rotación y revocación de tokens, detección de reutilización y protección CSRF.
-- **Extensión Chromium:** la extensión Manifest V3 incluida en el repositorio acorta URL HTTP(S) desde el menú contextual. Está probada, validada y puede empaquetarse localmente; no se afirma que esté publicada en Chrome Web Store.
+- **Extensión Chromium:** la extensión Manifest V3 incluida en el repositorio acorta URL HTTP(S) desde el menú contextual. [store](https://chromewebstore.google.com/detail/curtu-acortador-de-enlace/ngdecgeemnijlndblekddaenphllpgli?hl=es)
 
-Los enlaces anónimos no generan analíticas. Durante una redirección, la IP y el `User-Agent` solo se procesan de forma transitoria para resolver el país opcional y clasificar bots; no se guardan en los agregados.
+Los enlaces anónimos no generan analíticas. Durante una redirección, la IP y el `User-Agent` solo se procesan de forma transitoria para resolver el país opcional y clasificar bots; no se guardan.
 
 ## Funciones opcionales
 
 | Integración | Comportamiento                                                                                    | Valor predeterminado                       |
 | ----------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------ |
 | País        | Consulta una base GeoLite2 local cuando se configura.                                             | `ANALYTICS_COUNTRY_ENABLED=false`          |
-| Reputación  | Google Web Risk revisa destinos en los modos `observe` o `enforce`.                               | `SHORTLINK_REPUTATION_MODE=disabled`       |
+| Reputación  | Google Web Risk revisa destinos .                                                                 | `SHORTLINK_REPUTATION_MODE=disabled`       |
 | Correo      | SMTP entrega mensajes de verificación y recuperación cuando hay credenciales y remitente válidos. | `IDENTITY_EMAIL_MODE=log`; no envía correo |
 
 ## Arquitectura
 
-ShortLink es un monolito modular por funcionalidad. Angular sirve los recorridos públicos y privados, Spring Boot contiene las reglas de negocio y PostgreSQL es la fuente de verdad.
+ShortLink es un monolito modular 
 
 ```mermaid
 flowchart LR
@@ -97,10 +96,6 @@ La selección normal de Maven usada por `test` y `verify` excluye las clases `*I
 ```
 
 La extensión no tiene dependencias externas; no ejecute `npm install` ni `npm ci` dentro de `extension/`. Las comprobaciones operativas están en la [guía de producción](deploy/production/README.md).
-
-## Despliegue y límites
-
-El flujo de producción solo acepta un `HEAD` confirmado y sin cambios locales. Antes de activar la aplicación, crea un backup de PostgreSQL y prueba una restauración aislada; el rollback recupera imágenes de aplicación, no datos ni migraciones. El backup permanece en el mismo VPS, por lo que no ofrece recuperación ante la pérdida del servidor.
 
 ## Documentación
 
